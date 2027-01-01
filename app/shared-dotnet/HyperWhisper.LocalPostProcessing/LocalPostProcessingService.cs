@@ -1,3 +1,5 @@
+using HyperWhisper.SharedCore;
+
 namespace HyperWhisper.LocalPostProcessing;
 
 public sealed class LocalPostProcessingService(ILocalLlmEngine engine) : IAsyncDisposable
@@ -53,9 +55,8 @@ public sealed class LocalPostProcessingService(ILocalLlmEngine engine) : IAsyncD
                 generation.Runtime);
         }
 
-        if (!LocalPostProcessingProtocol.TryEvaluateCompletion(
-                generation.Completion!, out var cleaned)
-            || LocalPostProcessingProtocol.IsDegenerateCompletion(request.Transcript, cleaned))
+        var evaluation = SharedCoreBridge.EvaluateLocalCompletion(request.Transcript, generation.Completion!);
+        if (!evaluation.Accepted)
         {
             return LocalPostProcessingResult.Failed(
                 request.Transcript,
@@ -64,7 +65,7 @@ public sealed class LocalPostProcessingService(ILocalLlmEngine engine) : IAsyncD
                 generation.Runtime);
         }
 
-        return LocalPostProcessingResult.Applied(cleaned, generation.Runtime!);
+        return LocalPostProcessingResult.Applied(evaluation.Text, generation.Runtime!);
     }
 
     public ValueTask DisposeAsync() => _engine.DisposeAsync();

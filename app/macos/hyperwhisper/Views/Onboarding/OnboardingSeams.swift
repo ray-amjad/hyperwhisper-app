@@ -108,6 +108,8 @@ protocol OnboardingAudioGateway: AnyObject {
     func clearTranscript()
     var isRecordingPublisher: AnyPublisher<Bool, Never> { get }
     var transcriptPublisher: AnyPublisher<String, Never> { get }
+    /// Whether the published transcript is a failure message (#3016).
+    var transcriptIsError: Bool { get }
 }
 
 /// The one and only path from staged configuration to production state.

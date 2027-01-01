@@ -37,7 +37,14 @@ public static class TextFieldContextHelper
     /// start-of-sentence.
     /// </summary>
     private static readonly char[] SentenceTerminators =
-        { '.', '!', '?', '…', '¡', '¿', ';', '\n', '\r' };
+        { '.', '!', '?', '…', '¡', '¿', ';' };
+
+    /// <summary>
+    /// Line breaks, the same set as Swift's <c>Character.isNewline</c>. They are
+    /// whitespace, so <see cref="ClassifyPreceding"/> checks them first (#3118).
+    /// </summary>
+    private static readonly char[] LineBreaks =
+        { '\n', '\r', '\v', '\f', '\u0085', '\u2028', '\u2029' };
 
     /// <summary>
     /// Probe the focused text element for cursor context.
@@ -118,8 +125,9 @@ public static class TextFieldContextHelper
     }
 
     /// <summary>
-    /// Pure helper exposed for testability. Walks back over whitespace; the
-    /// first non-whitespace char decides:
+    /// Pure helper exposed for testability. Walks back over whitespace; a line
+    /// break or the first non-whitespace char decides:
+    /// - line break           -> StartOfSentence
     /// - sentence terminator -> StartOfSentence
     /// - any other char       -> MidSentence
     /// - only whitespace      -> StartOfSentence
@@ -131,6 +139,7 @@ public static class TextFieldContextHelper
         for (int i = preceding.Length - 1; i >= 0; i--)
         {
             char c = preceding[i];
+            if (Array.IndexOf(LineBreaks, c) >= 0) return TextFieldContext.StartOfSentence;
             if (char.IsWhiteSpace(c)) continue;
             if (Array.IndexOf(SentenceTerminators, c) >= 0)
             {

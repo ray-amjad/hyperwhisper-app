@@ -33,7 +33,9 @@ extension ProductionSource {
 
     /// The lines of `locale`'s `Localizable.strings`.
     static func localizableLines(of locale: URL) throws -> [String] {
+        // A CRLF must count as one line break for tests of adjacent keys.
         try text(of: locale.appendingPathComponent("Localizable.strings"))
+            .replacingOccurrences(of: "\r\n", with: "\n")
             .components(separatedBy: .newlines)
     }
 
@@ -47,18 +49,43 @@ extension ProductionSource {
         locale: URL,
         sourceLocation: SourceLocation = #_sourceLocation
     ) -> String? {
-        let matches = lines.filter { $0.hasPrefix("\"\(key)\" = \"") }
+        onlyLineIndex(forKey: key, in: lines, locale: locale, sourceLocation: sourceLocation)
+            .map { lines[$0] }
+    }
+
+    /// The same checks as onlyLine, returning the index for adjacency assertions.
+    static func onlyLineIndex(
+        forKey key: String,
+        in lines: [String],
+        locale: URL,
+        sourceLocation: SourceLocation = #_sourceLocation
+    ) -> Int? {
+        let matches = lines.indices.filter { lines[$0].hasPrefix("\"\(key)\" = \"") }
         #expect(
             matches.count == 1,
             "\(locale.lastPathComponent) needs exactly one \(key)",
             sourceLocation: sourceLocation
         )
-        guard let line = matches.first else { return nil }
+        guard let index = matches.first else { return nil }
         #expect(
-            line.trimmingCharacters(in: .whitespaces).hasSuffix("\";"),
+            lines[index].trimmingCharacters(in: .whitespaces).hasSuffix("\";"),
             "\(locale.lastPathComponent) \(key)",
             sourceLocation: sourceLocation
         )
-        return line
+        return index
+    }
+}
+
+struct LocalizableLineTests {
+    @Test func adjacentKeysStayAdjacentAcrossMixedLineEndings() throws {
+        let locale = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: locale, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: locale) }
+        let table = "\"first\" = \"A\";\r\n\"second\" = \"B\";\n\"third\" = \"C\";"
+        try table.write(to: locale.appendingPathComponent("Localizable.strings"), atomically: true, encoding: .utf8)
+
+        let lines = try ProductionSource.localizableLines(of: locale)
+        #expect(ProductionSource.onlyLineIndex(forKey: "second", in: lines, locale: locale) == 1)
+        #expect(ProductionSource.onlyLineIndex(forKey: "third", in: lines, locale: locale) == 2)
     }
 }

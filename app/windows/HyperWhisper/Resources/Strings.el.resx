@@ -66,7 +66,7 @@
 
   <!-- Common UI -->
   <data name="common.ok" xml:space="preserve">
-    <value>OK</value>
+    <value>Εντάξει</value>
   </data>
   <data name="common.cancel" xml:space="preserve">
     <value>Ακύρωση</value>
@@ -118,7 +118,7 @@
 
   <!-- Home Page -->
   <data name="home.welcome.title" xml:space="preserve">
-    <value>Welcome to HyperWhisper</value>
+    <value>Καλώς ήρθατε στο HyperWhisper</value>
   </data>
 
   <!-- History Page -->
@@ -165,28 +165,28 @@
     <value>Εμφάνιση Πρωτότυπου</value>
   </data>
   <data name="history.action.deleteSelected" xml:space="preserve">
-    <value>Delete Selected</value>
+    <value>Διαγραφή επιλεγμένων</value>
   </data>
   <data name="history.selection.count" xml:space="preserve">
     <value>Επιλέχθηκαν {0} ηχογραφήσεις</value>
   </data>
   <data name="history.audio.notAvailable" xml:space="preserve">
-    <value>Audio file not available</value>
+    <value>Το αρχείο ήχου δεν είναι διαθέσιμο</value>
   </data>
   <data name="history.audio.loadFailed" xml:space="preserve">
     <value>Δεν ήταν δυνατή η φόρτωση του αρχείου ήχου</value>
   </data>
   <data name="history.badge.originalTranscript" xml:space="preserve">
-    <value>Original</value>
+    <value>Πρωτότυπο</value>
   </data>
   <data name="history.context.retryWith" xml:space="preserve">
     <value>Δοκιμάστε ξανά με...</value>
   </data>
   <data name="history.empty.noRecordings" xml:space="preserve">
-    <value>No recordings yet</value>
+    <value>Δεν υπάρχουν εγγραφές ακόμα</value>
   </data>
   <data name="history.status.retrying" xml:space="preserve">
-    <value>Retrying...</value>
+    <value>Νέα προσπάθεια...</value>
   </data>
   <data name="history.savedLater.databaseLocked" xml:space="preserve">
     <value>Ένα άλλο πρόγραμμα έχει κλειδώσει τη βάση δεδομένων του ιστορικού. Η ηχογράφηση διατηρήθηκε και θα αποθηκευτεί στο ιστορικό μόλις ελευθερωθεί η βάση δεδομένων.</value>
@@ -223,13 +223,13 @@
 
   <!-- Mode Editor -->
   <data name="mode.editor.title.create" xml:space="preserve">
-    <value>Create New Mode</value>
+    <value>Δημιουργία νέας λειτουργίας</value>
   </data>
   <data name="mode.editor.title.edit" xml:space="preserve">
-    <value>Edit Mode</value>
+    <value>Επεξεργασία λειτουργίας</value>
   </data>
   <data name="mode.editor.field.name" xml:space="preserve">
-    <value>Name</value>
+    <value>Όνομα</value>
   </data>
   <data name="mode.editor.field.name.defaultLocked" xml:space="preserve">
     <value>Αυτή είναι η προεπιλεγμένη λειτουργία, επομένως το όνομά της δεν μπορεί να αλλάξει. Μπορείτε να μετονομάσετε οποιαδήποτε άλλη λειτουργία.</value>
@@ -238,10 +238,10 @@
     <value>Υπάρχει ήδη λειτουργία με αυτό το όνομα.</value>
   </data>
   <data name="mode.editor.field.provider" xml:space="preserve">
-    <value>Provider</value>
+    <value>Πάροχος</value>
   </data>
   <data name="mode.editor.field.language" xml:space="preserve">
-    <value>Language</value>
+    <value>Γλώσσα</value>
   </data>
   <data name="mode.editor.field.source" xml:space="preserve">
     <value>Πηγή</value>
@@ -259,13 +259,13 @@
     <value>{0} (Προτείνεται)</value>
   </data>
   <data name="mode.editor.section.basic" xml:space="preserve">
-    <value>Basic Settings</value>
+    <value>Βασικές ρυθμίσεις</value>
   </data>
   <data name="mode.editor.section.transcription" xml:space="preserve">
-    <value>Transcription Model</value>
+    <value>Μοντέλο μεταγραφής</value>
   </data>
   <data name="mode.editor.section.postProcessing" xml:space="preserve">
-    <value>Post Processing</value>
+    <value>Μετεπεξεργασία</value>
   </data>
   <data name="mode.editor.section.punctuation" xml:space="preserve">
     <value>Στίξη</value>
@@ -279,7 +279,7 @@
     <value>Αυτό βοηθά το λογισμικό να αναγνωρίζει ονόματα, ακρώνυμα, αργό ή λέξεις από άλλες γλώσσες κατά την ανάμειξη γλωσσών.</value>
   </data>
   <data name="common.update" xml:space="preserve">
-    <value>Update</value>
+    <value>Ενημέρωση</value>
   </data>
   <data name="vocabulary.word.column" xml:space="preserve">
     <value>Λέξη/Φράση</value>
@@ -353,35 +353,35 @@
 
   <!-- Settings Page -->
   <data name="settings.title" xml:space="preserve">
-    <value>Settings</value>
+    <value>Ρυθμίσεις</value>
   </data>
   <!-- Settings Navigation -->
   <data name="settings.nav.general" xml:space="preserve">
-    <value>General</value>
+    <value>Γενικά</value>
   </data>
   <data name="settings.nav.appearance" xml:space="preserve">
-    <value>Appearance</value>
+    <value>Εμφάνιση</value>
   </data>
   <data name="settings.nav.cloud" xml:space="preserve">
     <value>HyperWhisper Cloud</value>
   </data>
   <data name="settings.nav.storage" xml:space="preserve">
-    <value>Storage</value>
+    <value>Αποθήκευση</value>
   </data>
   <data name="settings.nav.models" xml:space="preserve">
     <value>Βιβλιοθήκη μοντέλων</value>
   </data>
   <data name="settings.nav.apiKeys" xml:space="preserve">
-    <value>API Keys</value>
+    <value>Κλειδιά API</value>
   </data>
   <data name="settings.nav.output" xml:space="preserve">
-    <value>Text Output</value>
+    <value>Έξοδος κειμένου</value>
   </data>
   <data name="settings.nav.shortcuts" xml:space="preserve">
-    <value>Shortcuts</value>
+    <value>Συντομεύσεις</value>
   </data>
   <data name="settings.nav.about" xml:space="preserve">
-    <value>About</value>
+    <value>Πληροφορίες</value>
   </data>
   <data name="settings.section.storage" xml:space="preserve">
     <value>Αποθήκευση</value>
@@ -399,18 +399,18 @@
     <value>Έξοδος Κειμένου</value>
   </data>
   <data name="settings.section.about" xml:space="preserve">
-    <value>About</value>
+    <value>Πληροφορίες</value>
   </data>
 
   <!-- Settings - General -->
   <data name="settings.general.title" xml:space="preserve">
-    <value>General</value>
+    <value>Γενικά</value>
   </data>
   <data name="settings.general.launchAtLogin.title" xml:space="preserve">
     <value>Εκκίνηση κατά τη σύνδεση</value>
   </data>
   <data name="settings.general.launchAtLogin.subtitle" xml:space="preserve">
-    <value>Start HyperWhisper automatically when you log in.</value>
+    <value>Αυτόματη εκκίνηση του HyperWhisper κατά τη σύνδεσή σας.</value>
   </data>
   <data name="settings.general.launchAtLogin.isolatedProfileNote" xml:space="preserve">
     <value>Δεν είναι διαθέσιμο σε δοκιμαστικό προφίλ. Αυτή η έκδοση χρησιμοποιεί ξεχωριστό φάκελο δεδομένων εφαρμογής, επομένως δεν αλλάζει την καταχώριση σύνδεσης της εγκατεστημένης εφαρμογής.</value>
@@ -419,25 +419,25 @@
     <value>Εκκίνηση ελαχιστοποιημένη</value>
   </data>
   <data name="settings.general.launchMinimized.subtitle" xml:space="preserve">
-    <value>Start HyperWhisper hidden in the system tray.</value>
+    <value>Εκκίνηση του HyperWhisper κρυμμένου στην περιοχή ειδοποιήσεων.</value>
   </data>
   <data name="settings.general.minimizeToTray.title" xml:space="preserve">
-    <value>Minimize to system tray</value>
+    <value>Ελαχιστοποίηση στην περιοχή ειδοποιήσεων</value>
   </data>
   <data name="settings.general.minimizeToTray.subtitle" xml:space="preserve">
-    <value>Closing the window minimizes to tray instead of quitting</value>
+    <value>Το κλείσιμο του παραθύρου ελαχιστοποιεί την εφαρμογή στην περιοχή ειδοποιήσεων αντί να την τερματίζει</value>
   </data>
   <data name="settings.general.showRecordingWindow.title" xml:space="preserve">
     <value>Εμφάνιση παραθύρου εγγραφής</value>
   </data>
   <data name="settings.general.showRecordingWindow.subtitle" xml:space="preserve">
-    <value>Display the recording overlay with audio visualization</value>
+    <value>Εμφάνιση του παραθύρου εγγραφής με απεικόνιση του ήχου</value>
   </data>
   <data name="settings.general.errorLogging.title" xml:space="preserve">
     <value>Καταγραφή σφαλμάτων</value>
   </data>
   <data name="settings.general.errorLogging.subtitle" xml:space="preserve">
-    <value>Automatically send crash reports to help us fix issues. Your transcriptions are never sent.</value>
+    <value>Αυτόματη αποστολή αναφορών σφάλματος για να μας βοηθούν να διορθώνουμε προβλήματα. Οι μεταγραφές σας δεν αποστέλλονται ποτέ.</value>
   </data>
   <data name="settings.general.shareSpeedData.title" xml:space="preserve">
     <value>Κοινοποίηση ανώνυμων δεδομένων ταχύτητας</value>
@@ -452,36 +452,36 @@
     <value>Αυτόματη ενημέρωση</value>
   </data>
   <data name="settings.general.autoUpdate.subtitle" xml:space="preserve">
-    <value>Silently check for new versions on startup</value>
+    <value>Αθόρυβος έλεγχος για νέες εκδόσεις κατά την εκκίνηση</value>
   </data>
 
   <!-- Settings - Appearance -->
   <data name="settings.appearance.title" xml:space="preserve">
-    <value>Appearance</value>
+    <value>Εμφάνιση</value>
   </data>
   <data name="settings.appearance.theme.title" xml:space="preserve">
-    <value>Theme</value>
+    <value>Θέμα</value>
   </data>
   <data name="settings.appearance.theme.subtitle" xml:space="preserve">
-    <value>Choose your preferred color scheme</value>
+    <value>Επιλέξτε το χρωματικό θέμα που προτιμάτε</value>
   </data>
   <data name="settings.appearance.theme.system" xml:space="preserve">
-    <value>System default</value>
+    <value>Προεπιλογή συστήματος</value>
   </data>
   <data name="settings.appearance.theme.system.subtitle" xml:space="preserve">
-    <value>Automatically switch between light and dark based on Windows settings</value>
+    <value>Αυτόματη εναλλαγή φωτεινού και σκούρου θέματος βάσει των ρυθμίσεων των Windows</value>
   </data>
   <data name="settings.appearance.theme.light" xml:space="preserve">
-    <value>Light</value>
+    <value>Φωτεινό</value>
   </data>
   <data name="settings.appearance.theme.light.subtitle" xml:space="preserve">
-    <value>Always use light theme with bright backgrounds</value>
+    <value>Μόνιμη χρήση φωτεινού θέματος με ανοιχτόχρωμο φόντο</value>
   </data>
   <data name="settings.appearance.theme.dark" xml:space="preserve">
-    <value>Dark</value>
+    <value>Σκούρο</value>
   </data>
   <data name="settings.appearance.theme.dark.subtitle" xml:space="preserve">
-    <value>Always use dark theme for reduced eye strain</value>
+    <value>Μόνιμη χρήση σκούρου θέματος για λιγότερη καταπόνηση των ματιών</value>
   </data>
   <data name="settings.appearance.theme.restart.title" xml:space="preserve">
     <value>Απαιτείται επανεκκίνηση</value>
@@ -512,34 +512,34 @@
     <value>Ανανέωση</value>
   </data>
   <data name="settings.credits.minutesRemaining" xml:space="preserve">
-    <value>minutes remaining</value>
+    <value>λεπτά που απομένουν</value>
   </data>
   <data name="settings.credits.loading" xml:space="preserve">
     <value>Φόρτωση υπολοίπου πιστώσεων...</value>
   </data>
   <data name="settings.credits.lowWarning" xml:space="preserve">
-    <value>Your credits are running low. Consider adding more credits to continue using HyperWhisper Cloud.</value>
+    <value>Οι πιστώσεις σας λιγοστεύουν. Μπορείτε να προσθέσετε κι άλλες για να συνεχίσετε να χρησιμοποιείτε το HyperWhisper Cloud.</value>
   </data>
   <data name="settings.credits.exhaustedWarning" xml:space="preserve">
-    <value>Your credits are exhausted. Add credits to continue using HyperWhisper Cloud transcription.</value>
+    <value>Οι πιστώσεις σας εξαντλήθηκαν. Προσθέστε πιστώσεις για να συνεχίσετε να χρησιμοποιείτε τη μεταγραφή του HyperWhisper Cloud.</value>
   </data>
   <data name="settings.credits.accountInfo.title" xml:space="preserve">
-    <value>Account Information</value>
+    <value>Στοιχεία λογαριασμού</value>
   </data>
   <data name="settings.credits.accountInfo.credits" xml:space="preserve">
-    <value>Credits</value>
+    <value>Πιστώσεις</value>
   </data>
   <data name="settings.credits.accountInfo.costPerMinute" xml:space="preserve">
-    <value>Cost per Minute</value>
+    <value>Κόστος ανά λεπτό</value>
   </data>
   <data name="settings.credits.accountInfo.accountType" xml:space="preserve">
-    <value>Account Type</value>
+    <value>Τύπος λογαριασμού</value>
   </data>
   <data name="settings.credits.accountInfo.customerId" xml:space="preserve">
-    <value>Customer ID</value>
+    <value>Αναγνωριστικό πελάτη</value>
   </data>
   <data name="settings.credits.accountInfo.dailyReset" xml:space="preserve">
-    <value>Daily Reset</value>
+    <value>Ημερήσια επαναφορά</value>
   </data>
   <data name="settings.credits.error.title" xml:space="preserve">
     <value>Δεν είναι δυνατή η φόρτωση του υπολοίπου πιστώσεων</value>
@@ -599,45 +599,45 @@
     <value>Κλειδιά API για βελτίωση κειμένου με τεχνητή νοημοσύνη και μορφοποίηση.</value>
   </data>
   <data name="settings.api.show" xml:space="preserve">
-    <value>Show</value>
+    <value>Εμφάνιση</value>
   </data>
   <data name="settings.api.hide" xml:space="preserve">
-    <value>Hide</value>
+    <value>Απόκρυψη</value>
   </data>
   <!-- API Provider Descriptions - Transcription -->
   <data name="settings.api.provider.openai.description" xml:space="preserve">
-    <value>OpenAI's Whisper API for cloud-based transcription</value>
+    <value>Το Whisper API της OpenAI για μεταγραφή στο cloud</value>
   </data>
   <data name="settings.api.provider.groq.description" xml:space="preserve">
-    <value>Groq Cloud's fast Whisper API with low latency</value>
+    <value>Το γρήγορο Whisper API του Groq Cloud με μικρή καθυστέρηση</value>
   </data>
   <data name="settings.api.provider.deepgram.description" xml:space="preserve">
-    <value>Deepgram Nova family models with domain-specific tuning</value>
+    <value>Τα μοντέλα της σειράς Deepgram Nova με προσαρμογή στον τομέα χρήσης</value>
   </data>
   <data name="settings.api.provider.assemblyai.description" xml:space="preserve">
     <value>Τα μοντέλα ομιλίας σε κείμενο Universal-2 και Universal-3 Pro της AssemblyAI</value>
   </data>
   <data name="settings.api.provider.elevenlabs.description" xml:space="preserve">
-    <value>ElevenLabs Scribe transcription with rich timestamps and diarization</value>
+    <value>Μεταγραφή ElevenLabs Scribe με λεπτομερείς χρονικές σημάνσεις και διαχωρισμό ομιλητών</value>
   </data>
   <data name="settings.api.provider.mistral.description" xml:space="preserve">
     <value>Μεταγραφή Voxtral της Mistral και μοντέλα Mistral για βελτίωση κειμένου</value>
   </data>
   <!-- API Provider Descriptions - Post-Processing -->
   <data name="settings.api.provider.openai.post.description" xml:space="preserve">
-    <value>OpenAI's GPT models for text enhancement</value>
+    <value>Τα μοντέλα GPT της OpenAI για βελτίωση κειμένου</value>
   </data>
   <data name="settings.api.provider.anthropic.description" xml:space="preserve">
-    <value>Anthropic's Claude models for advanced text processing</value>
+    <value>Τα μοντέλα Claude της Anthropic για προηγμένη επεξεργασία κειμένου</value>
   </data>
   <data name="settings.api.provider.gemini.description" xml:space="preserve">
     <value>Τα μοντέλα Gemini της Google για μεταγραφή και βελτίωση κειμένου</value>
   </data>
   <data name="settings.api.provider.groq.post.description" xml:space="preserve">
-    <value>Groq's ultra-fast LLM inference for text enhancement</value>
+    <value>Εξαιρετικά γρήγορη βελτίωση κειμένου με μεγάλα γλωσσικά μοντέλα μέσω Groq</value>
   </data>
   <data name="settings.api.provider.cerebras.description" xml:space="preserve">
-    <value>Cerebras ultra-fast inference for text enhancement</value>
+    <value>Εξαιρετικά γρήγορη επεξεργασία της Cerebras για βελτίωση κειμένου</value>
   </data>
   <data name="settings.api.provider.grok.description" xml:space="preserve">
     <value>SpaceXAI Grok API μετατροπής ομιλίας σε κείμενο</value>
@@ -663,13 +663,13 @@
     <value>Επαναφορά του προηγούμενου περιεχομένου του προχείρου μετά την επικόλληση</value>
   </data>
   <data name="settings.output.clipboard.section" xml:space="preserve">
-    <value>Clipboard</value>
+    <value>Πρόχειρο</value>
   </data>
   <data name="settings.output.restoreDelay.subtitle" xml:space="preserve">
-    <value>Delay before restoring clipboard contents</value>
+    <value>Καθυστέρηση πριν από την επαναφορά του περιεχομένου του προχείρου</value>
   </data>
   <data name="settings.output.restoreDelay.title" xml:space="preserve">
-    <value>Restore Delay</value>
+    <value>Καθυστέρηση επαναφοράς</value>
   </data>
 
   <!-- Settings - Shortcuts -->
@@ -693,22 +693,22 @@
 
   <!-- Settings - About -->
   <data name="settings.about.checkUpdates" xml:space="preserve">
-    <value>Check for Updates</value>
+    <value>Έλεγχος για ενημερώσεις</value>
   </data>
   <data name="settings.about.checkingForUpdates" xml:space="preserve">
-    <value>Checking...</value>
+    <value>Έλεγχος...</value>
   </data>
   <data name="settings.about.updateCheckFailed.title" xml:space="preserve">
-    <value>Update Check Failed</value>
+    <value>Ο έλεγχος για ενημερώσεις απέτυχε</value>
   </data>
   <data name="settings.about.updateCheckFailed.message" xml:space="preserve">
-    <value>Failed to check for updates: {0}</value>
+    <value>Ο έλεγχος για ενημερώσεις απέτυχε: {0}</value>
   </data>
   <data name="settings.about.appTitle" xml:space="preserve">
     <value>HyperWhisper</value>
   </data>
   <data name="settings.about.openLogFolder" xml:space="preserve">
-    <value>Open Log Folder</value>
+    <value>Άνοιγμα φακέλου καταγραφών</value>
   </data>
 
   <!-- Recording Overlay -->
@@ -729,8 +729,11 @@
   </data>
 
   <!-- Error Messages -->
+  <data name="errors.insufficientCredits" xml:space="preserve">
+    <value>Ανεπαρκείς πιστώσεις. Προσθέστε περισσότερες πιστώσεις στις Ρυθμίσεις.</value>
+  </data>
   <data name="errors.noSpeechDetected" xml:space="preserve">
-    <value>No speech detected in the recording.</value>
+    <value>Δεν ανιχνεύτηκε ομιλία στην εγγραφή.</value>
   </data>
   <data name="errors.microphoneSentNoAudio" xml:space="preserve">
     <value>Το επιλεγμένο μικρόφωνο δεν έστειλε ήχο. Έλεγξε τη συσκευή εισόδου και δοκίμασε ξανά.</value>
@@ -761,16 +764,16 @@
 
   <!-- Audio Errors -->
   <data name="audio.error.notRecording" xml:space="preserve">
-    <value>Not currently recording</value>
+    <value>Δεν γίνεται εγγραφή αυτή τη στιγμή</value>
   </data>
   <data name="audio.error.recordingPathNotSet" xml:space="preserve">
-    <value>Internal error: recording path not set</value>
+    <value>Εσωτερικό σφάλμα: δεν έχει οριστεί διαδρομή εγγραφής</value>
   </data>
   <data name="audio.error.stopRecordingFailed" xml:space="preserve">
-    <value>Failed to stop recording</value>
+    <value>Δεν ήταν δυνατή η διακοπή της εγγραφής</value>
   </data>
   <data name="audio.error.enumerationFailed" xml:space="preserve">
-    <value>Failed to enumerate audio devices</value>
+    <value>Δεν ήταν δυνατή η απαρίθμηση των συσκευών ήχου</value>
   </data>
 
   <!-- Settings - Models -->
@@ -778,32 +781,32 @@
     <value>Λήψη</value>
   </data>
   <data name="settings.models.download.cancelled" xml:space="preserve">
-    <value>Download was cancelled by the user</value>
+    <value>Η λήψη ακυρώθηκε από τον χρήστη</value>
   </data>
   <data name="settings.models.download.failed" xml:space="preserve">
-    <value>Download failed: {0}</value>
+    <value>Η λήψη απέτυχε: {0}</value>
   </data>
 
   <!-- Post-Processing -->
   <data name="postprocessing.error.apiKeyNotSet" xml:space="preserve">
-    <value>Post-processing disabled - API key not set</value>
+    <value>Η μετεπεξεργασία απενεργοποιήθηκε: δεν έχει οριστεί κλειδί API</value>
   </data>
   <data name="postprocessing.error.failed" xml:space="preserve">
-    <value>Post-processing failed, using original text</value>
+    <value>Η μετεπεξεργασία απέτυχε· χρησιμοποιείται το αρχικό κείμενο</value>
   </data>
 
   <!-- Status Messages -->
   <data name="status.ready.withHotkey" xml:space="preserve">
-    <value>Ready - Press {0} to record</value>
+    <value>Έτοιμο - Πατήστε {0} για εγγραφή</value>
   </data>
   <data name="status.audio.enumerationFailed" xml:space="preserve">
-    <value>Failed to enumerate audio devices</value>
+    <value>Δεν ήταν δυνατή η απαρίθμηση των συσκευών ήχου</value>
   </data>
   <data name="status.model.loading" xml:space="preserve">
-    <value>Loading {0}...</value>
+    <value>Φόρτωση {0}...</value>
   </data>
   <data name="status.model.ready" xml:space="preserve">
-    <value>{0} (Ready)</value>
+    <value>{0} (Έτοιμο)</value>
   </data>
   <data name="status.model.notActivated" xml:space="preserve">
     <value>{0} (Μη ενεργοποιημένο)</value>
@@ -827,31 +830,31 @@
     <value>σε αυτόν τον υπολογιστή</value>
   </data>
   <data name="status.model.loadFailed" xml:space="preserve">
-    <value>Load failed</value>
+    <value>Η φόρτωση απέτυχε</value>
   </data>
   <data name="status.failed" xml:space="preserve">
-    <value>Failed: {0}</value>
+    <value>Αποτυχία: {0}</value>
   </data>
   <data name="status.mode.none" xml:space="preserve">
-    <value>No mode</value>
+    <value>Καμία λειτουργία</value>
   </data>
   <data name="status.model.localReady" xml:space="preserve">
-    <value>Local: {0} ({1} Ready)</value>
+    <value>Τοπικό: {0} ({1} έτοιμο)</value>
   </data>
   <data name="status.model.unknown" xml:space="preserve">
-    <value>Unknown</value>
+    <value>Άγνωστο</value>
   </data>
   <data name="status.model.computeReady" xml:space="preserve">
-    <value>{0} ({1} Ready)</value>
+    <value>{0} ({1} έτοιμο)</value>
   </data>
   <data name="status.model.downloaded" xml:space="preserve">
-    <value>{0} (Downloaded)</value>
+    <value>{0} (Ληφθέν)</value>
   </data>
   <data name="status.model.notDownloaded" xml:space="preserve">
-    <value>{0} (Not downloaded)</value>
+    <value>{0} (Δεν έχει ληφθεί)</value>
   </data>
   <data name="status.recordingCancelled" xml:space="preserve">
-    <value>Recording cancelled</value>
+    <value>Η εγγραφή ακυρώθηκε</value>
   </data>
   <data name="status.fileTranscriptionCancelled" xml:space="preserve">
     <value>Η μεταγραφή του αρχείου ακυρώθηκε</value>
@@ -860,30 +863,30 @@
     <value>Γίνεται απομαγνητοφώνηση αρχείου...</value>
   </data>
   <data name="status.unknown" xml:space="preserve">
-    <value>Unknown</value>
+    <value>Άγνωστο</value>
   </data>
 
   <!-- Error Messages - ViewModel -->
   <data name="errors.noMicrophone" xml:space="preserve">
-    <value>No microphone available</value>
+    <value>Δεν υπάρχει διαθέσιμο μικρόφωνο</value>
   </data>
   <data name="errors.noModeSelected" xml:space="preserve">
-    <value>No mode selected</value>
+    <value>Δεν έχει επιλεγεί λειτουργία</value>
   </data>
   <data name="errors.modelNotDownloaded" xml:space="preserve">
-    <value>Model '{0}' not downloaded</value>
+    <value>Το μοντέλο «{0}» δεν έχει ληφθεί</value>
   </data>
   <data name="errors.modelLoadFailed" xml:space="preserve">
-    <value>Failed to load transcription model</value>
+    <value>Δεν ήταν δυνατή η φόρτωση του μοντέλου μεταγραφής</value>
   </data>
   <data name="errors.recordingStartFailed" xml:space="preserve">
-    <value>Failed to start recording</value>
+    <value>Δεν ήταν δυνατή η έναρξη της εγγραφής</value>
   </data>
   <data name="errors.transcriptionFailed" xml:space="preserve">
-    <value>Transcription failed: {0}</value>
+    <value>Η μεταγραφή απέτυχε: {0}</value>
   </data>
   <data name="errors.retryFailed" xml:space="preserve">
-    <value>Retry failed: {0}</value>
+    <value>Η νέα προσπάθεια απέτυχε: {0}</value>
   </data>
   <data name="errors.retryModeDeleted" xml:space="preserve">
     <value>Η λειτουργία που δημιούργησε αυτή την εγγραφή διαγράφηκε, οπότε δεν έγινε νέα προσπάθεια. Στο Ιστορικό, κάντε δεξί κλικ στην εγγραφή και επιλέξτε «Δοκιμάστε ξανά με...» για να διαλέξετε άλλη λειτουργία.</value>
@@ -894,37 +897,37 @@
 
   <!-- Recording States -->
   <data name="recording.state.enhancing" xml:space="preserve">
-    <value>Enhancing...</value>
+    <value>Βελτίωση...</value>
   </data>
 
   <!-- History - Status -->
 
   <!-- History - Retry -->
   <data name="history.context.retryAgain" xml:space="preserve">
-    <value>Retry again</value>
+    <value>Δοκιμάστε ξανά</value>
   </data>
 
   <!-- Modes -->
   <data name="modes.subtitle.local" xml:space="preserve">
-    <value>Local - {0}</value>
+    <value>Τοπικό - {0}</value>
   </data>
 
   <!-- Language -->
   <data name="language.automatic" xml:space="preserve">
-    <value>Automatic</value>
+    <value>Αυτόματη</value>
   </data>
 
   <!-- Status Bar -->
   <data name="statusbar.mode" xml:space="preserve">
-    <value>Mode: </value>
+    <value>Λειτουργία: </value>
   </data>
   <data name="statusbar.model" xml:space="preserve">
-    <value>Model: </value>
+    <value>Μοντέλο: </value>
   </data>
 
   <!-- Recording Overlay - Extended -->
   <data name="recording.cancel.prompt" xml:space="preserve">
-    <value>Cancel?</value>
+    <value>Ακύρωση εγγραφής;</value>
   </data>
   <data name="recording.warning.micSilent" xml:space="preserve">
     <value>Δεν υπάρχει ήχος από {0}</value>
@@ -932,115 +935,115 @@
 
   <!-- Mode Editor - Extended -->
   <data name="mode.editor.section.settings" xml:space="preserve">
-    <value>Mode Settings</value>
+    <value>Ρυθμίσεις λειτουργίας</value>
   </data>
   <data name="mode.editor.arm64.info" xml:space="preserve">
-    <value>Local transcription is not available on ARM64 Windows. Please use a cloud provider.</value>
+    <value>Η τοπική μεταγραφή δεν είναι διαθέσιμη σε Windows ARM64. Χρησιμοποιήστε πάροχο cloud.</value>
   </data>
   <data name="mode.editor.field.preset" xml:space="preserve">
-    <value>Preset</value>
+    <value>Προρύθμιση</value>
   </data>
   <data name="mode.editor.preset.hyper" xml:space="preserve">
-    <value>Hyper (Recommended)</value>
+    <value>Hyper (Προτείνεται)</value>
   </data>
   <data name="mode.editor.preset.message" xml:space="preserve">
-    <value>Message</value>
+    <value>Μήνυμα</value>
   </data>
   <data name="mode.editor.preset.mail" xml:space="preserve">
-    <value>Mail</value>
+    <value>Email</value>
   </data>
   <data name="mode.editor.preset.note" xml:space="preserve">
-    <value>Note</value>
+    <value>Σημείωση</value>
   </data>
   <data name="mode.editor.preset.meeting" xml:space="preserve">
-    <value>Meeting</value>
+    <value>Σύσκεψη</value>
   </data>
   <data name="mode.editor.preset.code" xml:space="preserve">
-    <value>Code</value>
+    <value>Κώδικας</value>
   </data>
   <data name="mode.editor.preset.custom" xml:space="preserve">
-    <value>Custom</value>
+    <value>Προσαρμοσμένη</value>
   </data>
   <data name="mode.editor.field.customInstructions" xml:space="preserve">
-    <value>Custom Instructions</value>
+    <value>Προσαρμοσμένες οδηγίες</value>
   </data>
   <data name="mode.editor.field.customInstructions.hint" xml:space="preserve">
-    <value>Define how the AI should process your transcription</value>
+    <value>Ορίστε πώς θα επεξεργάζεται η τεχνητή νοημοσύνη τη μεταγραφή σας</value>
   </data>
   <data name="mode.editor.field.localModel" xml:space="preserve">
-    <value>Local Model</value>
+    <value>Τοπικό μοντέλο</value>
   </data>
   <data name="mode.editor.field.cloudProvider" xml:space="preserve">
-    <value>Cloud Provider</value>
+    <value>Πάροχος cloud</value>
   </data>
   <data name="mode.editor.field.cloudModel" xml:space="preserve">
-    <value>Cloud Model</value>
+    <value>Μοντέλο cloud</value>
   </data>
   <data name="modes.cloudAccuracy.title" xml:space="preserve">
-    <value>Cloud Accuracy</value>
+    <value>Ακρίβεια στο cloud</value>
   </data>
   <data name="modes.cloudAccuracy.groqWhisper.description" xml:space="preserve">
-    <value>Groq Whisper - fastest transcription, lowest cost</value>
+    <value>Groq Whisper - ταχύτερη μεταγραφή, χαμηλότερο κόστος</value>
   </data>
   <data name="modes.cloudAccuracy.deepgramNova3.description" xml:space="preserve">
-    <value>Deepgram Nova-3 - balanced speed and accuracy</value>
+    <value>Deepgram Nova-3 - ισορροπία ταχύτητας και ακρίβειας</value>
   </data>
   <data name="modes.cloudAccuracy.elevenLabsScribeV2.description" xml:space="preserve">
-    <value>ElevenLabs Scribe v2 - highest accuracy, slower</value>
+    <value>ElevenLabs Scribe v2 - μέγιστη ακρίβεια, πιο αργό</value>
   </data>
   <data name="modes.cloudAccuracy.grokStt.description" xml:space="preserve">
     <value>SpaceXAI Grok STT - υψηλή ακρίβεια, προσαρμοσμένο λεξιλόγιο ως βασικοί όροι</value>
   </data>
   <data name="mode.editor.warning.vocabularyUnsupported" xml:space="preserve">
-    <value>Custom vocabulary is not supported with this provider.</value>
+    <value>Το προσαρμοσμένο λεξιλόγιο δεν υποστηρίζεται από αυτόν τον πάροχο.</value>
   </data>
   <data name="mode.editor.warning.vocabularyUnsupported.parakeet" xml:space="preserve">
-    <value>Custom vocabulary is not supported with Parakeet models.</value>
+    <value>Το προσαρμοσμένο λεξιλόγιο δεν υποστηρίζεται από τα μοντέλα Parakeet.</value>
   </data>
   <data name="mode.editor.warning.nova3AutoDetect" xml:space="preserve">
-    <value>Custom vocabulary is disabled when using auto-detect with Nova models. Set a specific language to enable vocabulary boosting.</value>
+    <value>Το προσαρμοσμένο λεξιλόγιο απενεργοποιείται όταν η γλώσσα ανιχνεύεται αυτόματα στα μοντέλα Nova. Επιλέξτε συγκεκριμένη γλώσσα για να ενεργοποιήσετε την ενίσχυση λεξιλογίου.</value>
   </data>
   <data name="mode.editor.postProcessing.enable" xml:space="preserve">
-    <value>Enable AI Post-Processing</value>
+    <value>Ενεργοποίηση μετεπεξεργασίας με τεχνητή νοημοσύνη</value>
   </data>
   <data name="mode.editor.postProcessing.provider" xml:space="preserve">
-    <value>Provider</value>
+    <value>Πάροχος</value>
   </data>
   <data name="mode.editor.postProcessing.model" xml:space="preserve">
-    <value>AI Model</value>
+    <value>Μοντέλο ΤΝ</value>
   </data>
   <data name="mode.editor.postProcessing.englishSpelling" xml:space="preserve">
-    <value>English Spelling</value>
+    <value>Ορθογραφία αγγλικών</value>
   </data>
   <data name="mode.editor.spelling.american" xml:space="preserve">
-    <value>American English</value>
+    <value>Αμερικανικά αγγλικά</value>
   </data>
   <data name="mode.editor.spelling.british" xml:space="preserve">
-    <value>British English</value>
+    <value>Βρετανικά αγγλικά</value>
   </data>
   <data name="mode.editor.spelling.australian" xml:space="preserve">
-    <value>Australian English</value>
+    <value>Αυστραλιανά αγγλικά</value>
   </data>
   <data name="mode.editor.spelling.canadian" xml:space="preserve">
-    <value>Canadian English</value>
+    <value>Καναδικά αγγλικά</value>
   </data>
   <data name="mode.editor.spelling.hint" xml:space="preserve">
-    <value>Choose spelling variant for English text</value>
+    <value>Επιλέξτε παραλλαγή ορθογραφίας για το αγγλικό κείμενο</value>
   </data>
   <data name="mode.editor.postProcessing.punctuation" xml:space="preserve">
-    <value>Add punctuation</value>
+    <value>Προσθήκη στίξης</value>
   </data>
   <data name="mode.editor.postProcessing.capitalization" xml:space="preserve">
-    <value>Capitalize text</value>
+    <value>Κεφαλαίο αρχικό γράμμα</value>
   </data>
   <data name="mode.editor.postProcessing.profanityFilter" xml:space="preserve">
-    <value>Filter profanity</value>
+    <value>Φίλτρο ύβρεων</value>
   </data>
   <data name="mode.editor.postProcessing.screenText" xml:space="preserve">
-    <value>Screen Text</value>
+    <value>Κείμενο οθόνης</value>
   </data>
   <data name="mode.editor.postProcessing.screenText.hint" xml:space="preserve">
-    <value>Capture visible screen text to improve accuracy of names and terms</value>
+    <value>Ανάγνωση του ορατού κειμένου της οθόνης για ακριβέστερη αναγνώριση ονομάτων και όρων</value>
   </data>  <data name="mode.editor.postProcessing.removeTrailingPeriod" xml:space="preserve">
     <value>Αφαίρεση τελικής τελείας</value>
   </data>
@@ -1051,49 +1054,52 @@
     <value>Προσθέστε οδηγίες που εφαρμόζονται πάντα πάνω από την επιλεγμένη προεπιλογή.</value>
   </data>
   <data name="mode.editor.warning.apiKeyRequired" xml:space="preserve">
-    <value>API Key Required</value>
+    <value>Απαιτείται κλειδί API</value>
   </data>
   <!-- Mode Editor - Provider Tooltips -->
   <data name="mode.editor.provider.openai.tooltip" xml:space="preserve">
-    <value>Industry-standard Whisper model with excellent accuracy</value>
+    <value>Το καθιερωμένο μοντέλο Whisper με εξαιρετική ακρίβεια</value>
   </data>
   <data name="mode.editor.provider.groq.tooltip" xml:space="preserve">
-    <value>Ultra-fast inference on Whisper models</value>
+    <value>Εξαιρετικά γρήγορη επεξεργασία με μοντέλα Whisper</value>
   </data>
   <data name="mode.editor.provider.deepgram.tooltip" xml:space="preserve">
-    <value>Real-time transcription with custom vocabulary boosting</value>
+    <value>Μεταγραφή σε πραγματικό χρόνο με ενίσχυση προσαρμοσμένου λεξιλογίου</value>
   </data>
   <data name="mode.editor.provider.assemblyai.tooltip" xml:space="preserve">
-    <value>Accurate transcription with speaker diarization</value>
+    <value>Ακριβής μεταγραφή με διαχωρισμό ομιλητών</value>
   </data>
   <data name="mode.editor.provider.elevenlabs.tooltip" xml:space="preserve">
-    <value>High-quality multilingual transcription</value>
+    <value>Πολύγλωσση μεταγραφή υψηλής ποιότητας</value>
   </data>
   <data name="mode.editor.provider.mistral.tooltip" xml:space="preserve">
-    <value>European AI provider with multilingual support</value>
+    <value>Ευρωπαϊκός πάροχος τεχνητής νοημοσύνης με υποστήριξη πολλών γλωσσών</value>
   </data>
   <data name="mode.editor.provider.grok.tooltip" xml:space="preserve">
     <value>SpaceXAI Grok ομιλία σε κείμενο (batch HTTP)</value>
   </data>
   <data name="mode.editor.provider.hyperwhisper.tooltip" xml:space="preserve">
-    <value>Fast, accurate transcription - no API key required</value>
+    <value>Γρήγορη και ακριβής μεταγραφή χωρίς κλειδί API</value>
   </data>
   <!-- Mode Editor - Delete Dialogs -->
   <data name="mode.editor.delete.confirm.title" xml:space="preserve">
-    <value>Delete Mode</value>
+    <value>Διαγραφή λειτουργίας</value>
   </data>
   <data name="mode.editor.delete.confirm.message" xml:space="preserve">
-    <value>Are you sure you want to delete the mode "{0}"?
+    <value>Θέλετε σίγουρα να διαγράψετε τη λειτουργία «{0}»;
 
-This action cannot be undone.</value>
+Αυτή η ενέργεια δεν μπορεί να αναιρεθεί.</value>
   </data>
   <data name="mode.editor.delete.cannotDelete.title" xml:space="preserve">
-    <value>Cannot Delete</value>
+    <value>Δεν είναι δυνατή η διαγραφή</value>
   </data>
   <data name="mode.editor.delete.cannotDelete.message" xml:space="preserve">
-    <value>Cannot delete the last remaining mode.
+    <value>Δεν είναι δυνατή η διαγραφή της τελευταίας λειτουργίας.
 
-You must have at least one mode.</value>
+Πρέπει να υπάρχει τουλάχιστον μία λειτουργία.</value>
+  </data>
+  <data name="mode.editor.delete.failed.message" xml:space="preserve">
+    <value>Δεν ήταν δυνατή η διαγραφή της λειτουργίας. Δοκιμάστε ξανά.</value>
   </data>
   <!-- Settings - Shortcuts (additional) -->
   <data name="settings.shortcuts.toggle.label" xml:space="preserve">
@@ -1106,7 +1112,13 @@ You must have at least one mode.</value>
     <value>Αλλαγή λειτουργίας</value>
   </data>
   <data name="settings.shortcuts.tooltip" xml:space="preserve">
-    <value>Κάντε κλικ και πατήστε τα πλήκτρα που θέλετε να χρησιμοποιήσετε</value>
+    <value>Κάντε κλικ εδώ και πατήστε έναν συνδυασμό πλήκτρων ή το κουμπί 4 ή 5 του ποντικιού.</value>
+  </data>
+  <data name="settings.shortcuts.mouseButton" xml:space="preserve">
+    <value>Κουμπί ποντικιού {0}</value>
+  </data>
+  <data name="settings.models.unloadIdle" xml:space="preserve">
+    <value>Αποδέσμευση των τοπικών μοντέλων ομιλίας από τη μνήμη μετά από 1 λεπτό αδράνειας</value>
   </data>
   <data name="settings.shortcuts.error.singleModifier" xml:space="preserve">
     <value>Οι συντομεύσεις με ένα μόνο πλήκτρο τροποποίησης, όπως Ctrl, Alt, Shift ή Win, δεν υποστηρίζονται. Χρησιμοποιήστε ένα πλήκτρο με τροποποιητές ή μια συντόμευση με πολλούς τροποποιητές, όπως Ctrl+Win.</value>
@@ -1137,49 +1149,49 @@ You must have at least one mode.</value>
   </data>
   <!-- App Error Messages -->
   <data name="errors.database.initFailed" xml:space="preserve">
-    <value>Failed to initialize database: {0}</value>
+    <value>Δεν ήταν δυνατή η αρχικοποίηση της βάσης δεδομένων: {0}</value>
   </data>
   <data name="errors.database.title" xml:space="preserve">
-    <value>Database Error</value>
+    <value>Σφάλμα βάσης δεδομένων</value>
   </data>
   <data name="errors.unhandled.title" xml:space="preserve">
-    <value>HyperWhisper Error</value>
+    <value>Σφάλμα HyperWhisper</value>
   </data>
   <data name="errors.unhandled.message" xml:space="preserve">
-    <value>Error: {0}</value>
+    <value>Σφάλμα: {0}</value>
   </data>
   <data name="errors.applicationControl.blocked" xml:space="preserve">
     <value>Ο Έλεγχος εφαρμογών των Windows απέκλεισε το {0}, ένα αρχείο που χρειάζεται το HyperWhisper. Ζήτησε από τον διαχειριστή IT να επιτρέψει το HyperWhisper ή έλεγξε τον Έξυπνο έλεγχο εφαρμογών στην Ασφάλεια των Windows.</value>
   </data>
   <!-- Settings - General errors -->
   <data name="settings.general.startup.enableFailed" xml:space="preserve">
-    <value>Failed to enable launch at startup. Please check if you have permission to modify startup settings.</value>
+    <value>Δεν ήταν δυνατή η ενεργοποίηση της εκκίνησης κατά τη σύνδεση. Ελέγξτε αν έχετε άδεια να αλλάξετε τις ρυθμίσεις εκκίνησης.</value>
   </data>
   <data name="settings.general.startup.disableFailed" xml:space="preserve">
-    <value>Failed to disable launch at startup. Please check if you have permission to modify startup settings.</value>
+    <value>Δεν ήταν δυνατή η απενεργοποίηση της εκκίνησης κατά τη σύνδεση. Ελέγξτε αν έχετε άδεια να αλλάξετε τις ρυθμίσεις εκκίνησης.</value>
   </data>
   <!-- Settings - Models -->
   <data name="settings.models.downloadFailed.title" xml:space="preserve">
-    <value>Download Failed</value>
+    <value>Η λήψη απέτυχε</value>
   </data>
   <data name="settings.models.downloadFailed.message" xml:space="preserve">
-    <value>Failed to download {0}:
+    <value>Δεν ήταν δυνατή η λήψη του {0}:
 
 {1}</value>
   </data>
   <data name="settings.models.delete.confirm.title" xml:space="preserve">
-    <value>Delete Model</value>
+    <value>Διαγραφή μοντέλου</value>
   </data>
   <data name="settings.models.delete.confirm.message" xml:space="preserve">
-    <value>Are you sure you want to delete {0}?
+    <value>Θέλετε σίγουρα να διαγράψετε το {0};
 
-You can re-download it later.</value>
+Μπορείτε να το κατεβάσετε ξανά αργότερα.</value>
   </data>
   <data name="settings.models.deleteFailed.title" xml:space="preserve">
-    <value>Delete Failed</value>
+    <value>Η διαγραφή απέτυχε</value>
   </data>
   <data name="settings.models.deleteFailed.message" xml:space="preserve">
-    <value>Failed to delete {0}:
+    <value>Δεν ήταν δυνατή η διαγραφή του {0}:
 
 {1}</value>
   </data>
@@ -1191,59 +1203,59 @@ You can re-download it later.</value>
   </data>
   <!-- Settings - License -->
   <data name="settings.license.deactivate.confirm.title" xml:space="preserve">
-    <value>Deactivate License</value>
+    <value>Απενεργοποίηση άδειας</value>
   </data>
   <data name="settings.license.deactivate.confirm.message" xml:space="preserve">
     <value>Είστε σίγουροι ότι θέλετε να απενεργοποιήσετε αυτή τη συσκευή; Η μεταγραφή στο cloud θα σταματήσει να λειτουργεί έως ότου εισαγάγετε ξανά ένα κλειδί λογαριασμού. Οι πιστώσεις σας παραμένουν στο κλειδί σας.</value>
   </data>
   <!-- Settings - Storage -->
   <data name="settings.storage.error.title" xml:space="preserve">
-    <value>Storage</value>
+    <value>Αποθήκευση</value>
   </data>
   <data name="settings.storage.error.invalidFolder" xml:space="preserve">
-    <value>Unable to use the selected folder.</value>
+    <value>Δεν είναι δυνατή η χρήση του επιλεγμένου φακέλου.</value>
   </data>
   <data name="settings.storage.error.openFolder" xml:space="preserve">
     <value>Δεν είναι δυνατό το άνοιγμα του φακέλου εγγραφών. {0}</value>
   </data>
   <data name="settings.storage.folderBrowser.description" xml:space="preserve">
-    <value>Choose a folder for new recordings</value>
+    <value>Επιλέξτε φάκελο για νέες εγγραφές</value>
   </data>
   <data name="settings.storage.autoDelete.title" xml:space="preserve">
-    <value>Automatic Cleanup</value>
+    <value>Αυτόματη εκκαθάριση</value>
   </data>
   <data name="settings.storage.autoDelete.subtitle" xml:space="preserve">
-    <value>Automatically delete old recordings to save disk space</value>
+    <value>Αυτόματη διαγραφή παλιών εγγραφών για εξοικονόμηση χώρου</value>
   </data>
   <data name="settings.storage.autoDelete.deleteAfter" xml:space="preserve">
-    <value>Delete recordings older than</value>
+    <value>Διαγραφή εγγραφών παλαιότερων από</value>
   </data>
   <data name="settings.storage.autoDelete.days" xml:space="preserve">
-    <value>days</value>
+    <value>ημέρες</value>
   </data>
   <data name="settings.storage.autoDelete.deleteNow" xml:space="preserve">
-    <value>Delete Now</value>
+    <value>Διαγραφή τώρα</value>
   </data>
   <data name="settings.storage.autoDelete.deleting" xml:space="preserve">
-    <value>Deleting...</value>
+    <value>Διαγραφή...</value>
   </data>
   <data name="settings.storage.autoDelete.lastCleanup" xml:space="preserve">
-    <value>Last cleanup: {0} - Deleted {1} recording(s)</value>
+    <value>Τελευταία εκκαθάριση: {0} - Εγγραφές που διαγράφηκαν: {1}</value>
   </data>
   <data name="settings.storage.autoDelete.noCleanupYet" xml:space="preserve">
-    <value>No cleanup has run yet</value>
+    <value>Δεν έχει γίνει ακόμα εκκαθάριση</value>
   </data>
   <data name="settings.storage.autoDelete.confirmDelete.title" xml:space="preserve">
-    <value>Confirm Deletion</value>
+    <value>Επιβεβαίωση διαγραφής</value>
   </data>
   <data name="settings.storage.autoDelete.confirmDelete.message" xml:space="preserve">
-    <value>This will permanently delete old recordings. Continue?</value>
+    <value>Αυτό θα διαγράψει μόνιμα τις παλιές εγγραφές. Συνέχεια;</value>
   </data>
   <data name="settings.storage.autoDelete.deleteComplete.title" xml:space="preserve">
-    <value>Cleanup Complete</value>
+    <value>Η εκκαθάριση ολοκληρώθηκε</value>
   </data>
   <data name="settings.storage.autoDelete.deleteComplete.message" xml:space="preserve">
-    <value>Deleted {0} recording(s)</value>
+    <value>Εγγραφές που διαγράφηκαν: {0}</value>
   </data>
   <data name="settings.storage.autoDelete.deleteFailed.title" xml:space="preserve">
     <value>Η εκκαθάριση απέτυχε</value>
@@ -1290,10 +1302,10 @@ You can re-download it later.</value>
     <value>HyperWhisper Cloud</value>
   </data>
   <data name="provider.status.configured" xml:space="preserve">
-    <value>Configured ({0})</value>
+    <value>Έχει ρυθμιστεί ({0})</value>
   </data>
   <data name="provider.status.notConfigured" xml:space="preserve">
-    <value>Not configured</value>
+    <value>Δεν έχει ρυθμιστεί</value>
   </data>
 
   <!-- Keyboard Keys -->
@@ -1303,13 +1315,13 @@ You can re-download it later.</value>
 
   <!-- Shortcut Modes -->
   <data name="settings.shortcuts.mode.disabled" xml:space="preserve">
-    <value>Disabled</value>
+    <value>Απενεργοποιημένη</value>
   </data>
   <data name="settings.shortcuts.mode.modifier" xml:space="preserve">
-    <value>Modifier</value>
+    <value>Πλήκτρο τροποποίησης</value>
   </data>
   <data name="settings.shortcuts.mode.custom" xml:space="preserve">
-    <value>Custom</value>
+    <value>Προσαρμοσμένη</value>
   </data>
 
   <!-- License Status Descriptions -->
@@ -1320,7 +1332,7 @@ You can re-download it later.</value>
     <value>Το κλειδί άδειας δεν είναι πλέον έγκυρο. Εισαγάγετε ένα νέο κλειδί παρακάτω ή αποκτήστε πιστώσεις για να δημιουργήσετε ένα.</value>
   </data>
   <data name="license.error.enterKey" xml:space="preserve">
-    <value>Please enter a license key.</value>
+    <value>Εισαγάγετε ένα κλειδί άδειας.</value>
   </data>
   <data name="license.error.keyFormat" xml:space="preserve">
     <value>Αυτό δεν μοιάζει με κλειδί λογαριασμού.</value>
@@ -1330,32 +1342,38 @@ You can re-download it later.</value>
 
   <!-- Mode Editor - Additional -->
   <data name="mode.editor.model.notDownloaded" xml:space="preserve">
-    <value> - Not Downloaded</value>
+    <value> - Δεν έχει ληφθεί</value>
   </data>
 
   <!-- Modes - ARM64 -->
   <data name="modes.arm64.notAvailable" xml:space="preserve">
-    <value>Not available (ARM64)</value>
+    <value>Μη διαθέσιμο (ARM64)</value>
   </data>
 
   <!-- File Transcription -->
   <data name="file.transcribe.dialogTitle" xml:space="preserve">
-    <value>Select Audio File to Transcribe</value>
+    <value>Επιλέξτε αρχείο ήχου για μεταγραφή</value>
   </data>
   <data name="errors.fileNotFound" xml:space="preserve">
-    <value>File not found</value>
+    <value>Το αρχείο δεν βρέθηκε</value>
   </data>
   <data name="errors.fileTranscriptionBusy" xml:space="preserve">
     <value>Μια εγγραφή ή μεταγραφή αρχείου βρίσκεται ήδη σε εξέλιξη. Δοκιμάστε ξανά το αρχείο όταν ολοκληρωθεί.</value>
   </data>
+  <data name="errors.audioTooLong" xml:space="preserve">
+    <value>Χρησιμοποιήστε μικρότερο απόσπασμα. Η ηχογράφηση διαρκεί περίπου {0} δευτ. Το όριο για το {2} είναι {1} δευτ.</value>
+  </data>
   <data name="errors.fileTooLarge" xml:space="preserve">
-    <value>File is too large for this provider. Maximum size: {0}</value>
+    <value>Το αρχείο είναι πολύ μεγάλο για αυτόν τον πάροχο. Μέγιστο μέγεθος: {0}</value>
   </data>
   <data name="errors.fileEmpty" xml:space="preserve">
     <value>Αυτό το αρχείο είναι κενό, οπότε δεν υπάρχει ήχος για μεταγραφή.</value>
   </data>
   <data name="errors.fileUnreadable" xml:space="preserve">
     <value>Αυτό το αρχείο είναι κατεστραμμένο ή δεν είναι αρχείο ήχου που μπορεί να διαβάσει το HyperWhisper.</value>
+  </data>
+  <data name="errors.videoNoAudio" xml:space="preserve">
+    <value>Αυτό το αρχείο βίντεο δεν περιέχει κομμάτι ήχου. Παρακαλώ επιλέξτε ένα βίντεο με ήχο ή ένα αρχείο ήχου.</value>
   </data>
 
   <data name="errors.openedFilesNotTranscribed" xml:space="preserve">
@@ -1600,7 +1618,7 @@ You can re-download it later.</value>
     <value>Προσαρμοσμένη συντόμευση</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.custom.tooltip" xml:space="preserve">
-    <value>Κάντε κλικ και πατήστε τα πλήκτρα για push-to-talk</value>
+    <value>Κάντε κλικ εδώ και πατήστε έναν συνδυασμό πλήκτρων ή το κουμπί 4 ή 5 του ποντικιού.</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.doublePress" xml:space="preserve">
     <value>Διπλό πάτημα για κλείδωμα εγγραφής</value>
@@ -1615,7 +1633,7 @@ You can re-download it later.</value>
     <value>Κρατήστε ένα πλήκτρο για εγγραφή, αφήστε όταν τελειώσετε</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.title" xml:space="preserve">
-    <value>Push to Talk</value>
+    <value>Κράτημα για ομιλία</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.unassigned" xml:space="preserve">
     <value>Μη ανατεθειμένο</value>
@@ -1638,22 +1656,22 @@ You can re-download it later.</value>
 
   <!-- Local LLM Post-Processing -->
   <data name="provider.localLlm" xml:space="preserve">
-    <value>Local LLM</value>
+    <value>Τοπικό γλωσσικό μοντέλο</value>
   </data>
   <data name="settings.api.provider.localLlm.description" xml:space="preserve">
-    <value>Runs on-device and does not need an API key.</value>
+    <value>Εκτελείται στη συσκευή και δεν χρειάζεται κλειδί API.</value>
   </data>
   <data name="settings.api.provider.localLlm.status" xml:space="preserve">
-    <value>No API key required</value>
+    <value>Δεν απαιτείται κλειδί API</value>
   </data>
   <data name="settings.api.provider.localLlm.manageModels" xml:space="preserve">
-    <value>Manage Models</value>
+    <value>Διαχείριση μοντέλων</value>
   </data>
   <data name="settings.models.localLlm.hardware.cpuFallback" xml:space="preserve">
-    <value>Runtime: CPU fallback. No GPU acceleration device was detected.</value>
+    <value>Περιβάλλον εκτέλεσης: εφεδρική χρήση CPU. Δεν εντοπίστηκε συσκευή επιτάχυνσης GPU.</value>
   </data>
   <data name="settings.models.localLlm.hardware.cudaFirst" xml:space="preserve">
-    <value>CUDA will be tried first, with CPU fallback if loading fails</value>
+    <value>Θα δοκιμαστεί πρώτα το CUDA, με εφεδρική χρήση CPU αν αποτύχει η φόρτωση</value>
   </data>
   <data name="settings.models.localLlm.hardware.vulkanFirst" xml:space="preserve">
     <value>Θα δοκιμαστεί πρώτα το Vulkan, με εναλλακτική λύση CPU αν αποτύχει η φόρτωση</value>
@@ -1662,145 +1680,145 @@ You can re-download it later.</value>
     <value>Εναλλακτική λύση CPU. Αυτή η κάρτα γραφικών (GPU) δεν υποστηρίζει επιταχυνόμενη τοπική μετεπεξεργασία</value>
   </data>
   <data name="settings.models.localLlm.hardware.sharedGpu" xml:space="preserve">
-    <value>Local LLM and Whisper may share GPU memory; use a smaller model if transcription slows.</value>
+    <value>Το τοπικό γλωσσικό μοντέλο και το Whisper μπορεί να μοιράζονται τη μνήμη GPU. Χρησιμοποιήστε μικρότερο μοντέλο αν επιβραδυνθεί η μεταγραφή.</value>
   </data>
   <data name="settings.models.localLlm.hardware.runtimeFormat" xml:space="preserve">
-    <value>Runtime: {0} ({1}). {2}.</value>
+    <value>Περιβάλλον εκτέλεσης: {0} ({1}). {2}.</value>
   </data>
   <data name="settings.models.localLlm.notDownloadedSuffix" xml:space="preserve">
-    <value> - Not downloaded</value>
+    <value> - Δεν έχει ληφθεί</value>
   </data>
   <data name="settings.models.localLlm.missingModel" xml:space="preserve">
-    <value>Local LLM model '{0}' is not downloaded. Download it in Model Library.</value>
+    <value>Το τοπικό γλωσσικό μοντέλο «{0}» δεν έχει ληφθεί. Κατεβάστε το από τη Βιβλιοθήκη μοντέλων.</value>
   </data>
   <data name="settings.models.localLlm.diskSpace" xml:space="preserve">
-    <value>Not enough disk space to download {0}. Need {1}, available {2}.</value>
+    <value>Δεν υπάρχει αρκετός χώρος στον δίσκο για τη λήψη του {0}. Απαιτούνται {1}, διαθέσιμα {2}.</value>
   </data>
   <data name="settings.models.localLlm.invalidModelFile" xml:space="preserve">
-    <value>Downloaded file is not a valid GGUF model.</value>
+    <value>Το αρχείο που λήφθηκε δεν είναι έγκυρο μοντέλο GGUF.</value>
   </data>
   <data name="mode.editor.localLlm.openModelsSettings" xml:space="preserve">
-    <value>Open Model Library</value>
+    <value>Άνοιγμα Βιβλιοθήκης μοντέλων</value>
   </data>
   <data name="mode.editor.localLlm.readyDescription" xml:space="preserve">
-    <value>{0} Ready for offline post-processing.</value>
+    <value>{0} Έτοιμο για μετεπεξεργασία χωρίς σύνδεση.</value>
   </data>
   <data name="mode.editor.localLlm.downloadDescription" xml:space="preserve">
-    <value>{0} Download it in Model Library first.</value>
+    <value>{0} Κατεβάστε το πρώτα από τη Βιβλιοθήκη μοντέλων.</value>
   </data>
   <data name="app.badge.pro" xml:space="preserve">
     <value>PRO</value>
   </data>
   <data name="window.caption.minimize" xml:space="preserve">
-    <value>Minimize</value>
+    <value>Ελαχιστοποίηση</value>
   </data>
   <data name="window.caption.maximize" xml:space="preserve">
-    <value>Maximize</value>
+    <value>Μεγιστοποίηση</value>
   </data>
   <data name="window.caption.close" xml:space="preserve">
-    <value>Close</value>
+    <value>Κλείσιμο</value>
   </data>
   <data name="common.clear" xml:space="preserve">
-    <value>Clear</value>
+    <value>Εκκαθάριση</value>
   </data>
   <data name="common.off" xml:space="preserve">
-    <value>Off</value>
+    <value>Ανενεργό</value>
   </data>
   <data name="menu.command.contact.support" xml:space="preserve">
-    <value>Contact Support</value>
+    <value>Επικοινωνία με την υποστήριξη</value>
   </data>
   <data name="menu.history" xml:space="preserve">
-    <value>History...</value>
+    <value>Ιστορικό...</value>
   </data>
   <data name="menu.settings" xml:space="preserve">
-    <value>Settings...</value>
+    <value>Ρυθμίσεις...</value>
   </data>
   <data name="menu.recording.toggle" xml:space="preserve">
-    <value>Start/Stop Recording</value>
+    <value>Έναρξη/διακοπή εγγραφής</value>
   </data>
   <data name="menu.recording.stop" xml:space="preserve">
-    <value>Stop Recording</value>
+    <value>Διακοπή εγγραφής</value>
   </data>
   <data name="menu.microphone" xml:space="preserve">
-    <value>Microphone</value>
+    <value>Μικρόφωνο</value>
   </data>
   <data name="menu.microphone.none" xml:space="preserve">
-    <value>No microphones found</value>
+    <value>Δεν βρέθηκαν μικρόφωνα</value>
   </data>
   <data name="menu.select.mode" xml:space="preserve">
-    <value>Select Mode</value>
+    <value>Επιλογή λειτουργίας</value>
   </data>
   <data name="menu.mode.none" xml:space="preserve">
-    <value>No modes available</value>
+    <value>Δεν υπάρχουν διαθέσιμες λειτουργίες</value>
   </data>
   <data name="menu.mode.unnamed" xml:space="preserve">
-    <value>Unnamed</value>
+    <value>Χωρίς όνομα</value>
   </data>
   <data name="menu.mode.more" xml:space="preserve">
     <value>Περισσότερα...</value>
   </data>
   <data name="menu.transcribe.file" xml:space="preserve">
-    <value>Transcribe File</value>
+    <value>Μεταγραφή αρχείου</value>
   </data>
   <data name="menu.version.label" xml:space="preserve">
     <value>Έκδοση {0}</value>
   </data>
   <data name="common.quit" xml:space="preserve">
-    <value>Quit</value>
+    <value>Έξοδος</value>
   </data>
   <data name="vocabulary.autoLearned.badge" xml:space="preserve">
-    <value>Auto-learned</value>
+    <value>Αυτόματη εκμάθηση</value>
   </data>
   <data name="vocabulary.manual.badge" xml:space="preserve">
     <value>Χειροκίνητη</value>
   </data>
   <data name="settings.general.support.title" xml:space="preserve">
-    <value>Need help?</value>
+    <value>Χρειάζεστε βοήθεια;</value>
   </data>
   <data name="settings.general.support.openFailed" xml:space="preserve">
-    <value>Could not open the support page: {0}</value>
+    <value>Δεν ήταν δυνατό το άνοιγμα της σελίδας υποστήριξης: {0}</value>
   </data>
   <data name="settings.version.detail" xml:space="preserve">
     <value>Έκδοση {0} ({1})</value>
   </data>
   <data name="settings.resources.help.center" xml:space="preserve">
-    <value>Help Center</value>
+    <value>Κέντρο βοήθειας</value>
   </data>
   <data name="settings.resources.contact.support" xml:space="preserve">
-    <value>Contact Support</value>
+    <value>Επικοινωνία με την υποστήριξη</value>
   </data>
   <data name="settings.resources.feedback" xml:space="preserve">
-    <value>Send Feedback</value>
+    <value>Αποστολή σχολίων</value>
   </data>
   <data name="settings.credits.subtitle" xml:space="preserve">
-    <value>Track your HyperWhisper Cloud balance and usage</value>
+    <value>Παρακολουθήστε το υπόλοιπο και τη χρήση του HyperWhisper Cloud</value>
   </data>
   <data name="settings.api.provider.grok.post.description" xml:space="preserve">
-    <value>SpaceXAI Grok models for text enhancement</value>
+    <value>Μοντέλα SpaceXAI Grok για βελτίωση κειμένου</value>
   </data>
   <data name="settings.output.autocapitalizeInsert.title" xml:space="preserve">
-    <value>Autocapitalize Insert</value>
+    <value>Αυτόματο κεφαλαίο κατά την εισαγωγή</value>
   </data>
   <data name="settings.output.autocapitalizeInsert.subtitle" xml:space="preserve">
-    <value>Match cursor context when inserting text</value>
+    <value>Προσαρμογή κεφαλαίων στο κείμενο γύρω από τον δρομέα κατά την εισαγωγή</value>
   </data>
   <data name="settings.output.autocapitalizeInsert.permissionMessage" xml:space="preserve">
-    <value>Some applications (like web browsers and Electron apps) may not expose the focused text field. Autocapitalize Insert will pass through unchanged in those cases — the feature still works in most native editors and Office applications.</value>
+    <value>Ορισμένες εφαρμογές (όπως προγράμματα περιήγησης και εφαρμογές Electron) μπορεί να μην επιτρέπουν την πρόσβαση στο ενεργό πεδίο κειμένου. Σε αυτές τις περιπτώσεις, η αυτόματη χρήση κεφαλαίου κατά την εισαγωγή δεν θα αλλάζει το κείμενο. Η λειτουργία εξακολουθεί να δουλεύει στους περισσότερους εγγενείς επεξεργαστές κειμένου και στις εφαρμογές Office.</value>
   </data>
   <data name="settings.output.hideClipboardHistory.title" xml:space="preserve">
-    <value>Hide from clipboard history</value>
+    <value>Απόκρυψη από το ιστορικό προχείρου</value>
   </data>
   <data name="settings.output.hideClipboardHistory.subtitle" xml:space="preserve">
-    <value>Prevent transcriptions from appearing in Windows clipboard history</value>
+    <value>Οι μεταγραφές δεν θα εμφανίζονται στο ιστορικό προχείρου των Windows</value>
   </data>
   <data name="settings.storage.showFolder.title" xml:space="preserve">
-    <value>Show recordings folder</value>
+    <value>Εμφάνιση φακέλου εγγραφών</value>
   </data>
   <data name="settings.storage.storeAsM4A.title" xml:space="preserve">
-    <value>Compress recordings to M4A</value>
+    <value>Συμπίεση εγγραφών σε M4A</value>
   </data>
   <data name="settings.storage.storeAsM4A.subtitle" xml:space="preserve">
-    <value>Converts WAV recordings to smaller files after transcription. Turn off to keep original WAV files.</value>
+    <value>Μετατρέπει τις εγγραφές WAV σε μικρότερα αρχεία μετά τη μεταγραφή. Απενεργοποιήστε το για να διατηρήσετε τα αρχικά αρχεία WAV.</value>
   </data>
   <data name="settings.storage.maxRecordingDuration.title" xml:space="preserve">
     <value>Μέγιστη διάρκεια εγγραφής</value>
@@ -1815,82 +1833,82 @@ You can re-download it later.</value>
     <value>{0} λεπτά</value>
   </data>
   <data name="settings.about.checkUpdates.description" xml:space="preserve">
-    <value>Look for the latest release.</value>
+    <value>Αναζητήστε την πιο πρόσφατη έκδοση.</value>
   </data>
   <data name="settings.about.openLogFolder.description" xml:space="preserve">
-    <value>View local diagnostic files.</value>
+    <value>Δείτε τα τοπικά αρχεία διαγνωστικών.</value>
   </data>
   <data name="settings.about.openLogFolder.failed.title" xml:space="preserve">
-    <value>Could Not Open Log Folder</value>
+    <value>Δεν άνοιξε ο φάκελος καταγραφών</value>
   </data>
   <data name="settings.about.openLogFolder.failed.message" xml:space="preserve">
-    <value>HyperWhisper could not open the log folder. Please try again or export diagnostics instead. Details: {0}</value>
+    <value>Το HyperWhisper δεν μπόρεσε να ανοίξει τον φάκελο αρχείων καταγραφής. Δοκιμάστε ξανά ή εξαγάγετε τα διαγνωστικά. Λεπτομέρειες: {0}</value>
   </data>
   <data name="settings.about.exportDiagnostics" xml:space="preserve">
-    <value>Export Diagnostics</value>
+    <value>Εξαγωγή διαγνωστικών</value>
   </data>
   <data name="settings.about.exportDiagnostics.description" xml:space="preserve">
-    <value>Create a support bundle.</value>
+    <value>Δημιουργήστε ένα πακέτο για την υποστήριξη.</value>
   </data>
   <data name="settings.about.exportDiagnostics.dialogTitle" xml:space="preserve">
-    <value>Export HyperWhisper Diagnostics</value>
+    <value>Εξαγωγή διαγνωστικών του HyperWhisper</value>
   </data>
   <data name="settings.about.exportDiagnostics.fileFilter" xml:space="preserve">
-    <value>ZIP Archive (*.zip)|*.zip</value>
+    <value>Αρχείο ZIP (*.zip)|*.zip</value>
   </data>
   <data name="settings.about.exportDiagnostics.exporting" xml:space="preserve">
-    <value>Exporting...</value>
+    <value>Εξαγωγή...</value>
   </data>
   <data name="settings.about.exportDiagnostics.success.title" xml:space="preserve">
-    <value>Diagnostics Exported</value>
+    <value>Τα διαγνωστικά εξήχθησαν</value>
   </data>
   <data name="settings.about.exportDiagnostics.success.message" xml:space="preserve">
-    <value>Diagnostics were exported successfully.</value>
+    <value>Τα διαγνωστικά εξήχθησαν επιτυχώς.</value>
   </data>
   <data name="settings.about.exportDiagnostics.failed.title" xml:space="preserve">
-    <value>Diagnostics Export Failed</value>
+    <value>Η εξαγωγή διαγνωστικών απέτυχε</value>
   </data>
   <data name="settings.about.exportDiagnostics.failed.message" xml:space="preserve">
-    <value>Failed to export diagnostics: {0}</value>
+    <value>Η εξαγωγή διαγνωστικών απέτυχε: {0}</value>
   </data>
   <data name="settings.models.directory.show" xml:space="preserve">
-    <value>Show in Explorer</value>
+    <value>Εμφάνιση στην Εξερεύνηση αρχείων</value>
   </data>
   <data name="settings.models.clearFilters" xml:space="preserve">
-    <value>Clear filters</value>
+    <value>Εκκαθάριση φίλτρων</value>
   </data>
   <data name="settings.models.empty.noMatches" xml:space="preserve">
-    <value>No models match your filters.</value>
+    <value>Κανένα μοντέλο δεν ταιριάζει με τα φίλτρα σας.</value>
   </data>
   <data name="settings.models.empty.filtered" xml:space="preserve">
-    <value>No models match: {0}.</value>
+    <value>Δεν βρέθηκαν μοντέλα για: {0}.</value>
   </data>
   <data name="settings.models.empty.noneAvailable" xml:space="preserve">
-    <value>No models are available.</value>
+    <value>Δεν υπάρχουν διαθέσιμα μοντέλα.</value>
   </data>
   <data name="settings.models.empty.filter.search" xml:space="preserve">
-    <value>search &quot;{0}&quot;</value>
+    <value>αναζήτηση «{0}»</value>
   </data>
   <data name="settings.models.feature.vocabulary" xml:space="preserve">
-    <value>custom vocabulary</value>
+    <value>προσαρμοσμένο λεξιλόγιο</value>
   </data>
   <data name="statusbar.postProcessing" xml:space="preserve">
-    <value>Post: </value>
+    <value>Μετεπεξ.: </value>
   </data>
   <data name="mode.editor.cloudModel.showAll" xml:space="preserve">
-    <value>Show all models</value>
+    <value>Εμφάνιση όλων των μοντέλων</value>
   </data>
   <data name="mode.editor.cloudModel.popularLabel" xml:space="preserve">
-    <value>{0} (Popular)</value>
+    <value>{0} (Δημοφιλές)</value>
   </data>
   <data name="modes.cloudAccuracy.azureMaiTranscribe.description" xml:space="preserve">
-    <value>Microsoft MAI-Transcribe - up to 60 languages with phrase biasing</value>
+    <value>Microsoft MAI-Transcribe - έως 60 γλώσσες με ενίσχυση φράσεων</value>
   </data>
   <data name="modes.cloudAccuracy.geminiTranscribe.description" xml:space="preserve">
-    <value>Google Gemini 3.5 Transcribe - dedicated speech model, 85+ languages, custom vocabulary</value>
+    <value>Google Gemini 3.5 Transcribe - εξειδικευμένο μοντέλο ομιλίας, πάνω από 85 γλώσσες, προσαρμοσμένο λεξιλόγιο</value>
   </data>
   <data name="modes.cloudAccuracy.creditsPerMinute" xml:space="preserve">
-    <value>~{0} credits/min</value>
+    <value>~{0} πιστώσεις/λεπτό</value>
   </data>
   <data name="modes.cloudAccuracy.soniox.description" xml:space="preserve">
     <value>Soniox - 60 γλώσσες, προσαρμογή βάσει συμφραζομένων</value>
@@ -1923,10 +1941,10 @@ You can re-download it later.</value>
     <value>Ιατρικό λεξιλόγιο (πρόσθετο Ιατρικής Λειτουργίας)</value>
   </data>
   <data name="mode.editor.postProcessing.appAwareHint" xml:space="preserve">
-    <value>AI post-processing can adapt formatting to the active app, such as email, chat, documents, code, or terminal windows. Local API callers can pass applicationContext explicitly; it is not captured automatically for API requests.</value>
+    <value>Η μετεπεξεργασία με τεχνητή νοημοσύνη μπορεί να προσαρμόζει τη μορφοποίηση στην ενεργή εφαρμογή, όπως email, συνομιλίες, έγγραφα, κώδικα ή τερματικό. Οι κλήσεις στο τοπικό API μπορούν να ορίσουν ρητά το applicationContext· δεν συλλέγεται αυτόματα για αιτήματα API.</value>
   </data>
   <data name="provider.none" xml:space="preserve">
-    <value>None</value>
+    <value>Κανένας</value>
   </data>
   <data name="provider.microsoftAzureSpeech" xml:space="preserve">
     <value>Microsoft Azure Speech</value>
@@ -1935,25 +1953,25 @@ You can re-download it later.</value>
     <value>Google Cloud Speech</value>
   </data>
   <data name="settings.sound.mediaControl.title" xml:space="preserve">
-    <value>Media control</value>
+    <value>Έλεγχος πολυμέσων</value>
   </data>
   <data name="settings.sound.mediaControl.subtitle" xml:space="preserve">
-    <value>Control other audio while HyperWhisper is recording.</value>
+    <value>Ρύθμιση του ήχου άλλων εφαρμογών κατά την εγγραφή με το HyperWhisper.</value>
   </data>
   <data name="settings.sound.mediaControl.off" xml:space="preserve">
-    <value>Off</value>
+    <value>Ανενεργό</value>
   </data>
   <data name="settings.sound.mediaControl.muteAudio" xml:space="preserve">
-    <value>Mute audio</value>
+    <value>Σίγαση ήχου</value>
   </data>
   <data name="settings.sound.mediaControl.muffleAudio" xml:space="preserve">
     <value>Απόσβεση ήχου</value>
   </data>
   <data name="settings.sound.keepMicrophoneWarm.title" xml:space="preserve">
-    <value>Keep microphone warm</value>
+    <value>Διατήρηση μικροφώνου σε ετοιμότητα</value>
   </data>
   <data name="settings.sound.keepMicrophoneWarm.subtitle" xml:space="preserve">
-    <value>Keep a quiet idle input stream open between recordings to reduce startup delay, especially with Bluetooth microphones.</value>
+    <value>Διατηρεί μια αθόρυβη ροή εισόδου ανοιχτή μεταξύ των εγγραφών, για ταχύτερη έναρξη, ιδίως με μικρόφωνα Bluetooth.</value>
   </data>
   <data name="settings.sound.microphone.subtitle" xml:space="preserve">
     <value>Χρησιμοποιείται μόνο από το HyperWhisper. Διατηρείται μετά από επανεκκίνηση.</value>
@@ -1977,106 +1995,106 @@ You can re-download it later.</value>
     <value>Διακοπή</value>
   </data>
   <data name="home.stats.averageSpeed" xml:space="preserve">
-    <value>Average speed</value>
+    <value>Μέση ταχύτητα</value>
   </data>
   <data name="home.stats.wordsThisWeek" xml:space="preserve">
-    <value>Words this week</value>
+    <value>Λέξεις αυτή την εβδομάδα</value>
   </data>
   <data name="home.stats.wordsThisMonth" xml:space="preserve">
-    <value>Words this month</value>
+    <value>Λέξεις αυτόν τον μήνα</value>
   </data>
   <data name="home.stats.savedThisWeek" xml:space="preserve">
-    <value>Saved this week</value>
+    <value>Εξοικονόμηση αυτή την εβδομάδα</value>
   </data>
   <data name="home.stats.minutesValue" xml:space="preserve">
-    <value>{0} minutes</value>
+    <value>{0} λεπτά</value>
   </data>
   <data name="home.stats.typingSpeedHelp" xml:space="preserve">
-    <value>Adjust your assumed typing speed</value>
+    <value>Προσαρμόστε την εκτιμώμενη ταχύτητα πληκτρολόγησης</value>
   </data>
   <data name="providerApiKey.title" xml:space="preserve">
-    <value>Connect {0}</value>
+    <value>Σύνδεση με {0}</value>
   </data>
   <data name="providerApiKey.subtitle" xml:space="preserve">
-    <value>Add your {0} API key to unlock this provider in Model Library.</value>
+    <value>Προσθέστε το κλειδί API του {0} για να χρησιμοποιήσετε αυτόν τον πάροχο στη Βιβλιοθήκη μοντέλων.</value>
   </data>
   <data name="providerApiKey.currentStatus.none" xml:space="preserve">
-    <value>No API key configured</value>
+    <value>Δεν έχει ρυθμιστεί κλειδί API</value>
   </data>
   <data name="providerApiKey.currentStatus.configured" xml:space="preserve">
-    <value>Configured as {0}</value>
+    <value>Έχει ρυθμιστεί ως {0}</value>
   </data>
   <data name="providerApiKey.getKey" xml:space="preserve">
-    <value>Get key</value>
+    <value>Απόκτηση κλειδιού</value>
   </data>
   <data name="providerApiKey.apiKeyLabel" xml:space="preserve">
-    <value>API key</value>
+    <value>Κλειδί API</value>
   </data>
   <data name="providerApiKey.secureStorage" xml:space="preserve">
-    <value>Stored securely in Windows Credential Manager.</value>
+    <value>Αποθηκεύεται με ασφάλεια στη Διαχείριση διαπιστευτηρίων των Windows.</value>
   </data>
   <data name="settings.nav.localApi" xml:space="preserve">
-    <value>Local API</value>
+    <value>Τοπικό API</value>
   </data>
   <data name="settings.localApi.title" xml:space="preserve">
-    <value>Local API</value>
+    <value>Τοπικό API</value>
   </data>
   <data name="settings.localApi.blurb" xml:space="preserve">
-    <value>Localhost-only HTTP API for MCP clients, benchmark scripts, and shell automation. Off by default. When on, HyperWhisper listens on 127.0.0.1 and writes the port + bearer token to %LOCALAPPDATA%\HyperWhisper\local-api.json with restricted file permissions.</value>
+    <value>Τοπικό HTTP API μόνο για localhost, για προγράμματα-πελάτες MCP, δοκιμές επιδόσεων και αυτοματισμούς κελύφους. Είναι απενεργοποιημένο από προεπιλογή. Όταν ενεργοποιείται, το HyperWhisper ακούει στο 127.0.0.1 και γράφει τη θύρα και το διακριτικό Bearer στο %LOCALAPPDATA%\HyperWhisper\local-api.json με περιορισμένα δικαιώματα αρχείου.</value>
   </data>
   <data name="settings.localApi.toggle.enabled" xml:space="preserve">
-    <value>Server enabled</value>
+    <value>Διακομιστής ενεργοποιημένος</value>
   </data>
   <data name="settings.localApi.toggle.disabled" xml:space="preserve">
-    <value>Server disabled</value>
+    <value>Διακομιστής απενεργοποιημένος</value>
   </data>
   <data name="settings.localApi.docs" xml:space="preserve">
-    <value>Docs</value>
+    <value>Τεκμηρίωση</value>
   </data>
   <data name="settings.localApi.tab.connection" xml:space="preserve">
-    <value>Connection</value>
+    <value>Σύνδεση</value>
   </data>
   <data name="settings.localApi.tab.mcp" xml:space="preserve">
-    <value>MCP setup</value>
+    <value>Ρύθμιση MCP</value>
   </data>
   <data name="settings.localApi.tab.curl" xml:space="preserve">
     <value>cURL</value>
   </data>
   <data name="settings.localApi.row.port" xml:space="preserve">
-    <value>Port</value>
+    <value>Θύρα</value>
   </data>
   <data name="settings.localApi.row.token" xml:space="preserve">
-    <value>Bearer token</value>
+    <value>Διακριτικό Bearer</value>
   </data>
   <data name="settings.localApi.row.portFile" xml:space="preserve">
-    <value>Port file</value>
+    <value>Αρχείο θύρας</value>
   </data>
   <data name="settings.localApi.copy" xml:space="preserve">
-    <value>Copy</value>
+    <value>Αντιγραφή</value>
   </data>
   <data name="settings.localApi.reveal" xml:space="preserve">
-    <value>Reveal</value>
+    <value>Εμφάνιση</value>
   </data>
   <data name="settings.localApi.hide" xml:space="preserve">
-    <value>Hide</value>
+    <value>Απόκρυψη</value>
   </data>
   <data name="settings.localApi.regenerate" xml:space="preserve">
-    <value>Regenerate</value>
+    <value>Δημιουργία ξανά</value>
   </data>
   <data name="settings.localApi.show" xml:space="preserve">
-    <value>Show</value>
+    <value>Εμφάνιση</value>
   </data>
   <data name="settings.localApi.helperAuth" xml:space="preserve">
-    <value>Sent as Authorization: Bearer &lt;token&gt;. Required on every endpoint except /health.</value>
+    <value>Αποστέλλεται ως Authorization: Bearer &lt;token&gt;. Απαιτείται σε κάθε τελικό σημείο εκτός από το /health.</value>
   </data>
   <data name="settings.localApi.mcp.caption" xml:space="preserve">
-    <value>Drop into Cursor, Claude Code, or Claude Desktop's mcpServers block. The wrapper auto-reads the port and token from the discovery file at startup — no secrets in client config.</value>
+    <value>Προσθέστε το στην ενότητα mcpServers του Cursor, του Claude Code ή του Claude Desktop. Το βοηθητικό πρόγραμμα διαβάζει αυτόματα τη θύρα και το διακριτικό από το αρχείο εντοπισμού κατά την εκκίνηση — χωρίς μυστικά στη ρύθμιση του προγράμματος-πελάτη.</value>
   </data>
   <data name="settings.localApi.mcp.guide" xml:space="preserve">
-    <value>MCP setup guide</value>
+    <value>Οδηγός ρύθμισης MCP</value>
   </data>
   <data name="settings.localApi.curl.caption" xml:space="preserve">
-    <value>Pre-filled with your port and token.</value>
+    <value>Έχουν συμπληρωθεί η θύρα και το διακριτικό σας.</value>
   </data>
   <data name="settings.localApi.action.tokenUnavailable" xml:space="preserve">
     <value>Το διακριτικό δεν είναι ακόμη διαθέσιμο.</value>
@@ -2106,13 +2124,13 @@ You can re-download it later.</value>
     <value>Αντιγράφηκε στο πρόχειρο.</value>
   </data>
   <data name="settings.localApi.status.idle" xml:space="preserve">
-    <value>No network sockets bound.</value>
+    <value>Δεν υπάρχουν δεσμευμένες υποδοχές δικτύου.</value>
   </data>
   <data name="settings.localApi.status.starting" xml:space="preserve">
-    <value>Starting…</value>
+    <value>Εκκίνηση…</value>
   </data>
   <data name="settings.localApi.status.running" xml:space="preserve">
-    <value>127.0.0.1:{0} · token ••••{1}</value>
+    <value>127.0.0.1:{0} · διακριτικό ••••{1}</value>
   </data>
   <data name="settings.backup.export.section.modes" xml:space="preserve">
     <value>Λειτουργίες</value>
@@ -2199,10 +2217,10 @@ You can re-download it later.</value>
     <value>Meta</value>
   </data>
   <data name="settings.api.provider.meta.description" xml:space="preserve">
-    <value>Meta Muse Voice Transcribe 1.0 - batch transcription with your own Meta Model API key</value>
+    <value>Meta Muse Voice Transcribe 1.0 - μαζική μεταγραφή με το δικό σας κλειδί Meta Model API</value>
   </data>
   <data name="mode.editor.provider.meta.tooltip" xml:space="preserve">
-    <value>Use your own Meta Model API key for Muse batch transcription</value>
+    <value>Χρησιμοποιήστε το δικό σας κλειδί Meta Model API για μαζική μεταγραφή με Muse</value>
   </data>
   <data name="onboarding.window.title" xml:space="preserve">
     <value>Ρύθμιση του HyperWhisper</value>
@@ -2739,7 +2757,7 @@ You can re-download it later.</value>
     <value>Το API κλειδί αποθηκεύτηκε. Αυτός ο πάροχος δεν έχει τρόπο να ελέγξει ένα κλειδί χωρίς μεταγραφή, οπότε θα επαληθευτεί την πρώτη φορά που θα υπαγορεύσεις.</value>
   </data>
   <data name="errors.textNotDelivered" xml:space="preserve">
-    <value>HyperWhisper could not deliver the transcript: it was neither pasted nor copied to the clipboard. It is saved in History.</value>
+    <value>Το HyperWhisper δεν μπόρεσε να παραδώσει τη μεταγραφή: δεν επικολλήθηκε ούτε αντιγράφηκε στο πρόχειρο. Έχει αποθηκευτεί στο Ιστορικό.</value>
   </data>
   <data name="app.unknown.error" xml:space="preserve">
     <value>Προέκυψε ένα άγνωστο σφάλμα</value>

@@ -31,7 +31,10 @@ public sealed class CredentialManagementViewModel : ViewModelBase
             // must never be saved under another, so moving to a different account empties it.
             var previous = _selected?.Account;
             if (Set(ref _selected, value) && !string.Equals(previous, value?.Account, StringComparison.Ordinal))
+            {
                 Secret = string.Empty;
+                Status.Clear();
+            }
         }
     }
     public string Secret { get => _secret; set => Set(ref _secret, value); }
@@ -68,7 +71,7 @@ public sealed class CredentialManagementViewModel : ViewModelBase
         {
             var result = _store.Write(Resource, Selected.Account, bytes);
             if (result.IsFailure) Status.Failure(result.Error!.Code, result.Error.Message);
-            else { Secret = string.Empty; Refresh(); Status.Success("Credential saved securely"); }
+            else { Secret = string.Empty; Refresh(); Status.Success("Credential saved securely", "credentials.saved"); }
         }
         finally { CryptographicOperations.ZeroMemory(bytes); }
         return Task.CompletedTask;
@@ -79,7 +82,7 @@ public sealed class CredentialManagementViewModel : ViewModelBase
         var result = _store.Delete(Resource, Selected.Account);
         Secret = string.Empty;
         if (result.IsFailure) Status.Failure(result.Error!.Code, result.Error.Message);
-        else { Refresh(); Status.Success("Credential deleted"); }
+        else { Refresh(); Status.Success("Credential deleted", "credentials.deleted"); }
         return Task.CompletedTask;
     }
     private static readonly (string Account, string Name)[] Accounts =

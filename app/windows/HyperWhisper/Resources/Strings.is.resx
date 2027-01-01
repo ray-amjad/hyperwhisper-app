@@ -118,7 +118,7 @@
 
   <!-- Home Page -->
   <data name="home.welcome.title" xml:space="preserve">
-    <value>Welcome to HyperWhisper</value>
+    <value>Velkomin í HyperWhisper</value>
   </data>
 
   <!-- History Page -->
@@ -165,28 +165,28 @@
     <value>Sýna upprunalegt</value>
   </data>
   <data name="history.action.deleteSelected" xml:space="preserve">
-    <value>Delete Selected</value>
+    <value>Eyða völdum</value>
   </data>
   <data name="history.selection.count" xml:space="preserve">
     <value>{0} upptökur valdar</value>
   </data>
   <data name="history.audio.notAvailable" xml:space="preserve">
-    <value>Audio file not available</value>
+    <value>Hljóðskrá ekki tiltæk</value>
   </data>
   <data name="history.audio.loadFailed" xml:space="preserve">
     <value>Ekki tókst að hlaða hljóðskránni</value>
   </data>
   <data name="history.badge.originalTranscript" xml:space="preserve">
-    <value>Original</value>
+    <value>Upprunalegt</value>
   </data>
   <data name="history.context.retryWith" xml:space="preserve">
     <value>Reyna aftur með...</value>
   </data>
   <data name="history.empty.noRecordings" xml:space="preserve">
-    <value>No recordings yet</value>
+    <value>Engar upptökur ennþá</value>
   </data>
   <data name="history.status.retrying" xml:space="preserve">
-    <value>Retrying...</value>
+    <value>Reynir aftur...</value>
   </data>
   <data name="history.savedLater.databaseLocked" xml:space="preserve">
     <value>Annað forrit hefur læst ferilsgagnagrunninum. Upptakan var geymd og verður vistuð í ferlinum þegar gagnagrunnurinn losnar.</value>
@@ -223,13 +223,13 @@
 
   <!-- Mode Editor -->
   <data name="mode.editor.title.create" xml:space="preserve">
-    <value>Create New Mode</value>
+    <value>Búa til nýjan ham</value>
   </data>
   <data name="mode.editor.title.edit" xml:space="preserve">
-    <value>Edit Mode</value>
+    <value>Breyta ham</value>
   </data>
   <data name="mode.editor.field.name" xml:space="preserve">
-    <value>Name</value>
+    <value>Nafn</value>
   </data>
   <data name="mode.editor.field.name.defaultLocked" xml:space="preserve">
     <value>Þetta er sjálfgefna stillingin, svo ekki er hægt að breyta nafni hennar. Þú getur endurnefnt allar aðrar stillingar.</value>
@@ -238,10 +238,10 @@
     <value>Hamur með þessu nafni er þegar til.</value>
   </data>
   <data name="mode.editor.field.provider" xml:space="preserve">
-    <value>Provider</value>
+    <value>Þjónustuaðili</value>
   </data>
   <data name="mode.editor.field.language" xml:space="preserve">
-    <value>Language</value>
+    <value>Tungumál</value>
   </data>
   <data name="mode.editor.field.source" xml:space="preserve">
     <value>Uppspretta</value>
@@ -259,13 +259,13 @@
     <value>{0} (Mælt með)</value>
   </data>
   <data name="mode.editor.section.basic" xml:space="preserve">
-    <value>Basic Settings</value>
+    <value>Grunnstillingar</value>
   </data>
   <data name="mode.editor.section.transcription" xml:space="preserve">
-    <value>Transcription Model</value>
+    <value>Umritunarlíkan</value>
   </data>
   <data name="mode.editor.section.postProcessing" xml:space="preserve">
-    <value>Post Processing</value>
+    <value>Eftirvinnsla</value>
   </data>
   <data name="mode.editor.section.punctuation" xml:space="preserve">
     <value>Greinarmerki</value>
@@ -279,7 +279,7 @@
     <value>Þetta hjálpar hugbúnaðinum að þekkja nöfn, skammstafanir, slangur eða orð úr öðrum tungumálum þegar tungumál eru blenduð.</value>
   </data>
   <data name="common.update" xml:space="preserve">
-    <value>Update</value>
+    <value>Uppfæra</value>
   </data>
   <data name="vocabulary.word.column" xml:space="preserve">
     <value>Orð/Orðasamband</value>
@@ -353,35 +353,35 @@
 
   <!-- Settings Page -->
   <data name="settings.title" xml:space="preserve">
-    <value>Settings</value>
+    <value>Stillingar</value>
   </data>
   <!-- Settings Navigation -->
   <data name="settings.nav.general" xml:space="preserve">
-    <value>General</value>
+    <value>Almennt</value>
   </data>
   <data name="settings.nav.appearance" xml:space="preserve">
-    <value>Appearance</value>
+    <value>Útlit</value>
   </data>
   <data name="settings.nav.cloud" xml:space="preserve">
     <value>HyperWhisper Cloud</value>
   </data>
   <data name="settings.nav.storage" xml:space="preserve">
-    <value>Storage</value>
+    <value>Geymsla</value>
   </data>
   <data name="settings.nav.models" xml:space="preserve">
     <value>Líkanasafn</value>
   </data>
   <data name="settings.nav.apiKeys" xml:space="preserve">
-    <value>API Keys</value>
+    <value>API-lyklar</value>
   </data>
   <data name="settings.nav.output" xml:space="preserve">
-    <value>Text Output</value>
+    <value>Textaúttak</value>
   </data>
   <data name="settings.nav.shortcuts" xml:space="preserve">
-    <value>Shortcuts</value>
+    <value>Flýtileiðir</value>
   </data>
   <data name="settings.nav.about" xml:space="preserve">
-    <value>About</value>
+    <value>Um forritið</value>
   </data>
   <data name="settings.section.storage" xml:space="preserve">
     <value>Geymsla</value>
@@ -399,18 +399,18 @@
     <value>Textaúttak</value>
   </data>
   <data name="settings.section.about" xml:space="preserve">
-    <value>About</value>
+    <value>Um forritið</value>
   </data>
 
   <!-- Settings - General -->
   <data name="settings.general.title" xml:space="preserve">
-    <value>General</value>
+    <value>Almennt</value>
   </data>
   <data name="settings.general.launchAtLogin.title" xml:space="preserve">
     <value>Ræsa við innskráningu</value>
   </data>
   <data name="settings.general.launchAtLogin.subtitle" xml:space="preserve">
-    <value>Start HyperWhisper automatically when you log in.</value>
+    <value>Ræsa HyperWhisper sjálfkrafa þegar þú skráir þig inn.</value>
   </data>
   <data name="settings.general.launchAtLogin.isolatedProfileNote" xml:space="preserve">
     <value>Ekki í boði í prófunarsniði. Þessi útgáfa notar sérstaka gagnamöppu forrits og breytir því ekki innskráningarfærslu uppsetta forritsins.</value>
@@ -419,25 +419,25 @@
     <value>Ræsa lágmarkað</value>
   </data>
   <data name="settings.general.launchMinimized.subtitle" xml:space="preserve">
-    <value>Start HyperWhisper hidden in the system tray.</value>
+    <value>Ræsa HyperWhisper falið á tilkynningasvæði.</value>
   </data>
   <data name="settings.general.minimizeToTray.title" xml:space="preserve">
-    <value>Minimize to system tray</value>
+    <value>Lágmarka á tilkynningasvæði</value>
   </data>
   <data name="settings.general.minimizeToTray.subtitle" xml:space="preserve">
-    <value>Closing the window minimizes to tray instead of quitting</value>
+    <value>Þegar glugganum er lokað fer forritið á tilkynningasvæði í stað þess að hætta</value>
   </data>
   <data name="settings.general.showRecordingWindow.title" xml:space="preserve">
     <value>Sýna upptökuglugga</value>
   </data>
   <data name="settings.general.showRecordingWindow.subtitle" xml:space="preserve">
-    <value>Display the recording overlay with audio visualization</value>
+    <value>Sýna upptökuglugga með myndrænni hljóðbirtingu</value>
   </data>
   <data name="settings.general.errorLogging.title" xml:space="preserve">
     <value>Villuskráning</value>
   </data>
   <data name="settings.general.errorLogging.subtitle" xml:space="preserve">
-    <value>Automatically send crash reports to help us fix issues. Your transcriptions are never sent.</value>
+    <value>Senda sjálfkrafa hrunskýrslur til að hjálpa okkur að laga villur. Umritanirnar þínar eru aldrei sendar.</value>
   </data>
   <data name="settings.general.shareSpeedData.title" xml:space="preserve">
     <value>Deila nafnlausum hraðagögnum</value>
@@ -452,36 +452,36 @@
     <value>Sjálfvirk uppfærsla</value>
   </data>
   <data name="settings.general.autoUpdate.subtitle" xml:space="preserve">
-    <value>Silently check for new versions on startup</value>
+    <value>Leita að nýjum útgáfum í bakgrunni við ræsingu</value>
   </data>
 
   <!-- Settings - Appearance -->
   <data name="settings.appearance.title" xml:space="preserve">
-    <value>Appearance</value>
+    <value>Útlit</value>
   </data>
   <data name="settings.appearance.theme.title" xml:space="preserve">
-    <value>Theme</value>
+    <value>Þema</value>
   </data>
   <data name="settings.appearance.theme.subtitle" xml:space="preserve">
-    <value>Choose your preferred color scheme</value>
+    <value>Veldu litasamsetningu</value>
   </data>
   <data name="settings.appearance.theme.system" xml:space="preserve">
-    <value>System default</value>
+    <value>Samkvæmt kerfi</value>
   </data>
   <data name="settings.appearance.theme.system.subtitle" xml:space="preserve">
-    <value>Automatically switch between light and dark based on Windows settings</value>
+    <value>Skipta sjálfkrafa milli ljóss og dökks þema samkvæmt Windows-stillingum</value>
   </data>
   <data name="settings.appearance.theme.light" xml:space="preserve">
-    <value>Light</value>
+    <value>Ljóst</value>
   </data>
   <data name="settings.appearance.theme.light.subtitle" xml:space="preserve">
-    <value>Always use light theme with bright backgrounds</value>
+    <value>Nota alltaf ljóst þema með björtum bakgrunni</value>
   </data>
   <data name="settings.appearance.theme.dark" xml:space="preserve">
-    <value>Dark</value>
+    <value>Dökkt</value>
   </data>
   <data name="settings.appearance.theme.dark.subtitle" xml:space="preserve">
-    <value>Always use dark theme for reduced eye strain</value>
+    <value>Nota alltaf dökkt þema til að minnka álag á augun</value>
   </data>
   <data name="settings.appearance.theme.restart.title" xml:space="preserve">
     <value>Endurræsing nauðsynleg</value>
@@ -512,34 +512,34 @@
     <value>Endurhlaða</value>
   </data>
   <data name="settings.credits.minutesRemaining" xml:space="preserve">
-    <value>minutes remaining</value>
+    <value>mínútur eftir</value>
   </data>
   <data name="settings.credits.loading" xml:space="preserve">
     <value>Hleð einingastöðu...</value>
   </data>
   <data name="settings.credits.lowWarning" xml:space="preserve">
-    <value>Your credits are running low. Consider adding more credits to continue using HyperWhisper Cloud.</value>
+    <value>Einingarnar þínar eru að klárast. Íhugaðu að bæta við einingum til að halda áfram að nota HyperWhisper Cloud.</value>
   </data>
   <data name="settings.credits.exhaustedWarning" xml:space="preserve">
-    <value>Your credits are exhausted. Add credits to continue using HyperWhisper Cloud transcription.</value>
+    <value>Einingarnar þínar eru búnar. Bættu við einingum til að halda áfram að umrita með HyperWhisper Cloud.</value>
   </data>
   <data name="settings.credits.accountInfo.title" xml:space="preserve">
-    <value>Account Information</value>
+    <value>Reikningsupplýsingar</value>
   </data>
   <data name="settings.credits.accountInfo.credits" xml:space="preserve">
-    <value>Credits</value>
+    <value>Einingar</value>
   </data>
   <data name="settings.credits.accountInfo.costPerMinute" xml:space="preserve">
-    <value>Cost per Minute</value>
+    <value>Kostnaður á mínútu</value>
   </data>
   <data name="settings.credits.accountInfo.accountType" xml:space="preserve">
-    <value>Account Type</value>
+    <value>Tegund reiknings</value>
   </data>
   <data name="settings.credits.accountInfo.customerId" xml:space="preserve">
-    <value>Customer ID</value>
+    <value>Auðkenni viðskiptavinar</value>
   </data>
   <data name="settings.credits.accountInfo.dailyReset" xml:space="preserve">
-    <value>Daily Reset</value>
+    <value>Dagleg endurstilling</value>
   </data>
   <data name="settings.credits.error.title" xml:space="preserve">
     <value>Ógat að hlaða einingastöðu</value>
@@ -599,45 +599,45 @@
     <value>API lyklar fyrir gervigreindar-knúna textaaukningu og sniðsetningu.</value>
   </data>
   <data name="settings.api.show" xml:space="preserve">
-    <value>Show</value>
+    <value>Sýna</value>
   </data>
   <data name="settings.api.hide" xml:space="preserve">
-    <value>Hide</value>
+    <value>Fela</value>
   </data>
   <!-- API Provider Descriptions - Transcription -->
   <data name="settings.api.provider.openai.description" xml:space="preserve">
-    <value>OpenAI's Whisper API for cloud-based transcription</value>
+    <value>Whisper API frá OpenAI fyrir umritun í skýinu</value>
   </data>
   <data name="settings.api.provider.groq.description" xml:space="preserve">
-    <value>Groq Cloud's fast Whisper API with low latency</value>
+    <value>Hraðvirkt Whisper API frá Groq Cloud með lítilli töf</value>
   </data>
   <data name="settings.api.provider.deepgram.description" xml:space="preserve">
-    <value>Deepgram Nova family models with domain-specific tuning</value>
+    <value>Nova-líkön Deepgram með aðlögun að sérsviðum</value>
   </data>
   <data name="settings.api.provider.assemblyai.description" xml:space="preserve">
     <value>Universal-2 og Universal-3 Pro tal-í-texta líkön frá AssemblyAI</value>
   </data>
   <data name="settings.api.provider.elevenlabs.description" xml:space="preserve">
-    <value>ElevenLabs Scribe transcription with rich timestamps and diarization</value>
+    <value>Scribe-umritun ElevenLabs með nákvæmum tímastimplum og aðgreiningu talenda</value>
   </data>
   <data name="settings.api.provider.mistral.description" xml:space="preserve">
     <value>Voxtral umritun frá Mistral og Mistral líkön fyrir textabætingu</value>
   </data>
   <!-- API Provider Descriptions - Post-Processing -->
   <data name="settings.api.provider.openai.post.description" xml:space="preserve">
-    <value>OpenAI's GPT models for text enhancement</value>
+    <value>GPT-líkön OpenAI fyrir textabætingu</value>
   </data>
   <data name="settings.api.provider.anthropic.description" xml:space="preserve">
-    <value>Anthropic's Claude models for advanced text processing</value>
+    <value>Claude-líkön Anthropic fyrir þróaða textavinnslu</value>
   </data>
   <data name="settings.api.provider.gemini.description" xml:space="preserve">
     <value>Gemini líkön Google fyrir umritun og textabætingu</value>
   </data>
   <data name="settings.api.provider.groq.post.description" xml:space="preserve">
-    <value>Groq's ultra-fast LLM inference for text enhancement</value>
+    <value>Mjög hröð úrvinnsla tungumálalíkana frá Groq fyrir textabætingu</value>
   </data>
   <data name="settings.api.provider.cerebras.description" xml:space="preserve">
-    <value>Cerebras ultra-fast inference for text enhancement</value>
+    <value>Mjög hröð úrvinnsla Cerebras fyrir textabætingu</value>
   </data>
   <data name="settings.api.provider.grok.description" xml:space="preserve">
     <value>SpaceXAI Grok tal-í-texta API</value>
@@ -663,13 +663,13 @@
     <value>Endurheimtu fyrra klippispjaldsinnihald eftir límingu</value>
   </data>
   <data name="settings.output.clipboard.section" xml:space="preserve">
-    <value>Clipboard</value>
+    <value>Klippispjald</value>
   </data>
   <data name="settings.output.restoreDelay.subtitle" xml:space="preserve">
-    <value>Delay before restoring clipboard contents</value>
+    <value>Bið áður en efni klippispjaldsins er endurheimt</value>
   </data>
   <data name="settings.output.restoreDelay.title" xml:space="preserve">
-    <value>Restore Delay</value>
+    <value>Töf á endurheimt</value>
   </data>
 
   <!-- Settings - Shortcuts -->
@@ -693,22 +693,22 @@
 
   <!-- Settings - About -->
   <data name="settings.about.checkUpdates" xml:space="preserve">
-    <value>Check for Updates</value>
+    <value>Leita að uppfærslum</value>
   </data>
   <data name="settings.about.checkingForUpdates" xml:space="preserve">
-    <value>Checking...</value>
+    <value>Leitar...</value>
   </data>
   <data name="settings.about.updateCheckFailed.title" xml:space="preserve">
-    <value>Update Check Failed</value>
+    <value>Leit að uppfærslum mistókst</value>
   </data>
   <data name="settings.about.updateCheckFailed.message" xml:space="preserve">
-    <value>Failed to check for updates: {0}</value>
+    <value>Ekki tókst að leita að uppfærslum: {0}</value>
   </data>
   <data name="settings.about.appTitle" xml:space="preserve">
     <value>HyperWhisper</value>
   </data>
   <data name="settings.about.openLogFolder" xml:space="preserve">
-    <value>Open Log Folder</value>
+    <value>Opna annálamöppu</value>
   </data>
 
   <!-- Recording Overlay -->
@@ -729,8 +729,11 @@
   </data>
 
   <!-- Error Messages -->
+  <data name="errors.insufficientCredits" xml:space="preserve">
+    <value>Ófullnægjandi einingar. Bættu við fleiri einingum í stillingum.</value>
+  </data>
   <data name="errors.noSpeechDetected" xml:space="preserve">
-    <value>No speech detected in the recording.</value>
+    <value>Ekkert tal greindist í upptökunni.</value>
   </data>
   <data name="errors.microphoneSentNoAudio" xml:space="preserve">
     <value>Valinn hljóðnemi sendi ekkert hljóð. Athugaðu inntakstækið og reyndu aftur.</value>
@@ -761,16 +764,16 @@
 
   <!-- Audio Errors -->
   <data name="audio.error.notRecording" xml:space="preserve">
-    <value>Not currently recording</value>
+    <value>Engin upptaka í gangi</value>
   </data>
   <data name="audio.error.recordingPathNotSet" xml:space="preserve">
-    <value>Internal error: recording path not set</value>
+    <value>Innri villa: slóð upptöku hefur ekki verið stillt</value>
   </data>
   <data name="audio.error.stopRecordingFailed" xml:space="preserve">
-    <value>Failed to stop recording</value>
+    <value>Ekki tókst að stöðva upptöku</value>
   </data>
   <data name="audio.error.enumerationFailed" xml:space="preserve">
-    <value>Failed to enumerate audio devices</value>
+    <value>Ekki tókst að sækja lista yfir hljóðtæki</value>
   </data>
 
   <!-- Settings - Models -->
@@ -778,32 +781,32 @@
     <value>Sækja</value>
   </data>
   <data name="settings.models.download.cancelled" xml:space="preserve">
-    <value>Download was cancelled by the user</value>
+    <value>Notandinn hætti við niðurhalið</value>
   </data>
   <data name="settings.models.download.failed" xml:space="preserve">
-    <value>Download failed: {0}</value>
+    <value>Niðurhal mistókst: {0}</value>
   </data>
 
   <!-- Post-Processing -->
   <data name="postprocessing.error.apiKeyNotSet" xml:space="preserve">
-    <value>Post-processing disabled - API key not set</value>
+    <value>Eftirvinnsla óvirk — API-lykill vantar</value>
   </data>
   <data name="postprocessing.error.failed" xml:space="preserve">
-    <value>Post-processing failed, using original text</value>
+    <value>Eftirvinnsla mistókst; upprunalegur texti notaður</value>
   </data>
 
   <!-- Status Messages -->
   <data name="status.ready.withHotkey" xml:space="preserve">
-    <value>Ready - Press {0} to record</value>
+    <value>Tilbúið - ýttu á {0} til að taka upp</value>
   </data>
   <data name="status.audio.enumerationFailed" xml:space="preserve">
-    <value>Failed to enumerate audio devices</value>
+    <value>Ekki tókst að sækja lista yfir hljóðtæki</value>
   </data>
   <data name="status.model.loading" xml:space="preserve">
-    <value>Loading {0}...</value>
+    <value>Hleður {0}...</value>
   </data>
   <data name="status.model.ready" xml:space="preserve">
-    <value>{0} (Ready)</value>
+    <value>{0} (Tilbúið)</value>
   </data>
   <data name="status.model.notActivated" xml:space="preserve">
     <value>{0} (Ekki virkjað)</value>
@@ -827,31 +830,31 @@
     <value>á þessari tölvu</value>
   </data>
   <data name="status.model.loadFailed" xml:space="preserve">
-    <value>Load failed</value>
+    <value>Hleðsla mistókst</value>
   </data>
   <data name="status.failed" xml:space="preserve">
-    <value>Failed: {0}</value>
+    <value>Mistókst: {0}</value>
   </data>
   <data name="status.mode.none" xml:space="preserve">
-    <value>No mode</value>
+    <value>Enginn hamur</value>
   </data>
   <data name="status.model.localReady" xml:space="preserve">
-    <value>Local: {0} ({1} Ready)</value>
+    <value>Staðbundið: {0} (tilbúið fyrir {1})</value>
   </data>
   <data name="status.model.unknown" xml:space="preserve">
-    <value>Unknown</value>
+    <value>Óþekkt</value>
   </data>
   <data name="status.model.computeReady" xml:space="preserve">
-    <value>{0} ({1} Ready)</value>
+    <value>{0} (tilbúið fyrir {1})</value>
   </data>
   <data name="status.model.downloaded" xml:space="preserve">
-    <value>{0} (Downloaded)</value>
+    <value>{0} (Sótt)</value>
   </data>
   <data name="status.model.notDownloaded" xml:space="preserve">
-    <value>{0} (Not downloaded)</value>
+    <value>{0} (Ekki sótt)</value>
   </data>
   <data name="status.recordingCancelled" xml:space="preserve">
-    <value>Recording cancelled</value>
+    <value>Hætt við upptöku</value>
   </data>
   <data name="status.fileTranscriptionCancelled" xml:space="preserve">
     <value>Hætt við umritun skrár</value>
@@ -860,30 +863,30 @@
     <value>Umritar skrá...</value>
   </data>
   <data name="status.unknown" xml:space="preserve">
-    <value>Unknown</value>
+    <value>Óþekkt</value>
   </data>
 
   <!-- Error Messages - ViewModel -->
   <data name="errors.noMicrophone" xml:space="preserve">
-    <value>No microphone available</value>
+    <value>Enginn hljóðnemi tiltækur</value>
   </data>
   <data name="errors.noModeSelected" xml:space="preserve">
-    <value>No mode selected</value>
+    <value>Enginn hamur valinn</value>
   </data>
   <data name="errors.modelNotDownloaded" xml:space="preserve">
-    <value>Model '{0}' not downloaded</value>
+    <value>Líkaninu „{0}“ hefur ekki verið hlaðið niður</value>
   </data>
   <data name="errors.modelLoadFailed" xml:space="preserve">
-    <value>Failed to load transcription model</value>
+    <value>Ekki tókst að hlaða umritunarlíkani</value>
   </data>
   <data name="errors.recordingStartFailed" xml:space="preserve">
-    <value>Failed to start recording</value>
+    <value>Ekki tókst að hefja upptöku</value>
   </data>
   <data name="errors.transcriptionFailed" xml:space="preserve">
-    <value>Transcription failed: {0}</value>
+    <value>Umritun mistókst: {0}</value>
   </data>
   <data name="errors.retryFailed" xml:space="preserve">
-    <value>Retry failed: {0}</value>
+    <value>Endurtekin tilraun mistókst: {0}</value>
   </data>
   <data name="errors.retryModeDeleted" xml:space="preserve">
     <value>Hamurinn sem gerði þessa upptöku var eytt, svo ekki var reynt aftur. Í Sögu skaltu hægrismella á upptökuna og velja „Reyna aftur með...“ til að velja annan ham.</value>
@@ -894,37 +897,37 @@
 
   <!-- Recording States -->
   <data name="recording.state.enhancing" xml:space="preserve">
-    <value>Enhancing...</value>
+    <value>Bætir texta...</value>
   </data>
 
   <!-- History - Status -->
 
   <!-- History - Retry -->
   <data name="history.context.retryAgain" xml:space="preserve">
-    <value>Retry again</value>
+    <value>Reyna aftur</value>
   </data>
 
   <!-- Modes -->
   <data name="modes.subtitle.local" xml:space="preserve">
-    <value>Local - {0}</value>
+    <value>Staðbundið - {0}</value>
   </data>
 
   <!-- Language -->
   <data name="language.automatic" xml:space="preserve">
-    <value>Automatic</value>
+    <value>Sjálfvirkt</value>
   </data>
 
   <!-- Status Bar -->
   <data name="statusbar.mode" xml:space="preserve">
-    <value>Mode: </value>
+    <value>Hamur: </value>
   </data>
   <data name="statusbar.model" xml:space="preserve">
-    <value>Model: </value>
+    <value>Líkan: </value>
   </data>
 
   <!-- Recording Overlay - Extended -->
   <data name="recording.cancel.prompt" xml:space="preserve">
-    <value>Cancel?</value>
+    <value>Hætta við upptöku?</value>
   </data>
   <data name="recording.warning.micSilent" xml:space="preserve">
     <value>Ekkert hljóð frá {0}</value>
@@ -932,115 +935,115 @@
 
   <!-- Mode Editor - Extended -->
   <data name="mode.editor.section.settings" xml:space="preserve">
-    <value>Mode Settings</value>
+    <value>Stillingar hams</value>
   </data>
   <data name="mode.editor.arm64.info" xml:space="preserve">
-    <value>Local transcription is not available on ARM64 Windows. Please use a cloud provider.</value>
+    <value>Staðbundin umritun er ekki tiltæk í Windows á ARM64. Notaðu skýjaþjónustu.</value>
   </data>
   <data name="mode.editor.field.preset" xml:space="preserve">
-    <value>Preset</value>
+    <value>Forstilling</value>
   </data>
   <data name="mode.editor.preset.hyper" xml:space="preserve">
-    <value>Hyper (Recommended)</value>
+    <value>Hyper (Mælt með)</value>
   </data>
   <data name="mode.editor.preset.message" xml:space="preserve">
-    <value>Message</value>
+    <value>Skilaboð</value>
   </data>
   <data name="mode.editor.preset.mail" xml:space="preserve">
-    <value>Mail</value>
+    <value>Tölvupóstur</value>
   </data>
   <data name="mode.editor.preset.note" xml:space="preserve">
-    <value>Note</value>
+    <value>Minnispunktur</value>
   </data>
   <data name="mode.editor.preset.meeting" xml:space="preserve">
-    <value>Meeting</value>
+    <value>Fundur</value>
   </data>
   <data name="mode.editor.preset.code" xml:space="preserve">
-    <value>Code</value>
+    <value>Kóði</value>
   </data>
   <data name="mode.editor.preset.custom" xml:space="preserve">
-    <value>Custom</value>
+    <value>Sérsniðið</value>
   </data>
   <data name="mode.editor.field.customInstructions" xml:space="preserve">
-    <value>Custom Instructions</value>
+    <value>Sérsniðnar leiðbeiningar</value>
   </data>
   <data name="mode.editor.field.customInstructions.hint" xml:space="preserve">
-    <value>Define how the AI should process your transcription</value>
+    <value>Tilgreindu hvernig gervigreindin á að vinna úr umrituninni</value>
   </data>
   <data name="mode.editor.field.localModel" xml:space="preserve">
-    <value>Local Model</value>
+    <value>Staðbundið líkan</value>
   </data>
   <data name="mode.editor.field.cloudProvider" xml:space="preserve">
-    <value>Cloud Provider</value>
+    <value>Skýjaþjónustuaðili</value>
   </data>
   <data name="mode.editor.field.cloudModel" xml:space="preserve">
-    <value>Cloud Model</value>
+    <value>Skýjalíkan</value>
   </data>
   <data name="modes.cloudAccuracy.title" xml:space="preserve">
-    <value>Cloud Accuracy</value>
+    <value>Nákvæmni í skýinu</value>
   </data>
   <data name="modes.cloudAccuracy.groqWhisper.description" xml:space="preserve">
-    <value>Groq Whisper - fastest transcription, lowest cost</value>
+    <value>Groq Whisper — hraðasta umritunin, lægsti kostnaðurinn</value>
   </data>
   <data name="modes.cloudAccuracy.deepgramNova3.description" xml:space="preserve">
-    <value>Deepgram Nova-3 - balanced speed and accuracy</value>
+    <value>Deepgram Nova-3 — jafnvægi milli hraða og nákvæmni</value>
   </data>
   <data name="modes.cloudAccuracy.elevenLabsScribeV2.description" xml:space="preserve">
-    <value>ElevenLabs Scribe v2 - highest accuracy, slower</value>
+    <value>ElevenLabs Scribe v2 — mest nákvæmni, hægara</value>
   </data>
   <data name="modes.cloudAccuracy.grokStt.description" xml:space="preserve">
     <value>SpaceXAI Grok STT - mikil nákvæmni, sérsniðinn orðaforði sem lykilhugtök</value>
   </data>
   <data name="mode.editor.warning.vocabularyUnsupported" xml:space="preserve">
-    <value>Custom vocabulary is not supported with this provider.</value>
+    <value>Þessi þjónustuaðili styður ekki sérsniðinn orðaforða.</value>
   </data>
   <data name="mode.editor.warning.vocabularyUnsupported.parakeet" xml:space="preserve">
-    <value>Custom vocabulary is not supported with Parakeet models.</value>
+    <value>Parakeet-líkön styðja ekki sérsniðinn orðaforða.</value>
   </data>
   <data name="mode.editor.warning.nova3AutoDetect" xml:space="preserve">
-    <value>Custom vocabulary is disabled when using auto-detect with Nova models. Set a specific language to enable vocabulary boosting.</value>
+    <value>Sérsniðinn orðaforði er óvirkur þegar sjálfvirk tungumálsgreining er notuð með Nova-líkönum. Veldu tiltekið tungumál til að nýta orðaforðann.</value>
   </data>
   <data name="mode.editor.postProcessing.enable" xml:space="preserve">
-    <value>Enable AI Post-Processing</value>
+    <value>Virkja eftirvinnslu með gervigreind</value>
   </data>
   <data name="mode.editor.postProcessing.provider" xml:space="preserve">
-    <value>Provider</value>
+    <value>Þjónustuaðili</value>
   </data>
   <data name="mode.editor.postProcessing.model" xml:space="preserve">
-    <value>AI Model</value>
+    <value>Gervigreindarlíkan</value>
   </data>
   <data name="mode.editor.postProcessing.englishSpelling" xml:space="preserve">
-    <value>English Spelling</value>
+    <value>Ensk stafsetning</value>
   </data>
   <data name="mode.editor.spelling.american" xml:space="preserve">
-    <value>American English</value>
+    <value>Bandarísk enska</value>
   </data>
   <data name="mode.editor.spelling.british" xml:space="preserve">
-    <value>British English</value>
+    <value>Bresk enska</value>
   </data>
   <data name="mode.editor.spelling.australian" xml:space="preserve">
-    <value>Australian English</value>
+    <value>Áströlsk enska</value>
   </data>
   <data name="mode.editor.spelling.canadian" xml:space="preserve">
-    <value>Canadian English</value>
+    <value>Kanadísk enska</value>
   </data>
   <data name="mode.editor.spelling.hint" xml:space="preserve">
-    <value>Choose spelling variant for English text</value>
+    <value>Veldu stafsetningarafbrigði fyrir enskan texta</value>
   </data>
   <data name="mode.editor.postProcessing.punctuation" xml:space="preserve">
-    <value>Add punctuation</value>
+    <value>Bæta við greinarmerkjum</value>
   </data>
   <data name="mode.editor.postProcessing.capitalization" xml:space="preserve">
-    <value>Capitalize text</value>
+    <value>Setja hástafi í texta</value>
   </data>
   <data name="mode.editor.postProcessing.profanityFilter" xml:space="preserve">
-    <value>Filter profanity</value>
+    <value>Sía blótsyrði</value>
   </data>
   <data name="mode.editor.postProcessing.screenText" xml:space="preserve">
-    <value>Screen Text</value>
+    <value>Texti á skjá</value>
   </data>
   <data name="mode.editor.postProcessing.screenText.hint" xml:space="preserve">
-    <value>Capture visible screen text to improve accuracy of names and terms</value>
+    <value>Lesa sýnilegan texta á skjánum til að þekkja nöfn og hugtök betur</value>
   </data>  <data name="mode.editor.postProcessing.removeTrailingPeriod" xml:space="preserve">
     <value>Fjarlægja lokapunkt</value>
   </data>
@@ -1051,49 +1054,52 @@
     <value>Bættu við leiðbeiningum sem gilda alltaf ofan á valda forstillingu.</value>
   </data>
   <data name="mode.editor.warning.apiKeyRequired" xml:space="preserve">
-    <value>API Key Required</value>
+    <value>API-lykill nauðsynlegur</value>
   </data>
   <!-- Mode Editor - Provider Tooltips -->
   <data name="mode.editor.provider.openai.tooltip" xml:space="preserve">
-    <value>Industry-standard Whisper model with excellent accuracy</value>
+    <value>Whisper-líkan sem er mikið notað og mjög nákvæmt</value>
   </data>
   <data name="mode.editor.provider.groq.tooltip" xml:space="preserve">
-    <value>Ultra-fast inference on Whisper models</value>
+    <value>Mjög hröð úrvinnsla með Whisper-líkönum</value>
   </data>
   <data name="mode.editor.provider.deepgram.tooltip" xml:space="preserve">
-    <value>Real-time transcription with custom vocabulary boosting</value>
+    <value>Rauntímaumritun með áherslu á sérsniðinn orðaforða</value>
   </data>
   <data name="mode.editor.provider.assemblyai.tooltip" xml:space="preserve">
-    <value>Accurate transcription with speaker diarization</value>
+    <value>Nákvæm umritun með aðgreiningu talenda</value>
   </data>
   <data name="mode.editor.provider.elevenlabs.tooltip" xml:space="preserve">
-    <value>High-quality multilingual transcription</value>
+    <value>Vönduð fjöltyngd umritun</value>
   </data>
   <data name="mode.editor.provider.mistral.tooltip" xml:space="preserve">
-    <value>European AI provider with multilingual support</value>
+    <value>Evrópskur gervigreindaraðili með stuðning við mörg tungumál</value>
   </data>
   <data name="mode.editor.provider.grok.tooltip" xml:space="preserve">
     <value>SpaceXAI Grok tal í texta (HTTP runur)</value>
   </data>
   <data name="mode.editor.provider.hyperwhisper.tooltip" xml:space="preserve">
-    <value>Fast, accurate transcription - no API key required</value>
+    <value>Hröð og nákvæm umritun — enginn API-lykill nauðsynlegur</value>
   </data>
   <!-- Mode Editor - Delete Dialogs -->
   <data name="mode.editor.delete.confirm.title" xml:space="preserve">
-    <value>Delete Mode</value>
+    <value>Eyða ham</value>
   </data>
   <data name="mode.editor.delete.confirm.message" xml:space="preserve">
-    <value>Are you sure you want to delete the mode "{0}"?
+    <value>Viltu örugglega eyða hamnum „{0}“?
 
-This action cannot be undone.</value>
+Ekki er hægt að afturkalla þessa aðgerð.</value>
   </data>
   <data name="mode.editor.delete.cannotDelete.title" xml:space="preserve">
-    <value>Cannot Delete</value>
+    <value>Ekki hægt að eyða</value>
   </data>
   <data name="mode.editor.delete.cannotDelete.message" xml:space="preserve">
-    <value>Cannot delete the last remaining mode.
+    <value>Ekki er hægt að eyða síðasta hamnum.
 
-You must have at least one mode.</value>
+Að minnsta kosti einn hamur verður að vera til staðar.</value>
+  </data>
+  <data name="mode.editor.delete.failed.message" xml:space="preserve">
+    <value>Ekki tókst að eyða hamnum. Reyndu aftur.</value>
   </data>
   <!-- Settings - Shortcuts (additional) -->
   <data name="settings.shortcuts.toggle.label" xml:space="preserve">
@@ -1106,7 +1112,13 @@ You must have at least one mode.</value>
     <value>Skipta um ham</value>
   </data>
   <data name="settings.shortcuts.tooltip" xml:space="preserve">
-    <value>Smelltu og ýttu á lyklana sem þú vilt nota</value>
+    <value>Smelltu hér og ýttu á takkasamsetningu eða músarhnapp 4 eða 5.</value>
+  </data>
+  <data name="settings.shortcuts.mouseButton" xml:space="preserve">
+    <value>Músarhnappur {0}</value>
+  </data>
+  <data name="settings.models.unloadIdle" xml:space="preserve">
+    <value>Losa staðbundin talgreiningarlíkön úr minni eftir 1 mínútu af aðgerðaleysi</value>
   </data>
   <data name="settings.shortcuts.error.singleModifier" xml:space="preserve">
     <value>Flýtilyklar með aðeins einum breytilykli á borð við Ctrl, Alt, Shift eða Win eru ekki studdir. Notaðu lykil með breytilyklum eða flýtilykil með fleiri en einum breytilykli, til dæmis Ctrl+Win.</value>
@@ -1137,49 +1149,49 @@ You must have at least one mode.</value>
   </data>
   <!-- App Error Messages -->
   <data name="errors.database.initFailed" xml:space="preserve">
-    <value>Failed to initialize database: {0}</value>
+    <value>Ekki tókst að frumstilla gagnagrunn: {0}</value>
   </data>
   <data name="errors.database.title" xml:space="preserve">
-    <value>Database Error</value>
+    <value>Villa í gagnagrunni</value>
   </data>
   <data name="errors.unhandled.title" xml:space="preserve">
-    <value>HyperWhisper Error</value>
+    <value>Villa í HyperWhisper</value>
   </data>
   <data name="errors.unhandled.message" xml:space="preserve">
-    <value>Error: {0}</value>
+    <value>Villa: {0}</value>
   </data>
   <data name="errors.applicationControl.blocked" xml:space="preserve">
     <value>Forritastýring Windows lokaði á {0}, skrá sem HyperWhisper þarf. Biddu kerfisstjórann þinn um að leyfa HyperWhisper, eða athugaðu snjalla forritastýringu í Windows-öryggi.</value>
   </data>
   <!-- Settings - General errors -->
   <data name="settings.general.startup.enableFailed" xml:space="preserve">
-    <value>Failed to enable launch at startup. Please check if you have permission to modify startup settings.</value>
+    <value>Ekki tókst að kveikja á ræsingu við innskráningu. Athugaðu hvort þú hafir heimild til að breyta ræsingarstillingum.</value>
   </data>
   <data name="settings.general.startup.disableFailed" xml:space="preserve">
-    <value>Failed to disable launch at startup. Please check if you have permission to modify startup settings.</value>
+    <value>Ekki tókst að slökkva á ræsingu við innskráningu. Athugaðu hvort þú hafir heimild til að breyta ræsingarstillingum.</value>
   </data>
   <!-- Settings - Models -->
   <data name="settings.models.downloadFailed.title" xml:space="preserve">
-    <value>Download Failed</value>
+    <value>Niðurhal mistókst</value>
   </data>
   <data name="settings.models.downloadFailed.message" xml:space="preserve">
-    <value>Failed to download {0}:
+    <value>Ekki tókst að sækja {0}:
 
 {1}</value>
   </data>
   <data name="settings.models.delete.confirm.title" xml:space="preserve">
-    <value>Delete Model</value>
+    <value>Eyða líkani</value>
   </data>
   <data name="settings.models.delete.confirm.message" xml:space="preserve">
-    <value>Are you sure you want to delete {0}?
+    <value>Viltu örugglega eyða {0}?
 
-You can re-download it later.</value>
+Þú getur sótt það aftur síðar.</value>
   </data>
   <data name="settings.models.deleteFailed.title" xml:space="preserve">
-    <value>Delete Failed</value>
+    <value>Eyðing mistókst</value>
   </data>
   <data name="settings.models.deleteFailed.message" xml:space="preserve">
-    <value>Failed to delete {0}:
+    <value>Ekki tókst að eyða {0}:
 
 {1}</value>
   </data>
@@ -1191,59 +1203,59 @@ You can re-download it later.</value>
   </data>
   <!-- Settings - License -->
   <data name="settings.license.deactivate.confirm.title" xml:space="preserve">
-    <value>Deactivate License</value>
+    <value>Óvirkja leyfi</value>
   </data>
   <data name="settings.license.deactivate.confirm.message" xml:space="preserve">
     <value>Ertu viss um að þú viljir gera þennan tæka óvirkan? Skýjaritun hættir að virka þar til þú slærð inn lykilorð reiknings aftur. Inneign þín er áfram á lyklinum þínum.</value>
   </data>
   <!-- Settings - Storage -->
   <data name="settings.storage.error.title" xml:space="preserve">
-    <value>Storage</value>
+    <value>Geymsla</value>
   </data>
   <data name="settings.storage.error.invalidFolder" xml:space="preserve">
-    <value>Unable to use the selected folder.</value>
+    <value>Ekki er hægt að nota valda möppu.</value>
   </data>
   <data name="settings.storage.error.openFolder" xml:space="preserve">
     <value>Ekki tókst að opna upptökumöppuna. {0}</value>
   </data>
   <data name="settings.storage.folderBrowser.description" xml:space="preserve">
-    <value>Choose a folder for new recordings</value>
+    <value>Veldu möppu fyrir nýjar upptökur</value>
   </data>
   <data name="settings.storage.autoDelete.title" xml:space="preserve">
-    <value>Automatic Cleanup</value>
+    <value>Sjálfvirk hreinsun</value>
   </data>
   <data name="settings.storage.autoDelete.subtitle" xml:space="preserve">
-    <value>Automatically delete old recordings to save disk space</value>
+    <value>Eyða gömlum upptökum sjálfkrafa til að spara diskpláss</value>
   </data>
   <data name="settings.storage.autoDelete.deleteAfter" xml:space="preserve">
-    <value>Delete recordings older than</value>
+    <value>Eyða upptökum eldri en</value>
   </data>
   <data name="settings.storage.autoDelete.days" xml:space="preserve">
-    <value>days</value>
+    <value>dagar</value>
   </data>
   <data name="settings.storage.autoDelete.deleteNow" xml:space="preserve">
-    <value>Delete Now</value>
+    <value>Eyða núna</value>
   </data>
   <data name="settings.storage.autoDelete.deleting" xml:space="preserve">
-    <value>Deleting...</value>
+    <value>Eyðir...</value>
   </data>
   <data name="settings.storage.autoDelete.lastCleanup" xml:space="preserve">
-    <value>Last cleanup: {0} - Deleted {1} recording(s)</value>
+    <value>Síðast hreinsað: {0} - upptökum eytt: {1}</value>
   </data>
   <data name="settings.storage.autoDelete.noCleanupYet" xml:space="preserve">
-    <value>No cleanup has run yet</value>
+    <value>Engin hreinsun hefur farið fram ennþá</value>
   </data>
   <data name="settings.storage.autoDelete.confirmDelete.title" xml:space="preserve">
-    <value>Confirm Deletion</value>
+    <value>Staðfesta eyðingu</value>
   </data>
   <data name="settings.storage.autoDelete.confirmDelete.message" xml:space="preserve">
-    <value>This will permanently delete old recordings. Continue?</value>
+    <value>Þetta eyðir eldri upptökum varanlega. Viltu halda áfram?</value>
   </data>
   <data name="settings.storage.autoDelete.deleteComplete.title" xml:space="preserve">
-    <value>Cleanup Complete</value>
+    <value>Hreinsun lokið</value>
   </data>
   <data name="settings.storage.autoDelete.deleteComplete.message" xml:space="preserve">
-    <value>Deleted {0} recording(s)</value>
+    <value>Upptökum eytt: {0}</value>
   </data>
   <data name="settings.storage.autoDelete.deleteFailed.title" xml:space="preserve">
     <value>Hreinsun mistókst</value>
@@ -1290,10 +1302,10 @@ You can re-download it later.</value>
     <value>HyperWhisper Cloud</value>
   </data>
   <data name="provider.status.configured" xml:space="preserve">
-    <value>Configured ({0})</value>
+    <value>Stillt ({0})</value>
   </data>
   <data name="provider.status.notConfigured" xml:space="preserve">
-    <value>Not configured</value>
+    <value>Ekki stillt</value>
   </data>
 
   <!-- Keyboard Keys -->
@@ -1303,13 +1315,13 @@ You can re-download it later.</value>
 
   <!-- Shortcut Modes -->
   <data name="settings.shortcuts.mode.disabled" xml:space="preserve">
-    <value>Disabled</value>
+    <value>Óvirkt</value>
   </data>
   <data name="settings.shortcuts.mode.modifier" xml:space="preserve">
-    <value>Modifier</value>
+    <value>Breytilykill</value>
   </data>
   <data name="settings.shortcuts.mode.custom" xml:space="preserve">
-    <value>Custom</value>
+    <value>Sérsniðið</value>
   </data>
 
   <!-- License Status Descriptions -->
@@ -1320,7 +1332,7 @@ You can re-download it later.</value>
     <value>Leyfislykillinn þinn er ekki lengur gildur. Sláðu inn nýjan lykil hér að neðan eða fáðu inneign til að búa til einn.</value>
   </data>
   <data name="license.error.enterKey" xml:space="preserve">
-    <value>Please enter a license key.</value>
+    <value>Sláðu inn leyfislykil.</value>
   </data>
   <data name="license.error.keyFormat" xml:space="preserve">
     <value>Þetta lítur ekki út eins og reikningslykill.</value>
@@ -1330,32 +1342,38 @@ You can re-download it later.</value>
 
   <!-- Mode Editor - Additional -->
   <data name="mode.editor.model.notDownloaded" xml:space="preserve">
-    <value> - Not Downloaded</value>
+    <value> - Ekki sótt</value>
   </data>
 
   <!-- Modes - ARM64 -->
   <data name="modes.arm64.notAvailable" xml:space="preserve">
-    <value>Not available (ARM64)</value>
+    <value>Ekki tiltækt (ARM64)</value>
   </data>
 
   <!-- File Transcription -->
   <data name="file.transcribe.dialogTitle" xml:space="preserve">
-    <value>Select Audio File to Transcribe</value>
+    <value>Veldu hljóðskrá til umritunar</value>
   </data>
   <data name="errors.fileNotFound" xml:space="preserve">
-    <value>File not found</value>
+    <value>Skrá fannst ekki</value>
   </data>
   <data name="errors.fileTranscriptionBusy" xml:space="preserve">
     <value>Upptaka eða umritun skrár er þegar í gangi. Reyndu skrána aftur þegar henni lýkur.</value>
   </data>
+  <data name="errors.audioTooLong" xml:space="preserve">
+    <value>Notaðu styttri upptöku. Upptakan er um {0} sek. Hámarkið fyrir {2} er {1} sek.</value>
+  </data>
   <data name="errors.fileTooLarge" xml:space="preserve">
-    <value>File is too large for this provider. Maximum size: {0}</value>
+    <value>Skráin er of stór fyrir þessa þjónustu. Hámarksstærð: {0}</value>
   </data>
   <data name="errors.fileEmpty" xml:space="preserve">
     <value>Þessi skrá er tóm, svo það er ekkert hljóð til að umrita.</value>
   </data>
   <data name="errors.fileUnreadable" xml:space="preserve">
     <value>Þessi skrá er skemmd eða er ekki hljóðskrá sem HyperWhisper getur lesið.</value>
+  </data>
+  <data name="errors.videoNoAudio" xml:space="preserve">
+    <value>Þessi myndbandskrá inniheldur ekki hljóðlag. Vinsamlegast veldu myndband með hljóði eða hljóðskrá.</value>
   </data>
 
   <data name="errors.openedFilesNotTranscribed" xml:space="preserve">
@@ -1600,7 +1618,7 @@ You can re-download it later.</value>
     <value>Sérsniðið flýtilykill</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.custom.tooltip" xml:space="preserve">
-    <value>Smelltu og ýttu á takkana fyrir push-to-talk</value>
+    <value>Smelltu hér og ýttu á takkasamsetningu eða músarhnapp 4 eða 5.</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.doublePress" xml:space="preserve">
     <value>Tvöfalt smellur til að læsa upptöku</value>
@@ -1615,7 +1633,7 @@ You can re-download it later.</value>
     <value>Haltu inni takka til að taka upp, slepptu þegar þú ert búinn</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.title" xml:space="preserve">
-    <value>Push to Talk</value>
+    <value>Halda inni til að tala</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.unassigned" xml:space="preserve">
     <value>Ekki úthlutað</value>
@@ -1638,22 +1656,22 @@ You can re-download it later.</value>
 
   <!-- Local LLM Post-Processing -->
   <data name="provider.localLlm" xml:space="preserve">
-    <value>Local LLM</value>
+    <value>Staðbundið tungumálalíkan</value>
   </data>
   <data name="settings.api.provider.localLlm.description" xml:space="preserve">
-    <value>Runs on-device and does not need an API key.</value>
+    <value>Keyrir í tækinu og þarf engan API-lykil.</value>
   </data>
   <data name="settings.api.provider.localLlm.status" xml:space="preserve">
-    <value>No API key required</value>
+    <value>Enginn API-lykill nauðsynlegur</value>
   </data>
   <data name="settings.api.provider.localLlm.manageModels" xml:space="preserve">
-    <value>Manage Models</value>
+    <value>Stjórna líkönum</value>
   </data>
   <data name="settings.models.localLlm.hardware.cpuFallback" xml:space="preserve">
-    <value>Runtime: CPU fallback. No GPU acceleration device was detected.</value>
+    <value>Keyrsluumhverfi: Örgjörvi notaður í staðinn. Ekkert tæki fyrir skjákortahröðun fannst.</value>
   </data>
   <data name="settings.models.localLlm.hardware.cudaFirst" xml:space="preserve">
-    <value>CUDA will be tried first, with CPU fallback if loading fails</value>
+    <value>Fyrst verður reynt að nota CUDA; ef hleðsla mistekst verður örgjörvi notaður</value>
   </data>
   <data name="settings.models.localLlm.hardware.vulkanFirst" xml:space="preserve">
     <value>Vulkan verður reynt fyrst, með örgjörva (CPU) sem varaleið ef hleðsla mistekst</value>
@@ -1662,145 +1680,145 @@ You can re-download it later.</value>
     <value>Vararæsing á örgjörva (CPU). Þetta skjákort styður ekki hraðvirka staðbundna eftirvinnslu</value>
   </data>
   <data name="settings.models.localLlm.hardware.sharedGpu" xml:space="preserve">
-    <value>Local LLM and Whisper may share GPU memory; use a smaller model if transcription slows.</value>
+    <value>Staðbundið tungumálalíkan og Whisper kunna að deila minni skjákortsins; notaðu minna líkan ef umritun hægist.</value>
   </data>
   <data name="settings.models.localLlm.hardware.runtimeFormat" xml:space="preserve">
-    <value>Runtime: {0} ({1}). {2}.</value>
+    <value>Keyrsluumhverfi: {0} ({1}). {2}.</value>
   </data>
   <data name="settings.models.localLlm.notDownloadedSuffix" xml:space="preserve">
-    <value> - Not downloaded</value>
+    <value> - Ekki sótt</value>
   </data>
   <data name="settings.models.localLlm.missingModel" xml:space="preserve">
-    <value>Local LLM model '{0}' is not downloaded. Download it in Model Library.</value>
+    <value>Staðbundna tungumálalíkanið „{0}“ hefur ekki verið sótt. Sæktu það í Líkanasafninu.</value>
   </data>
   <data name="settings.models.localLlm.diskSpace" xml:space="preserve">
-    <value>Not enough disk space to download {0}. Need {1}, available {2}.</value>
+    <value>Ekki er nóg pláss til að sækja {0}. Þarf {1}; tiltækt {2}.</value>
   </data>
   <data name="settings.models.localLlm.invalidModelFile" xml:space="preserve">
-    <value>Downloaded file is not a valid GGUF model.</value>
+    <value>Skráin sem var sótt er ekki gilt GGUF-líkan.</value>
   </data>
   <data name="mode.editor.localLlm.openModelsSettings" xml:space="preserve">
-    <value>Open Model Library</value>
+    <value>Opna Líkanasafn</value>
   </data>
   <data name="mode.editor.localLlm.readyDescription" xml:space="preserve">
-    <value>{0} Ready for offline post-processing.</value>
+    <value>{0} Tilbúið fyrir eftirvinnslu án nettengingar.</value>
   </data>
   <data name="mode.editor.localLlm.downloadDescription" xml:space="preserve">
-    <value>{0} Download it in Model Library first.</value>
+    <value>{0} Sæktu það fyrst í Líkanasafninu.</value>
   </data>
   <data name="app.badge.pro" xml:space="preserve">
     <value>PRO</value>
   </data>
   <data name="window.caption.minimize" xml:space="preserve">
-    <value>Minimize</value>
+    <value>Lágmarka</value>
   </data>
   <data name="window.caption.maximize" xml:space="preserve">
-    <value>Maximize</value>
+    <value>Hámarka</value>
   </data>
   <data name="window.caption.close" xml:space="preserve">
-    <value>Close</value>
+    <value>Loka</value>
   </data>
   <data name="common.clear" xml:space="preserve">
-    <value>Clear</value>
+    <value>Hreinsa</value>
   </data>
   <data name="common.off" xml:space="preserve">
-    <value>Off</value>
+    <value>Slökkt</value>
   </data>
   <data name="menu.command.contact.support" xml:space="preserve">
-    <value>Contact Support</value>
+    <value>Hafa samband við þjónustuver</value>
   </data>
   <data name="menu.history" xml:space="preserve">
-    <value>History...</value>
+    <value>Saga...</value>
   </data>
   <data name="menu.settings" xml:space="preserve">
-    <value>Settings...</value>
+    <value>Stillingar...</value>
   </data>
   <data name="menu.recording.toggle" xml:space="preserve">
-    <value>Start/Stop Recording</value>
+    <value>Hefja/stöðva upptöku</value>
   </data>
   <data name="menu.recording.stop" xml:space="preserve">
-    <value>Stop Recording</value>
+    <value>Stöðva upptöku</value>
   </data>
   <data name="menu.microphone" xml:space="preserve">
-    <value>Microphone</value>
+    <value>Hljóðnemi</value>
   </data>
   <data name="menu.microphone.none" xml:space="preserve">
-    <value>No microphones found</value>
+    <value>Engir hljóðnemar fundust</value>
   </data>
   <data name="menu.select.mode" xml:space="preserve">
-    <value>Select Mode</value>
+    <value>Velja ham</value>
   </data>
   <data name="menu.mode.none" xml:space="preserve">
-    <value>No modes available</value>
+    <value>Engir hamir tiltækir</value>
   </data>
   <data name="menu.mode.unnamed" xml:space="preserve">
-    <value>Unnamed</value>
+    <value>Ónefndur</value>
   </data>
   <data name="menu.mode.more" xml:space="preserve">
     <value>Meira...</value>
   </data>
   <data name="menu.transcribe.file" xml:space="preserve">
-    <value>Transcribe File</value>
+    <value>Umrita skrá</value>
   </data>
   <data name="menu.version.label" xml:space="preserve">
     <value>Útgáfa {0}</value>
   </data>
   <data name="common.quit" xml:space="preserve">
-    <value>Quit</value>
+    <value>Hætta í forritinu</value>
   </data>
   <data name="vocabulary.autoLearned.badge" xml:space="preserve">
-    <value>Auto-learned</value>
+    <value>Lært sjálfkrafa</value>
   </data>
   <data name="vocabulary.manual.badge" xml:space="preserve">
     <value>Handvirkt</value>
   </data>
   <data name="settings.general.support.title" xml:space="preserve">
-    <value>Need help?</value>
+    <value>Þarftu hjálp?</value>
   </data>
   <data name="settings.general.support.openFailed" xml:space="preserve">
-    <value>Could not open the support page: {0}</value>
+    <value>Ekki tókst að opna þjónustusíðuna: {0}</value>
   </data>
   <data name="settings.version.detail" xml:space="preserve">
     <value>Útgáfa {0} ({1})</value>
   </data>
   <data name="settings.resources.help.center" xml:space="preserve">
-    <value>Help Center</value>
+    <value>Hjálparmiðstöð</value>
   </data>
   <data name="settings.resources.contact.support" xml:space="preserve">
-    <value>Contact Support</value>
+    <value>Hafa samband við þjónustuver</value>
   </data>
   <data name="settings.resources.feedback" xml:space="preserve">
-    <value>Send Feedback</value>
+    <value>Senda ábendingu</value>
   </data>
   <data name="settings.credits.subtitle" xml:space="preserve">
-    <value>Track your HyperWhisper Cloud balance and usage</value>
+    <value>Fylgstu með stöðu og notkun HyperWhisper Cloud</value>
   </data>
   <data name="settings.api.provider.grok.post.description" xml:space="preserve">
-    <value>SpaceXAI Grok models for text enhancement</value>
+    <value>Grok-líkön SpaceXAI fyrir textabætingu</value>
   </data>
   <data name="settings.output.autocapitalizeInsert.title" xml:space="preserve">
-    <value>Autocapitalize Insert</value>
+    <value>Sjálfvirkir hástafir við innsetningu</value>
   </data>
   <data name="settings.output.autocapitalizeInsert.subtitle" xml:space="preserve">
-    <value>Match cursor context when inserting text</value>
+    <value>Laga hástafi að textanum við bendilinn þegar texti er settur inn</value>
   </data>
   <data name="settings.output.autocapitalizeInsert.permissionMessage" xml:space="preserve">
-    <value>Some applications (like web browsers and Electron apps) may not expose the focused text field. Autocapitalize Insert will pass through unchanged in those cases — the feature still works in most native editors and Office applications.</value>
+    <value>Sum forrit, svo sem vafrar og Electron-forrit, veita stundum ekki aðgang að textareitnum sem er virkur. Þá verður textinn límdur inn óbreyttur. Eiginleikinn virkar samt í flestum ritlum sem eru skrifaðir fyrir Windows og í Office-forritum.</value>
   </data>
   <data name="settings.output.hideClipboardHistory.title" xml:space="preserve">
-    <value>Hide from clipboard history</value>
+    <value>Fela í klippispjaldssögu</value>
   </data>
   <data name="settings.output.hideClipboardHistory.subtitle" xml:space="preserve">
-    <value>Prevent transcriptions from appearing in Windows clipboard history</value>
+    <value>Koma í veg fyrir að umritanir birtist í klippispjaldssögu Windows</value>
   </data>
   <data name="settings.storage.showFolder.title" xml:space="preserve">
-    <value>Show recordings folder</value>
+    <value>Sýna upptökumöppu</value>
   </data>
   <data name="settings.storage.storeAsM4A.title" xml:space="preserve">
-    <value>Compress recordings to M4A</value>
+    <value>Þjappa upptökum í M4A</value>
   </data>
   <data name="settings.storage.storeAsM4A.subtitle" xml:space="preserve">
-    <value>Converts WAV recordings to smaller files after transcription. Turn off to keep original WAV files.</value>
+    <value>Breytir WAV-upptökum í minni skrár eftir umritun. Slökktu á þessu til að halda upprunalegu WAV-skránum.</value>
   </data>
   <data name="settings.storage.maxRecordingDuration.title" xml:space="preserve">
     <value>Hámarkslengd upptöku</value>
@@ -1815,82 +1833,82 @@ You can re-download it later.</value>
     <value>{0} mínútur</value>
   </data>
   <data name="settings.about.checkUpdates.description" xml:space="preserve">
-    <value>Look for the latest release.</value>
+    <value>Leita að nýjustu útgáfunni.</value>
   </data>
   <data name="settings.about.openLogFolder.description" xml:space="preserve">
-    <value>View local diagnostic files.</value>
+    <value>Skoða staðbundnar greiningarskrár.</value>
   </data>
   <data name="settings.about.openLogFolder.failed.title" xml:space="preserve">
-    <value>Could Not Open Log Folder</value>
+    <value>Ekki tókst að opna annálamöppu</value>
   </data>
   <data name="settings.about.openLogFolder.failed.message" xml:space="preserve">
-    <value>HyperWhisper could not open the log folder. Please try again or export diagnostics instead. Details: {0}</value>
+    <value>HyperWhisper gat ekki opnað annálamöppuna. Reyndu aftur eða flyttu út greiningargögn. Nánar: {0}</value>
   </data>
   <data name="settings.about.exportDiagnostics" xml:space="preserve">
-    <value>Export Diagnostics</value>
+    <value>Flytja út greiningargögn</value>
   </data>
   <data name="settings.about.exportDiagnostics.description" xml:space="preserve">
-    <value>Create a support bundle.</value>
+    <value>Búa til stuðningspakka.</value>
   </data>
   <data name="settings.about.exportDiagnostics.dialogTitle" xml:space="preserve">
-    <value>Export HyperWhisper Diagnostics</value>
+    <value>Flytja út greiningargögn HyperWhisper</value>
   </data>
   <data name="settings.about.exportDiagnostics.fileFilter" xml:space="preserve">
-    <value>ZIP Archive (*.zip)|*.zip</value>
+    <value>ZIP-safnskrá (*.zip)|*.zip</value>
   </data>
   <data name="settings.about.exportDiagnostics.exporting" xml:space="preserve">
-    <value>Exporting...</value>
+    <value>Flytur út...</value>
   </data>
   <data name="settings.about.exportDiagnostics.success.title" xml:space="preserve">
-    <value>Diagnostics Exported</value>
+    <value>Greiningargögn flutt út</value>
   </data>
   <data name="settings.about.exportDiagnostics.success.message" xml:space="preserve">
-    <value>Diagnostics were exported successfully.</value>
+    <value>Greiningargögn voru flutt út.</value>
   </data>
   <data name="settings.about.exportDiagnostics.failed.title" xml:space="preserve">
-    <value>Diagnostics Export Failed</value>
+    <value>Útflutningur greiningargagna mistókst</value>
   </data>
   <data name="settings.about.exportDiagnostics.failed.message" xml:space="preserve">
-    <value>Failed to export diagnostics: {0}</value>
+    <value>Ekki tókst að flytja út greiningargögn: {0}</value>
   </data>
   <data name="settings.models.directory.show" xml:space="preserve">
-    <value>Show in Explorer</value>
+    <value>Sýna í Explorer</value>
   </data>
   <data name="settings.models.clearFilters" xml:space="preserve">
-    <value>Clear filters</value>
+    <value>Hreinsa síur</value>
   </data>
   <data name="settings.models.empty.noMatches" xml:space="preserve">
-    <value>No models match your filters.</value>
+    <value>Engin líkön passa við síurnar þínar.</value>
   </data>
   <data name="settings.models.empty.filtered" xml:space="preserve">
-    <value>No models match: {0}.</value>
+    <value>Engin líkön passa við: {0}.</value>
   </data>
   <data name="settings.models.empty.noneAvailable" xml:space="preserve">
-    <value>No models are available.</value>
+    <value>Engin líkön tiltæk.</value>
   </data>
   <data name="settings.models.empty.filter.search" xml:space="preserve">
-    <value>search &quot;{0}&quot;</value>
+    <value>leit „{0}“</value>
   </data>
   <data name="settings.models.feature.vocabulary" xml:space="preserve">
-    <value>custom vocabulary</value>
+    <value>sérsniðinn orðaforði</value>
   </data>
   <data name="statusbar.postProcessing" xml:space="preserve">
-    <value>Post: </value>
+    <value>Eftirvinnsla: </value>
   </data>
   <data name="mode.editor.cloudModel.showAll" xml:space="preserve">
-    <value>Show all models</value>
+    <value>Sýna öll líkön</value>
   </data>
   <data name="mode.editor.cloudModel.popularLabel" xml:space="preserve">
-    <value>{0} (Popular)</value>
+    <value>{0} (Vinsælt)</value>
   </data>
   <data name="modes.cloudAccuracy.azureMaiTranscribe.description" xml:space="preserve">
-    <value>Microsoft MAI-Transcribe - up to 60 languages with phrase biasing</value>
+    <value>Microsoft MAI-Transcribe — allt að 60 tungumál með auknu vægi tiltekinna orðasambanda</value>
   </data>
   <data name="modes.cloudAccuracy.geminiTranscribe.description" xml:space="preserve">
-    <value>Google Gemini 3.5 Transcribe - dedicated speech model, 85+ languages, custom vocabulary</value>
+    <value>Google Gemini 3.5 Transcribe — sérhæft tallíkan, yfir 85 tungumál, sérsniðinn orðaforði</value>
   </data>
   <data name="modes.cloudAccuracy.creditsPerMinute" xml:space="preserve">
-    <value>~{0} credits/min</value>
+    <value>~{0} einingar/mín.</value>
   </data>
   <data name="modes.cloudAccuracy.soniox.description" xml:space="preserve">
     <value>Soniox - 60 tungumál, samhengisaðlögun</value>
@@ -1923,10 +1941,10 @@ You can re-download it later.</value>
     <value>Læknisfræðilegur orðaforði (viðbót við læknisham)</value>
   </data>
   <data name="mode.editor.postProcessing.appAwareHint" xml:space="preserve">
-    <value>AI post-processing can adapt formatting to the active app, such as email, chat, documents, code, or terminal windows. Local API callers can pass applicationContext explicitly; it is not captured automatically for API requests.</value>
+    <value>Eftirvinnsla með gervigreind getur lagað snið texta að virka forritinu, svo sem tölvupósti, spjalli, skjölum, kóða eða skipanaglugga. Þeir sem nota staðbundið API geta sent applicationContext sérstaklega; það er ekki sótt sjálfkrafa fyrir API-beiðnir.</value>
   </data>
   <data name="provider.none" xml:space="preserve">
-    <value>None</value>
+    <value>Ekkert</value>
   </data>
   <data name="provider.microsoftAzureSpeech" xml:space="preserve">
     <value>Microsoft Azure Speech</value>
@@ -1935,25 +1953,25 @@ You can re-download it later.</value>
     <value>Google Cloud Speech</value>
   </data>
   <data name="settings.sound.mediaControl.title" xml:space="preserve">
-    <value>Media control</value>
+    <value>Stýring hljóðspilunar</value>
   </data>
   <data name="settings.sound.mediaControl.subtitle" xml:space="preserve">
-    <value>Control other audio while HyperWhisper is recording.</value>
+    <value>Stjórna öðru hljóði meðan HyperWhisper tekur upp.</value>
   </data>
   <data name="settings.sound.mediaControl.off" xml:space="preserve">
-    <value>Off</value>
+    <value>Slökkt</value>
   </data>
   <data name="settings.sound.mediaControl.muteAudio" xml:space="preserve">
-    <value>Mute audio</value>
+    <value>Slökkva á hljóði</value>
   </data>
   <data name="settings.sound.mediaControl.muffleAudio" xml:space="preserve">
     <value>Deyfa hljóð</value>
   </data>
   <data name="settings.sound.keepMicrophoneWarm.title" xml:space="preserve">
-    <value>Keep microphone warm</value>
+    <value>Halda hljóðnema tilbúnum</value>
   </data>
   <data name="settings.sound.keepMicrophoneWarm.subtitle" xml:space="preserve">
-    <value>Keep a quiet idle input stream open between recordings to reduce startup delay, especially with Bluetooth microphones.</value>
+    <value>Halda hljóðnematengingu opinni milli upptaka til að stytta töf við upphaf upptöku, sérstaklega með Bluetooth-hljóðnemum.</value>
   </data>
   <data name="settings.sound.microphone.subtitle" xml:space="preserve">
     <value>Aðeins notað af HyperWhisper. Munað eftir endurræsingu.</value>
@@ -1977,106 +1995,106 @@ You can re-download it later.</value>
     <value>Stöðva</value>
   </data>
   <data name="home.stats.averageSpeed" xml:space="preserve">
-    <value>Average speed</value>
+    <value>Meðalhraði</value>
   </data>
   <data name="home.stats.wordsThisWeek" xml:space="preserve">
-    <value>Words this week</value>
+    <value>Orð í þessari viku</value>
   </data>
   <data name="home.stats.wordsThisMonth" xml:space="preserve">
-    <value>Words this month</value>
+    <value>Orð í þessum mánuði</value>
   </data>
   <data name="home.stats.savedThisWeek" xml:space="preserve">
-    <value>Saved this week</value>
+    <value>Sparað í vikunni</value>
   </data>
   <data name="home.stats.minutesValue" xml:space="preserve">
-    <value>{0} minutes</value>
+    <value>{0} mín.</value>
   </data>
   <data name="home.stats.typingSpeedHelp" xml:space="preserve">
-    <value>Adjust your assumed typing speed</value>
+    <value>Breyta áætluðum innsláttarhraða</value>
   </data>
   <data name="providerApiKey.title" xml:space="preserve">
-    <value>Connect {0}</value>
+    <value>Tengja {0}</value>
   </data>
   <data name="providerApiKey.subtitle" xml:space="preserve">
-    <value>Add your {0} API key to unlock this provider in Model Library.</value>
+    <value>Bættu API-lyklinum þínum fyrir {0} við til að opna þennan þjónustuaðila í Líkanasafninu.</value>
   </data>
   <data name="providerApiKey.currentStatus.none" xml:space="preserve">
-    <value>No API key configured</value>
+    <value>Enginn API-lykill stilltur</value>
   </data>
   <data name="providerApiKey.currentStatus.configured" xml:space="preserve">
-    <value>Configured as {0}</value>
+    <value>Stillt sem {0}</value>
   </data>
   <data name="providerApiKey.getKey" xml:space="preserve">
-    <value>Get key</value>
+    <value>Sækja lykil</value>
   </data>
   <data name="providerApiKey.apiKeyLabel" xml:space="preserve">
-    <value>API key</value>
+    <value>API-lykill</value>
   </data>
   <data name="providerApiKey.secureStorage" xml:space="preserve">
-    <value>Stored securely in Windows Credential Manager.</value>
+    <value>Geymt á öruggan hátt í Windows-innskráningarstjóranum.</value>
   </data>
   <data name="settings.nav.localApi" xml:space="preserve">
-    <value>Local API</value>
+    <value>Staðbundið API</value>
   </data>
   <data name="settings.localApi.title" xml:space="preserve">
-    <value>Local API</value>
+    <value>Staðbundið API</value>
   </data>
   <data name="settings.localApi.blurb" xml:space="preserve">
-    <value>Localhost-only HTTP API for MCP clients, benchmark scripts, and shell automation. Off by default. When on, HyperWhisper listens on 127.0.0.1 and writes the port + bearer token to %LOCALAPPDATA%\HyperWhisper\local-api.json with restricted file permissions.</value>
+    <value>HTTP API sem er aðeins aðgengilegt á þessari tölvu fyrir MCP-biðlara, afkastaprófunarskriftur og sjálfvirkar skeljarskipanir. Sjálfgefið er slökkt á því. Þegar það er virkt hlustar HyperWhisper á 127.0.0.1 og skrifar gátt og aðgangstákn í %LOCALAPPDATA%\HyperWhisper\local-api.json með takmörkuðum skráarheimildum.</value>
   </data>
   <data name="settings.localApi.toggle.enabled" xml:space="preserve">
-    <value>Server enabled</value>
+    <value>Kveikt á netþjóni</value>
   </data>
   <data name="settings.localApi.toggle.disabled" xml:space="preserve">
-    <value>Server disabled</value>
+    <value>Slökkt á netþjóni</value>
   </data>
   <data name="settings.localApi.docs" xml:space="preserve">
-    <value>Docs</value>
+    <value>Leiðbeiningar</value>
   </data>
   <data name="settings.localApi.tab.connection" xml:space="preserve">
-    <value>Connection</value>
+    <value>Tenging</value>
   </data>
   <data name="settings.localApi.tab.mcp" xml:space="preserve">
-    <value>MCP setup</value>
+    <value>MCP-uppsetning</value>
   </data>
   <data name="settings.localApi.tab.curl" xml:space="preserve">
     <value>cURL</value>
   </data>
   <data name="settings.localApi.row.port" xml:space="preserve">
-    <value>Port</value>
+    <value>Gátt</value>
   </data>
   <data name="settings.localApi.row.token" xml:space="preserve">
-    <value>Bearer token</value>
+    <value>Aðgangstákn</value>
   </data>
   <data name="settings.localApi.row.portFile" xml:space="preserve">
-    <value>Port file</value>
+    <value>Gáttarskrá</value>
   </data>
   <data name="settings.localApi.copy" xml:space="preserve">
-    <value>Copy</value>
+    <value>Afrita</value>
   </data>
   <data name="settings.localApi.reveal" xml:space="preserve">
-    <value>Reveal</value>
+    <value>Sýna</value>
   </data>
   <data name="settings.localApi.hide" xml:space="preserve">
-    <value>Hide</value>
+    <value>Fela</value>
   </data>
   <data name="settings.localApi.regenerate" xml:space="preserve">
-    <value>Regenerate</value>
+    <value>Búa til nýtt</value>
   </data>
   <data name="settings.localApi.show" xml:space="preserve">
-    <value>Show</value>
+    <value>Sýna</value>
   </data>
   <data name="settings.localApi.helperAuth" xml:space="preserve">
-    <value>Sent as Authorization: Bearer &lt;token&gt;. Required on every endpoint except /health.</value>
+    <value>Sent sem Authorization: Bearer &lt;token&gt;. Nauðsynlegt fyrir alla endapunkta nema /health.</value>
   </data>
   <data name="settings.localApi.mcp.caption" xml:space="preserve">
-    <value>Drop into Cursor, Claude Code, or Claude Desktop's mcpServers block. The wrapper auto-reads the port and token from the discovery file at startup — no secrets in client config.</value>
+    <value>Settu þetta í mcpServers-hlutann í Cursor, Claude Code eða Claude Desktop. Hjálparforritið les sjálfkrafa gátt og tákn úr skrá við ræsingu — engin leynigögn í stillingum biðlarans.</value>
   </data>
   <data name="settings.localApi.mcp.guide" xml:space="preserve">
-    <value>MCP setup guide</value>
+    <value>MCP-leiðbeiningar</value>
   </data>
   <data name="settings.localApi.curl.caption" xml:space="preserve">
-    <value>Pre-filled with your port and token.</value>
+    <value>Dæmið er útfyllt með gáttinni og tákninu þínu.</value>
   </data>
   <data name="settings.localApi.action.tokenUnavailable" xml:space="preserve">
     <value>Aðgangslykillinn er ekki tiltækur enn.</value>
@@ -2106,13 +2124,13 @@ You can re-download it later.</value>
     <value>Afritað á klippiborð.</value>
   </data>
   <data name="settings.localApi.status.idle" xml:space="preserve">
-    <value>No network sockets bound.</value>
+    <value>Engin netgátt opin.</value>
   </data>
   <data name="settings.localApi.status.starting" xml:space="preserve">
-    <value>Starting…</value>
+    <value>Ræsir…</value>
   </data>
   <data name="settings.localApi.status.running" xml:space="preserve">
-    <value>127.0.0.1:{0} · token ••••{1}</value>
+    <value>127.0.0.1:{0} · tákn ••••{1}</value>
   </data>
   <data name="settings.backup.export.section.modes" xml:space="preserve">
     <value>Stillingar</value>
@@ -2199,10 +2217,10 @@ You can re-download it later.</value>
     <value>Meta</value>
   </data>
   <data name="settings.api.provider.meta.description" xml:space="preserve">
-    <value>Meta Muse Voice Transcribe 1.0 - batch transcription with your own Meta Model API key</value>
+    <value>Meta Muse Voice Transcribe 1.0 — lotuumritun með eigin Meta Model API-lykli</value>
   </data>
   <data name="mode.editor.provider.meta.tooltip" xml:space="preserve">
-    <value>Use your own Meta Model API key for Muse batch transcription</value>
+    <value>Notaðu eigin Meta Model API-lykil fyrir lotuumritun með Muse</value>
   </data>
   <data name="onboarding.window.title" xml:space="preserve">
     <value>Setja upp HyperWhisper</value>
@@ -2739,7 +2757,7 @@ You can re-download it later.</value>
     <value>API-lykill vistaður. Þessi þjónustuveita getur ekki athugað lykil án umritunar, svo hann verður staðfestur í fyrsta sinn sem þú lest inn.</value>
   </data>
   <data name="errors.textNotDelivered" xml:space="preserve">
-    <value>HyperWhisper could not deliver the transcript: it was neither pasted nor copied to the clipboard. It is saved in History.</value>
+    <value>HyperWhisper gat ekki skilað umrituninni: hún var hvorki límd inn né afrituð á klippispjaldið. Hún er vistuð í Sögu.</value>
   </data>
   <data name="app.unknown.error" xml:space="preserve">
     <value>Óþekkt villa kom upp</value>

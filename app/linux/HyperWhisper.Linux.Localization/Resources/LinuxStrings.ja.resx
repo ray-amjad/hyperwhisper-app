@@ -60,4 +60,304 @@
   <data name="linux.modes.provider.needsKey" xml:space="preserve">
     <value>{0}は有効なキーが必要です。</value>
   </data>
+  <data name="linux.window.caption.maximize" xml:space="preserve">
+    <value>最大化</value>
+  </data>
+  <data name="linux.window.caption.restore" xml:space="preserve">
+    <value>元に戻す</value>
+  </data>
+  <data name="linux.uiStatus.backup.read_failed" xml:space="preserve">
+    <value>バックアップファイルを読み込めませんでした。</value>
+  </data>
+  <data name="linux.uiStatus.backup.read_denied" xml:space="preserve">
+    <value>バックアップファイルの読み取りを HyperWhisper に許可してください。</value>
+  </data>
+  <data name="linux.uiStatus.backup.cancelled" xml:space="preserve">
+    <value>バックアップ操作をキャンセルしました。</value>
+  </data>
+  <data name="linux.uiStatus.backup.inspect_failed" xml:space="preserve">
+    <value>バックアップを確認できませんでした。</value>
+  </data>
+  <data name="linux.uiStatus.backup.inspect_required" xml:space="preserve">
+    <value>インポートのプレビューを表示する前にバックアップを確認してください。</value>
+  </data>
+  <data name="linux.uiStatus.backup.preview_failed" xml:space="preserve">
+    <value>インポートのプレビューを表示できませんでした。</value>
+  </data>
+  <data name="linux.uiStatus.backup.plaintext_acknowledgement_required" xml:space="preserve">
+    <value>API キーをエクスポートする前に、暗号化されないことについての警告を確認してください。</value>
+  </data>
+  <data name="linux.uiStatus.backup.export_failed" xml:space="preserve">
+    <value>バックアップをエクスポートできませんでした。</value>
+  </data>
+  <data name="linux.uiStatus.backup.export_denied" xml:space="preserve">
+    <value>バックアップを保存できるフォルダを選択してください。</value>
+  </data>
+  <data name="linux.uiStatus.backup.export_invalid" xml:space="preserve">
+    <value>エクスポートしたバックアップの検証に失敗しました。</value>
+  </data>
+  <data name="linux.uiStatus.backup.confirmation_required" xml:space="preserve">
+    <value>確定する前にインポート内容をプレビューしてください。</value>
+  </data>
+  <data name="linux.uiStatus.backup.custom_endpoints_not_applied" xml:space="preserve">
+    <value>バックアップをインポートしました。一部のカスタムエンドポイントを更新できませんでした。設定を確認し、不足している API キーを再入力してください。</value>
+  </data>
+  <data name="linux.uiStatus.backup.import_failed" xml:space="preserve">
+    <value>バックアップをインポートできませんでした。</value>
+  </data>
+  <data name="linux.uiStatus.backup.path_required" xml:space="preserve">
+    <value>バックアップファイルを選択してください。</value>
+  </data>
+  <data name="linux.uiStatus.backup.invalid_settings" xml:space="preserve">
+    <value>バックアップの Linux 設定が無効です。</value>
+  </data>
+  <data name="linux.uiStatus.backup.settings_write_failed" xml:space="preserve">
+    <value>設定フォルダに書き込めません。アクセス権を確認してからもう一度お試しください。</value>
+  </data>
+  <data name="linux.uiStatus.backup.invalid_selection" xml:space="preserve">
+    <value>統合するモードを選択してください。</value>
+  </data>
+  <data name="linux.uiStatus.backup.no_modes" xml:space="preserve">
+    <value>すべてのモードを置き換えるには、モードを少なくとも 1 つ含むバックアップを選択してください。</value>
+  </data>
+  <data name="linux.uiStatus.backup.selected_modes_missing" xml:space="preserve">
+    <value>選択したモードの一部がバックアップにありません。</value>
+  </data>
+  <data name="linux.uiStatus.backup.mode_name_conflict" xml:space="preserve">
+    <value>選択したモードと同じ名前のモードがすでにあります。</value>
+  </data>
+  <data name="linux.uiStatus.backup.invalid_json" xml:space="preserve">
+    <value>バックアップが有効な JSON ファイルではありません。</value>
+  </data>
+  <data name="linux.uiStatus.backup.unsupported_version" xml:space="preserve">
+    <value>このバックアップのバージョンには対応していません。</value>
+  </data>
+  <data name="linux.uiStatus.backup.invalid" xml:space="preserve">
+    <value>バックアップが無効です。</value>
+  </data>
+  <data name="linux.uiStatus.backup.invalid_records" xml:space="preserve">
+    <value>バックアップに無効な項目または重複した項目があります。</value>
+  </data>
+  <data name="linux.uiStatus.backup.invalid_credentials" xml:space="preserve">
+    <value>バックアップの API キーとプロバイダー名を確認してください。</value>
+  </data>
+  <data name="linux.uiStatus.backup.credential_store_unavailable" xml:space="preserve">
+    <value>安全な認証情報ストレージを利用できません。</value>
+  </data>
+  <data name="linux.uiStatus.backup.credential_store_failed" xml:space="preserve">
+    <value>API キーを安全に復元できませんでした。</value>
+  </data>
+  <data name="linux.uiStatus.backup.inspecting" xml:space="preserve">
+    <value>バックアップを確認中…</value>
+  </data>
+  <data name="linux.uiStatus.backup.inspected" xml:space="preserve">
+    <value>バックアップを確認しました。</value>
+  </data>
+  <data name="linux.uiStatus.backup.previewing" xml:space="preserve">
+    <value>インポートのプレビューを準備中…</value>
+  </data>
+  <data name="linux.uiStatus.backup.preview_ready" xml:space="preserve">
+    <value>インポートのプレビューを準備しました。</value>
+  </data>
+  <data name="linux.uiStatus.backup.exporting" xml:space="preserve">
+    <value>バックアップをエクスポート中…</value>
+  </data>
+  <data name="linux.uiStatus.backup.exported" xml:space="preserve">
+    <value>バックアップをエクスポートしました。</value>
+  </data>
+  <data name="linux.uiStatus.backup.importing" xml:space="preserve">
+    <value>バックアップをインポート中…</value>
+  </data>
+  <data name="linux.uiStatus.backup.imported" xml:space="preserve">
+    <value>バックアップをインポートしました。</value>
+  </data>
+  <data name="linux.uiStatus.credentials.value_required" xml:space="preserve">
+    <value>プロバイダーを選択し、API キーを入力してください。</value>
+  </data>
+  <data name="linux.uiStatus.credentials.selection_required" xml:space="preserve">
+    <value>プロバイダーを選択してください。</value>
+  </data>
+  <data name="linux.uiStatus.credentials.saved" xml:space="preserve">
+    <value>認証情報を安全に保存しました</value>
+  </data>
+  <data name="linux.uiStatus.credentials.deleted" xml:space="preserve">
+    <value>認証情報を削除しました</value>
+  </data>
+  <data name="linux.uiStatus.credential.write_failed" xml:space="preserve">
+    <value>API キーを安全に保存できませんでした。</value>
+  </data>
+  <data name="linux.uiStatus.credential.delete_failed" xml:space="preserve">
+    <value>API キーを削除できませんでした。</value>
+  </data>
+  <data name="linux.uiStatus.modes.load_failed" xml:space="preserve">
+    <value>モードを読み込めませんでした。</value>
+  </data>
+  <data name="linux.uiStatus.modes.save_failed" xml:space="preserve">
+    <value>モードまたは安全なエンドポイント設定を保存できませんでした。</value>
+  </data>
+  <data name="linux.uiStatus.modes.dictation_selection" xml:space="preserve">
+    <value>対応する言語を選択し、医療分野の設定をオフにしてください。</value>
+  </data>
+  <data name="linux.uiStatus.modes.name_required" xml:space="preserve">
+    <value>モード名を入力してください。</value>
+  </data>
+  <data name="linux.uiStatus.modes.local_llm_model_required" xml:space="preserve">
+    <value>ローカル LLM モデルフォルダ内の GGUF ファイル名を入力してください。</value>
+  </data>
+  <data name="linux.uiStatus.modes.prompt_too_long" xml:space="preserve">
+    <value>システムプロンプトは 8000 文字以内にしてください。</value>
+  </data>
+  <data name="linux.uiStatus.modes.instructions_too_long" xml:space="preserve">
+    <value>カスタム指示は 4000 文字以内にしてください。</value>
+  </data>
+  <data name="linux.uiStatus.modes.postprocessing_provider_invalid" xml:space="preserve">
+    <value>対応する後処理プロバイダーを選択してください。</value>
+  </data>
+  <data name="linux.uiStatus.modes.gemini_prompt_too_long" xml:space="preserve">
+    <value>Gemini のプロンプトは 2000 文字以内にしてください。</value>
+  </data>
+  <data name="linux.uiStatus.modes.cloud_provider_required" xml:space="preserve">
+    <value>対応するクラウドプロバイダーを選択してください。</value>
+  </data>
+  <data name="linux.uiStatus.modes.local_model_invalid" xml:space="preserve">
+    <value>ローカルカタログからモデルを選択してください。</value>
+  </data>
+  <data name="linux.uiStatus.modes.no_selection" xml:space="preserve">
+    <value>削除するモードを選択してください。</value>
+  </data>
+  <data name="linux.uiStatus.modes.delete_failed" xml:space="preserve">
+    <value>モードを削除できませんでした。</value>
+  </data>
+  <data name="linux.uiStatus.modes.not_found" xml:space="preserve">
+    <value>このモードはすでにありません。</value>
+  </data>
+  <data name="linux.uiStatus.modes.last_mode" xml:space="preserve">
+    <value>モードを少なくとも 1 つ残してください。</value>
+  </data>
+  <data name="linux.uiStatus.modes.name_taken" xml:space="preserve">
+    <value>同じ名前のモードがすでにあります。</value>
+  </data>
+  <data name="linux.uiStatus.modes.default_name_fixed" xml:space="preserve">
+    <value>デフォルトモードの名前は変更できません。</value>
+  </data>
+  <data name="linux.uiStatus.modes.last_default" xml:space="preserve">
+    <value>デフォルトモードを少なくとも 1 つ残してください。</value>
+  </data>
+  <data name="linux.uiStatus.modes.custom_endpoint_invalid" xml:space="preserve">
+    <value>名前、認証情報を含まない HTTP(S) URL、モデルを入力してください。</value>
+  </data>
+  <data name="linux.uiStatus.modes.custom_endpoint_unavailable" xml:space="preserve">
+    <value>エンドポイントの安全な保存先を利用できません。</value>
+  </data>
+  <data name="linux.uiStatus.modes.saved" xml:space="preserve">
+    <value>モードを保存しました</value>
+  </data>
+  <data name="linux.uiStatus.modes.deleted" xml:space="preserve">
+    <value>モードを削除しました</value>
+  </data>
+  <data name="linux.uiStatus.settings.loaded" xml:space="preserve">
+    <value>設定を読み込みました</value>
+  </data>
+  <data name="linux.uiStatus.settings.saved" xml:space="preserve">
+    <value>設定を保存しました</value>
+  </data>
+  <data name="linux.uiStatus.settings.shortcuts_reset" xml:space="preserve">
+    <value>設定を保存してデフォルトのショートカットを適用してください。</value>
+  </data>
+  <data name="linux.uiStatus.settings.recordings_directory_relative" xml:space="preserve">
+    <value>録音の保存先を絶対パスで指定してください。</value>
+  </data>
+  <data name="linux.uiStatus.settings.push_to_talk_mode_invalid" xml:space="preserve">
+    <value>プッシュトゥトークのモードを選択してください。</value>
+  </data>
+  <data name="linux.uiStatus.settings.push_to_talk_modifier_invalid" xml:space="preserve">
+    <value>プッシュトゥトークの修飾キーを選択してください。</value>
+  </data>
+  <data name="linux.uiStatus.settings.shortcut_invalid" xml:space="preserve">
+    <value>有効なプッシュトゥトークのショートカットを入力してください。</value>
+  </data>
+  <data name="linux.uiStatus.settings.shortcut_conflict" xml:space="preserve">
+    <value>操作ごとに異なるショートカットを選択してください。</value>
+  </data>
+  <data name="linux.uiStatus.settings.shortcut_modifiers_invalid" xml:space="preserve">
+    <value>修飾キーには Control、Alt、Shift、Meta のみを使用してください。</value>
+  </data>
+  <data name="linux.uiStatus.settings.shortcut_bare_modifier" xml:space="preserve">
+    <value>修飾キーのみの場合は 2 つ以上を組み合わせてください。</value>
+  </data>
+  <data name="linux.uiStatus.settings.shortcut_typing_key" xml:space="preserve">
+    <value>修飾キーなしの場合は F1～F24 または Esc を使用してください。</value>
+  </data>
+  <data name="linux.uiStatus.settings.cancel_key_required" xml:space="preserve">
+    <value>キャンセルのショートカットに修飾キー以外のキーを含めてください。</value>
+  </data>
+  <data name="linux.uiStatus.settings.invalid_json" xml:space="preserve">
+    <value>設定ファイルが無効です。</value>
+  </data>
+  <data name="linux.uiStatus.private_file_write_failed" xml:space="preserve">
+    <value>ファイルを保存できませんでした。フォルダのアクセス権を確認してください。</value>
+  </data>
+  <data name="linux.uiStatus.private_file_read_failed" xml:space="preserve">
+    <value>ファイルを読み込めませんでした。</value>
+  </data>
+  <data name="linux.uiStatus.private_file_delete_failed" xml:space="preserve">
+    <value>ファイルを削除できませんでした。</value>
+  </data>
+  <data name="linux.uiStatus.private_file_permissions" xml:space="preserve">
+    <value>自分のアカウントだけがファイルにアクセスできるようにして、もう一度お試しください。</value>
+  </data>
+  <data name="linux.uiStatus.invalid_path" xml:space="preserve">
+    <value>有効なファイルパスを選択してください。</value>
+  </data>
+  <data name="linux.uiStatus.desktop_settings.apply_failed" xml:space="preserve">
+    <value>デスクトップ設定を適用できませんでした。</value>
+  </data>
+  <data name="linux.uiStatus.local_api.apply_failed" xml:space="preserve">
+    <value>ローカル API の設定を適用できませんでした。</value>
+  </data>
+  <data name="linux.uiStatus.local_api.start_failed" xml:space="preserve">
+    <value>ローカル API を起動できませんでした。</value>
+  </data>
+  <data name="linux.uiStatus.local_api.cancelled" xml:space="preserve">
+    <value>ローカル API の操作をキャンセルしました。</value>
+  </data>
+  <data name="linux.uiStatus.local_api.token" xml:space="preserve">
+    <value>ローカル API キーに安全にアクセスできませんでした。</value>
+  </data>
+  <data name="linux.uiStatus.local_api.cleanup" xml:space="preserve">
+    <value>ローカル API の検出ファイルを削除できたか確認できませんでした。</value>
+  </data>
+  <data name="linux.uiStatus.local_api.discovery" xml:space="preserve">
+    <value>ローカル API の検出ファイルを安全に保存できませんでした。</value>
+  </data>
+  <data name="linux.uiStatus.local_api.shutdown" xml:space="preserve">
+    <value>ローカル API を停止できませんでした。</value>
+  </data>
+  <data name="linux.uiStatus.storage.folder_picker_failed" xml:space="preserve">
+    <value>フォルダの選択画面を開けませんでした。</value>
+  </data>
+  <data name="linux.uiStatus.storage.path_invalid" xml:space="preserve">
+    <value>有効な録音フォルダを選択してください。</value>
+  </data>
+  <data name="linux.uiStatus.storage.path_root" xml:space="preserve">
+    <value>ルートディレクトリ以外の録音フォルダを選択してください。</value>
+  </data>
+  <data name="linux.uiStatus.storage.path_symlink" xml:space="preserve">
+    <value>シンボリックリンクではない録音フォルダを選択してください。</value>
+  </data>
+  <data name="linux.uiStatus.storage.path_unwritable" xml:space="preserve">
+    <value>書き込み可能な非公開の録音フォルダを選択してください。</value>
+  </data>
+  <data name="linux.uiStatus.autostart.executable_missing" xml:space="preserve">
+    <value>ログイン時に起動する HyperWhisper が見つかりませんでした。</value>
+  </data>
+  <data name="linux.uiStatus.sound_effects.disposed" xml:space="preserve">
+    <value>効果音を利用できません。</value>
+  </data>
+  <data name="linux.uiStatus.sound_effects.invalid_volume" xml:space="preserve">
+    <value>効果音の音量を 0%～100% に設定してください。</value>
+  </data>
+  <data name="linux.uiStatus.clipboard.copy_failed" xml:space="preserve">
+    <value>クリップボードにコピーできませんでした。</value>
+  </data>
 </root>

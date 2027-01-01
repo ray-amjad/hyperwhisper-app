@@ -39,6 +39,8 @@ public static class ShortcutValidationService
     /// <c>shared-conformance/shortcut-rules-vectors.json</c>); this head keeps the messages.
     /// </summary>
     public static string? ValidateActionShortcut(KeyboardShortcut shortcut) =>
+        // A side button cannot be produced by typing. Keep the keyboard rules unchanged.
+        shortcut.IsMouseShortcut ? null :
         SharedCoreBridge.ShortcutVerdict(shortcut.ModifierCount, CoreKeyName(shortcut)) switch
         {
             PortableShortcutVerdict.SingleModifier => Loc.S("settings.shortcuts.error.singleModifier"),
@@ -59,6 +61,7 @@ public static class ShortcutValidationService
     /// role's default.
     /// </summary>
     public static bool IsUnsafeStoredActionShortcut(KeyboardShortcut shortcut) =>
+        shortcut.Button != null ? !shortcut.IsMouseShortcut :
         SharedCoreBridge.ShortcutIsUnsafeStored(ToCoreChord(shortcut));
 
     /// <summary>
@@ -68,7 +71,7 @@ public static class ShortcutValidationService
     /// never produces, the same two classes Linux allows).
     /// </summary>
     internal static string CoreKeyName(KeyboardShortcut shortcut) =>
-        shortcut.Key is { } key ? key.ToString() : string.Empty;
+        shortcut.Button?.ToString() ?? shortcut.Key?.ToString() ?? string.Empty;
 
     /// <summary>The shortcut as the shared core's chord. Win is the core's meta.</summary>
     internal static PortableShortcutChord ToCoreChord(KeyboardShortcut shortcut) =>

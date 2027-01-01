@@ -44,6 +44,7 @@ try
     await RunParakeetRetryConversionTestsAsync(root);
     await RunHistoryExperienceTestsAsync(root);
     await RunHistoryBulkLoadTestsAsync(root);
+    await RunHistorySaveGroupingTestsAsync(root);
     await RunHistoryRevisitTestsAsync(root);
     RunCanonicalPcmWaveTests(Path.Combine(root, "pcm-wave"));
     await RunCrashAudioRecoveryTestsAsync(Path.Combine(root, "crash-recovery"));
@@ -88,6 +89,8 @@ try
     await RunModeDeleteRaceTestsAsync(Path.Combine(root, "mode-delete-race"));
     await RunModeSaveRaceTestsAsync(Path.Combine(root, "mode-save-race"));
     await RunModeDeleteStaleCardTestsAsync(Path.Combine(root, "mode-delete-stale-card"));
+    await RunModeEditorSelectionTestsAsync(Path.Combine(root, "mode-editor-selection"));
+    await RunPersistentInstructionsUntickTestsAsync(Path.Combine(root, "persistent-instructions-untick"));
     await RunCloudVendorPickerTestsAsync(Path.Combine(root, "cloud-vendor-picker"));
     await RunBlankCloudProviderEditorLoadTestsAsync(Path.Combine(root, "blank-cloud-provider"));
     await RunLegacyCloudProviderFoldTestsAsync(Path.Combine(root, "legacy-cloud-provider-fold"));
@@ -630,6 +633,7 @@ try
         shell.Modes.LocalPostProcessingModel = "local-test.gguf";
         Assert(shell.Modes.Status.ErrorCode == "modes.local_llm_model_required",
             "editing a field cleared the error the user is fixing");
+        shell.Modes.UserPromptEnabled = true;
         shell.Modes.UserSystemPrompt = new string('p', 8001);
         await shell.Modes.SaveAsync();
         Assert(shell.Modes.Status.ErrorCode == "modes.prompt_too_long",
@@ -656,8 +660,7 @@ try
         shell.Modes.BeginEditorSession();
         Assert(shell.Modes.Status.Message.Length == 0 && !shell.Modes.Status.HasError,
             $"a freshly opened editor shows '{shell.Modes.Status.Message}' (#632)");
-        // The gear click sets Selected before the editor opens, and the footer is the only place a
-        // failure to remember that selection shows: opening the editor must keep it.
+        // Opening the editor must keep an outstanding settings error.
         shell.Modes.Status.Failure("settings.write_failed", "The selected mode could not be remembered on this device.");
         shell.Modes.BeginEditorSession();
         Assert(shell.Modes.Status.ErrorCode == "settings.write_failed",
@@ -943,11 +946,7 @@ try
         // A vendor round trip inside ONE dialog session, then Save — review round 2 found this left
         // the combo permanently blank. SaveAsync re-uses the same Mode instance and assigns
         // `Selected = mode`, which the setter rejects as unchanged, so LoadEditorFrom never runs
-        // again; re-opening the gear on the same mode short-circuits the same way
-        // (MainWindow.axaml.cs) and ReloadSelected is unreachable in production
-        // (ModeEditorWindow.axaml.cs:133-134 calls it only when the snapshot is null, and both
-        // construction sites pass one). So the state the round trip leaves behind IS the state the
-        // user keeps. It has to be a listed selection, not a dropped pin over a rebuilt list.
+        // again. The selection must still be a listed model after the round trip.
         shell.Modes.Selected = legacyByokMode;
         shell.Modes.CloudProvider = "deepgram";
         shell.Modes.CloudProvider = "openai";
@@ -1191,6 +1190,7 @@ try
     Assert(credentialViewModel.Items.Single(item => item.Account == "OpenAIApiKey").IsPresent
         && credentialViewModel.Secret.Length == 0, "credential UI did not save securely or clear its input");
     credentialViewModel.SelectAccount("GroqApiKey");
+    Assert(credentialViewModel.Status.Message.Length == 0, "the previous account's save message stayed visible");
     credentialViewModel.Secret = "groq-test-secret-never-export";
     await credentialViewModel.SaveAsync();
     Assert(credentialViewModel.Selected?.Account == "GroqApiKey"
@@ -1218,6 +1218,8 @@ try
     Assert(failingCredentialViewModel.Secret == "typed-key-must-survive-a-failed-write",
         "re-selecting the same credential emptied the typed secret");
     failingCredentialViewModel.SelectAccount("AnthropicApiKey");
+    Assert(!failingCredentialViewModel.Status.HasError && failingCredentialViewModel.Status.Message.Length == 0,
+        "the previous account's write failure stayed visible");
     Assert(failingCredentialViewModel.Secret.Length == 0,
         "a secret typed for one credential stayed in the field after selecting another");
     credentialViewModel.SelectAccount("OpenAIApiKey");
@@ -1305,6 +1307,29 @@ try
         // #1489: the cleared field holds no key, so Activate stays off until one is typed.
         Assert(gatedAccount.DeactivateCommand.CanExecute(null) && !gatedAccount.ActivateCommand.CanExecute(null),
             "account operation gate did not re-enable commands after completion");
+        // #2931: the credit fetch at launch holds the gate. A confirmed removal waits for it and
+        // then runs; it used to be dropped without a word.
+        var heldFetch = new BlockingCloudAccountHttpHandler();
+        var heldStore = new MemoryCredentialStore();
+        using (var heldService = new PortableCloudAccountService(
+            heldStore,
+            new PortableLicenseStateStore(heldStore, new MemoryPrivateFileService(), "/held-license-state.json"),
+            new HttpClient(heldFetch) { Timeout = Timeout.InfiniteTimeSpan }))
+        {
+            var held = new CloudAccountViewModel(
+                heldService, new StaticDeviceIdentity(), "Ray Linux", _ => PlatformResult.Success())
+            { AccountKey = "HW-0000-0000-0009" };
+            var running = held.ActivateAsync();
+            await heldFetch.Started.Task;
+            var removal = held.DeactivateAsync();
+            var again = held.DeactivateAsync();
+            Assert(!removal.IsCompleted, "a removal ran beside another operation");
+            heldFetch.Release.TrySetResult();
+            await Task.WhenAll(running, removal, again).WaitAsync(TimeSpan.FromSeconds(20));
+            Assert(!held.HasAccount && !heldStore.HasAccount("LicenseKey") && !held.Status.HasError,
+                $"a confirmed removal was dropped: {held.AccountState}, '{held.Status.Message}'");
+            Assert(held.CanRunOperation, "the operation gate stayed closed after the removal");
+        }
         gatedAccount.AccountKey = "HW-0000-0000-0003";
         Assert(gatedAccount.ActivateCommand.CanExecute(null),
             "account operation gate did not re-enable Activate after completion");
@@ -2905,6 +2930,94 @@ static async Task RunModeDeleteStaleCardTestsAsync(string root)
         $"{(raised.Contains(nameof(ModesViewModel.IsDefaultModeSelected)) ? "was" : "was not")} notified, so the editor left the default's name unlocked");
 }
 
+static async Task RunModeEditorSelectionTestsAsync(string root)
+{
+    var paths = new TestPaths(root);
+    var database = new ApplicationDb(paths);
+    var files = new MemoryPrivateFileService();
+    var settings = new PortableSettingsService(files, paths);
+    using var shell = new ApplicationShellViewModel(database, settings);
+    await shell.InitializeAsync();
+    var repository = new ModeRepository(database);
+    var active = new Mode { Name = "Active", SortOrder = 1 };
+    var other = new Mode { Name = "Email", SortOrder = 2 };
+    await repository.UpsertAsync(active);
+    await repository.UpsertAsync(other);
+    await shell.ReloadModesAsync();
+    shell.Modes.Selected = shell.Modes.Items.Single(item => item.Id == active.Id);
+
+    async Task AssertActive(string step)
+    {
+        var restarted = new PortableSettingsService(files, paths);
+        restarted.Load();
+        Assert(shell.Modes.Selected?.Id == active.Id && settings.Get<string>("selectedModeId") == active.Id.ToString("D")
+            && restarted.Get<string>("selectedModeId") == active.Id.ToString("D"), $"{step} changed the active mode");
+        var reloaded = new ModesViewModel(repository, restarted);
+        await reloaded.RefreshAsync();
+        Assert(reloaded.Selected?.Id == active.Id, $"{step} changed the active mode after restart");
+    }
+
+    var card = shell.Modes.Items.Single(item => item.Id == other.Id);
+    var editor = shell.Modes.CreateEditor(card);
+    editor.BeginEditorSession();
+    await AssertActive("Opening the gear");
+    Assert(editor.Name == other.Name && !editor.IsDefaultModeSelected, "the editor loaded the active mode");
+    editor.Name = "Abandoned";
+    editor.EndEditorSession();
+    editor.ReloadSelected();
+    await AssertActive("Cancel");
+    Assert(card.Name == other.Name && editor.Name == other.Name, "Cancel kept the abandoned name");
+
+    editor = shell.Modes.CreateEditor(card);
+    editor.Name = "Renamed";
+    await editor.SaveAsync();
+    Assert(!editor.Status.HasError, editor.Status.Message);
+    await shell.ReloadModesAsync();
+    await AssertActive("Saving an inactive mode");
+    Assert(shell.Modes.Items.Single(item => item.Id == other.Id).Name == "Renamed" && shell.Modes.Selected!.Name == active.Name,
+        "Save changed the wrong card");
+
+    editor = shell.Modes.CreateEditor(shell.Modes.Items.Single(item => item.Id == other.Id));
+    await editor.DeleteAsync();
+    await shell.ReloadModesAsync();
+    await AssertActive("Deleting an inactive mode");
+    Assert(shell.Modes.Items.All(item => item.Id != other.Id), "Delete kept the edited card");
+
+    editor = shell.Modes.CreateEditor(null);
+    await AssertActive("Opening Create Mode");
+    editor.Name = "New";
+    await editor.SaveAsync();
+    await shell.ReloadModesAsync();
+    Assert(shell.Modes.Selected?.Name == "New", "a new mode did not become active on Save");
+}
+
+static async Task RunPersistentInstructionsUntickTestsAsync(string root)
+{
+    var db = new ApplicationDb(new TestPaths(root));
+    await db.InitializeAsync();
+    var repository = new ModeRepository(db);
+    var editor = new ModesViewModel(repository);
+    await editor.RefreshAsync();
+    editor.UserPromptEnabled = true;
+    editor.UserSystemPrompt = "Keep the dictated wording.";
+    await editor.SaveAsync();
+    await editor.RefreshAsync();
+    Assert(editor.UserPromptEnabled && editor.UserSystemPrompt == "Keep the dictated wording.",
+        "the saved prompt did not re-open ticked");
+
+    editor.UserPromptEnabled = false;
+    await editor.SaveAsync();
+    Assert(!editor.Status.HasError && string.IsNullOrEmpty((await repository.ListAsync()).Single().UserSystemPrompt),
+        "unticking Persistent Instructions kept the stored prompt");
+    Assert(editor.UserSystemPrompt.Length == 0, "the hidden prompt could be brought back by re-ticking");
+    await editor.RefreshAsync();
+    Assert(!editor.UserPromptEnabled && editor.UserSystemPrompt.Length == 0, "the cleared prompt re-opened ticked");
+    editor.UserSystemPrompt = new string('p', 8001);
+    await editor.SaveAsync();
+    Assert(!editor.Status.HasError && string.IsNullOrEmpty((await repository.ListAsync()).Single().UserSystemPrompt),
+        "a hidden over-long prompt refused the save or was stored");
+}
+
 static async Task RunDictationModeTestsAsync(string root)
 {
     var db = new ApplicationDb(new TestPaths(root));
@@ -3016,6 +3129,17 @@ static async Task RunCloudPostProcessingModelLoadTestsAsync(string root)
         $"a stored anthropic:claude-haiku-4-5 loaded as '{editor.HyperWhisperCloudModel}', not the Haiku 5.5 row");
     Assert(editor.HyperWhisperCloudModels.Contains(editor.HyperWhisperCloudModel),
         "the loaded cloud post-processing model is not a picker row");
+
+    foreach (var provider in new[] { "hyperwhisper", "hyperwhisper_cloud", "HyperWhisperCloud" })
+    {
+        legacy.PostProcessingProvider = provider;
+        editor.ReloadSelected();
+        Assert(editor.IsPpHwCloudSource && editor.ShowCloudPostProcessingPanel && !editor.IsPpYourProviderSource,
+            $"the editor opened {provider} on the API key source");
+        await editor.SaveAsync();
+        Assert(!editor.Status.HasError && (await repository.ListAsync()).Single(item => item.Id == legacy.Id)
+            .PostProcessingProvider == "hyperwhispercloud", $"could not save the cloud alias {provider}");
+    }
 
     // A listed value loads unchanged; an unknown provider is left alone, not rewritten.
     // The row must be present: if the core catalog failed to load, the fallback list holds
@@ -3615,6 +3739,17 @@ static async Task RunHistoryExperienceTestsAsync(string root)
     await repository.AddAsync(second);
 
     using var playback = new FakeHistoryPlayback();
+    using (var missing = new HistoryViewModel(repository, playback, retry: (_, _) => throw new FileNotFoundException()))
+    {
+        playback.RefuseLoad = true;
+        missing.UpdateSelection([new Transcript { Status = TranscriptStatus.Failed, AudioFilePath = Path.Combine(root, "gone.wav") }]);
+        await missing.RetryAsync();
+        Assert(missing.ShowAudioUnavailableMessage && !missing.PlaybackLoadFailed && missing.Status.Message == "Audio file not available",
+            "retry and playback disagreed about a missing file");
+        missing.UpdateSelection([first]);
+        Assert(missing.PlaybackLoadFailed, "an unreadable recording was reported missing");
+        playback.RefuseLoad = false;
+    }
     using var injection = new FakeTextInjection();
     Mode? retryMode = null;
     var modeA = new Mode { Name = "Ray mode", SortOrder = 1, IsDefault = true };
@@ -3991,8 +4126,8 @@ static async Task RunHistoryBulkLoadTestsAsync(string root)
     AssertHistoryGroups(viewModel, matches, today, "history search");
     Assert(viewModel.Selected?.Id == matches[0].Id, "history search did not select the newest match");
 
-    // A save: ApplicationShellViewModel.OnTranscriptionSaved runs RefreshAsync, which drops the
-    // filter and shows the new row on top, under its own day's header, with one rebuild.
+    // An explicit refresh after a save drops the filter and shows the new row on top,
+    // under its own day's header, with one rebuild.
     var saved = new Transcript { Text = "just saved", Status = TranscriptStatus.Completed, Date = now.AddSeconds(1) };
     await repository.AddAsync(saved);
     before = viewModel.GroupRebuildCount;
@@ -4104,6 +4239,37 @@ static async Task RunHistoryBulkLoadTestsAsync(string root)
     Assert(viewModel.Items.Count == 0 && viewModel.GroupedItems.Count == 0 && viewModel.IsEmpty
         && await repository.CountAsync() == 0,
         $"deleting all rows left {viewModel.Items.Count} rows, {viewModel.GroupedItems.Count} grouped entries");
+}
+
+static async Task RunHistorySaveGroupingTestsAsync(string root)
+{
+    var paths = new TestPaths(Path.Combine(root, "history-save-grouping"));
+    var database = new ApplicationDb(paths);
+    await database.MigrateAsync();
+    var repository = new HistoryRepository(database, paths);
+    var midnight = new DateTime(2026, 2, 12, 0, 0, 0, DateTimeKind.Local);
+    var now = midnight.AddMinutes(-2);
+    using var history = new HistoryViewModel(repository) { LocalNow = () => now };
+    foreach (var date in new[] { midnight.AddMinutes(1), now.AddDays(-1), now.AddDays(-7) })
+        await repository.AddAsync(new Transcript { Date = date.ToUniversalTime(), Status = TranscriptStatus.Completed });
+    await history.RefreshAsync();
+
+    async Task SaveAsync(string scenario)
+    {
+        var saved = new Transcript { Date = now.ToUniversalTime(), Status = TranscriptStatus.Completed };
+        await repository.AddAsync(saved);
+        var before = history.GroupRebuildCount;
+        await history.ApplySavedAsync(saved.Id, CancellationToken.None);
+        AssertHistoryGroups(history, await repository.ListAsync(), now.Date, scenario);
+        Assert(history.Selected == history.Items[0], $"{scenario}: lost the newest selection");
+        Assert(history.GroupRebuildCount == before, $"{scenario}: rebuilt all day groups");
+    }
+
+    await SaveAsync("new day behind a future row");
+    now = midnight.AddMinutes(-1);
+    await SaveAsync("existing day behind a future row");
+    now = midnight.AddMinutes(2);
+    await SaveAsync("first save after midnight");
 }
 
 // The Linux History template is rebuilt on every visit, and its period combo re-selects "All"
@@ -4356,13 +4522,15 @@ static async Task RunTranscriptionWorkflowTestsAsync(string root)
 
     // HyperWhisper Cloud failed over: the row must not name the model that failed. Its label is
     // cleared, so History shows the provider text, which names who answered. A direct answer keeps it.
-    foreach (var (served, isFallback) in new[]
+    foreach (var (served, labelled) in new (string, string?)[]
     {
-        ("deepgram/nova-3-general (fallback from elevenlabs/scribe_v2)", true),
-        ("elevenlabs/scribe_v2", false),
+        ("deepgram/nova-3-general (fallback from elevenlabs/scribe_v2)", null),
+        // The region cannot reach ElevenLabs: a sibling answers with no "(fallback from …)" (#3388).
+        ("deepgram/nova-3-general", "nova-3-general"),
+        ("elevenlabs/scribe_v2", "scribe_v2"),
     })
     {
-        var servedStore = await CreateStoreAsync(root, $"workflow-served-{isFallback}");
+        var servedStore = await CreateStoreAsync(root, $"workflow-served-{served.Replace('/', '-').Replace(' ', '-')}");
         var servedAudio = Path.Combine(root, "served.wav");
         await File.WriteAllBytesAsync(servedAudio, [1]);
         var servedMode = new Mode
@@ -4380,8 +4548,32 @@ static async Task RunTranscriptionWorkflowTestsAsync(string root)
         var row = (await servedStore.History.ListAsync()).Single();
         Assert(result.IsSuccess && row.TranscriptionProvider == $"HyperWhisper Cloud · {served}",
             $"the row lost the provider that answered: {row.TranscriptionProvider}");
-        Assert(HyperWhisper.PortableApplication.TranscriptionLabels.ForHistory(row)?.ModelId == (isFallback ? null : "scribe_v2"),
+        Assert(HyperWhisper.PortableApplication.TranscriptionLabels.ForHistory(row)?.ModelId == labelled,
             $"served by '{served}', History names '{HyperWhisper.PortableApplication.TranscriptionLabels.ForHistory(row)?.ModelName}'");
+    }
+
+    // #3388: the label of the model that really answered.
+    {
+        var asked = HyperWhisper.PortableApplication.TranscriptionLabels.ForCloud("hyperwhisper", "elevenLabs", "scribe_v2");
+        foreach (var reported in new[] { "deepgram/nova-3-general", "deepgram/nova-3-general (fallback from elevenlabs/scribe_v2)" })
+        {
+            var answered = HyperWhisper.PortableApplication.TranscriptionLabels.ForAnswer(asked, reported)!;
+            Assert(answered.IsHyperWhisperCloud && answered.VendorKey == "deepgram" && answered.VendorName == "Deepgram"
+                && answered.ModelId == "nova-3-general" && answered.ModelName.StartsWith("Nova", StringComparison.Ordinal),
+                $"'{reported}' was labelled {answered}");
+        }
+        foreach (var same in new string?[] { null, "", "elevenlabs/scribe_v2", "elevenlabs/scribe_v2_other", "someone-new/model" })
+            Assert(HyperWhisper.PortableApplication.TranscriptionLabels.ForAnswer(asked, same) == asked, $"'{same}' changed the label");
+        // A retired model is served as its replacement, inside the same company.
+        var whisper = HyperWhisper.PortableApplication.TranscriptionLabels.ForCloud("hyperwhisper", "openaiWhisper", "whisper-1");
+        Assert(HyperWhisper.PortableApplication.TranscriptionLabels.ForAnswer(whisper, "openai/gpt-transcribe")!.ModelName == "GPT Transcribe",
+            "a retired model kept its name");
+        var ownKey = HyperWhisper.PortableApplication.TranscriptionLabels.ForCloud("elevenlabs", null, "scribe_v2");
+        Assert(HyperWhisper.PortableApplication.TranscriptionLabels.ForAnswer(ownKey, "deepgram/nova-3-general") == ownKey,
+            "an own-key row took a HyperWhisper Cloud answer");
+        // A backup the catalog does not know still shows when the server names it.
+        var gemini = HyperWhisper.PortableApplication.TranscriptionLabels.ForAnswer(asked, "someone-new/model-x (fallback from elevenlabs/scribe_v2)")!;
+        Assert(gemini.ModelName == "model-x" && gemini.VendorName == "someone-new", $"an unknown backup was labelled {gemini}");
     }
 
     var outputStore = await CreateStoreAsync(root, "workflow-speech-output");
@@ -4672,14 +4864,15 @@ static async Task RunTranscriptionWorkflowTestsAsync(string root)
     }
 
     // The cloud client reports the same silence as a NoSpeech failure. Its row and its code must match.
-    var cloudSilentStore = await CreateStoreAsync(root, "workflow-cloud-no-speech");
-    var cloudSilentAudio = Path.Combine(root, "cloud-silent.wav");
-    await File.WriteAllBytesAsync(cloudSilentAudio, [1]);
+    foreach (var credits in new double?[] { null, 7.5 })
     {
+        var cloudSilentStore = await CreateStoreAsync(root, $"workflow-cloud-no-speech-{credits}");
+        var cloudSilentAudio = Path.Combine(root, $"cloud-silent-{credits}.wav");
+        await File.WriteAllBytesAsync(cloudSilentAudio, [1]);
         var local = new FakeTranscriber((_, _, _) => throw new InvalidOperationException("a cloud mode ran on device"));
         using var router = new ModeAwareTranscriptionRouter(local, local, new FixedCloud(new CloudTranscriptionResult(
             null, new CloudTranscriptionFailure(CloudTranscriptionErrorCode.NoSpeech, "No speech was detected.",
-                CloudTranscriptionProvider.HyperWhisperCloud), 1)));
+                CloudTranscriptionProvider.HyperWhisperCloud, CreditsCharged: credits), 1)));
         using var recorder = new FakeRecorder(cloudSilentAudio);
         using var devices = new FakeDevices();
         using var workflow = new TranscriptionWorkflow(recorder, devices, router, cloudSilentStore.History);
@@ -4690,7 +4883,10 @@ static async Task RunTranscriptionWorkflowTestsAsync(string root)
         Assert(!result.IsSuccess && workflow.Snapshot.ErrorCode == "workflow.no_speech",
             $"a silent cloud dictation was not reported as no speech: {workflow.Snapshot.ErrorCode}");
         var failed = (await cloudSilentStore.History.ListAsync()).Single();
-        Assert(failed.Status == TranscriptStatus.Failed && failed.FailedReason == "No speech was detected."
+        var message = credits is null ? "No speech was detected." : $"No speech was detected · {credits} credits";
+        Assert(result.CreditsCharged == credits && result.Failure?.Message == message && result.InjectionOutcome is null,
+            "the silent charge was lost from the workflow result");
+        Assert(failed.Status == TranscriptStatus.Failed && failed.FailedReason == message
             && failed.TranscriptionProvider == "HyperWhisper Cloud" && File.Exists(cloudSilentAudio),
             "a silent cloud dictation did not leave a retryable no-speech history row");
     }
@@ -5417,7 +5613,7 @@ file sealed class BoundCloudModelCombo
 }
 
 // A minimal UI thread: one queue, pumped by the thread that calls Run, like Avalonia's dispatcher.
-file sealed class SingleThreadUiContext : SynchronizationContext
+internal sealed class SingleThreadUiContext : SynchronizationContext
 {
     private readonly System.Collections.Concurrent.BlockingCollection<(SendOrPostCallback Callback, object? State)> _queue = new();
 
@@ -5861,8 +6057,10 @@ file sealed class FakeHistoryPlayback : IAudioPlaybackService
     public TimeSpan TotalDuration { get; private set; } = TimeSpan.FromSeconds(8);
     public string? LoadedFilePath { get; private set; }
     public TimeSpan LastSeek { get; private set; }
+    public bool RefuseLoad { get; set; }
     public PlatformResult Load(string audioPath)
     {
+        if (RefuseLoad) return PlatformResult.Failure("playback.failed", "Playback failed");
         LoadedFilePath = audioPath;
         DurationReady?.Invoke(this, TotalDuration);
         return PlatformResult.Success();

@@ -352,6 +352,8 @@
 "settings.shortcuts.pushToTalk.mode.disabled" = "Deaktivert";
 "settings.shortcuts.pushToTalk.mode.fn" = "FN-tast";
 "settings.shortcuts.pushToTalk.mode.control" = "Control-tast";
+"settings.shortcuts.pushToTalk.mode.rightCommand" = "Høyre Kommando-tast";
+"settings.shortcuts.pushToTalk.holdRightCommand" = "Hold inne høyre Kommando-tast";
 "settings.shortcuts.pushToTalk.mode.custom" = "Tilpasset snarvei";
 
 "settings.shortcuts.pushToTalk.doublePress.title" = "Dobbelttrykk for å låse opptak";
@@ -509,7 +511,7 @@
 "onboarding.tryIt.note" = "Slå på Tilgjengelighet senere, så havner teksten ved markøren i stedet.";
 "onboarding.tryIt.listening" = "Lytter";
 "onboarding.tryIt.empty" = "Ingenting ennå. Start et opptak for å se teksten dukke opp her.";
-"onboarding.tryIt.transcriptMeta" = "%1$d ord · %2$@";
+"onboarding.tryIt.transcriptMeta" = "Ord: %1$d · %2$@";
 "onboarding.tryIt.trySaying" = "Prøv å si";
 "onboarding.tryIt.sampleLine" = "«HyperWhisper gjør det jeg sier om til tekst, akkurat der jeg skriver.»";
 "onboarding.tryIt.detail" = "Trykk snarveien, si setningen, trykk igjen.";
@@ -902,6 +904,8 @@ Oppdater disse modusene til å bruke en annen modell før du sletter.";
 "transcription.error.providerNotAvailable" = "Transkirpsjonsleverandør er ikke tilgjengelig. Sjekk innstillingene dine og prøv igjen.";
 "transcription.error.providerNotAvailable.provider" = "%@ er ikke tilgjengelig. Sjekk innstillingene dine og prøv igjen.";
 "transcription.error.providerNotAvailable.detail" = "%@ er ikke tilgjengelig: %@";
+"transcription.error.speechAsset.unsupported" = "Dette språket støttes ikke. Velg et annet språk.";
+"transcription.error.speechAsset.installation" = "Kunne ikke installere ressursene for talegjenkjenning. Prøv igjen.";
 "transcription.error.modelNotDownloaded" = "Vennligst last ned en modell først";
 "transcription.error.modelNotDownloaded.modelAndMode" = "%1$@ bruker %2$@, som ikke er lastet ned. Last den ned i Modellbibliotek.";
 "transcription.error.modelNotDownloaded.model" = "%1$@ er ikke lastet ned. Last den ned i Modellbibliotek.";

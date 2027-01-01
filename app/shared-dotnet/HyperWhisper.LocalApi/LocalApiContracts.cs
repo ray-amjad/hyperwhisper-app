@@ -35,6 +35,7 @@ public static class LocalApiErrorCodes
     public const string InvalidRequest = "INVALID_REQUEST";
     public const string RateLimited = "RATE_LIMITED";
     public const string Timeout = "TIMEOUT";
+    public const string WriteFailed = "WRITE_FAILED";
 
     /// <summary>
     /// NOT part of the closed set, and deliberately never emitted. It is kept
@@ -45,13 +46,13 @@ public static class LocalApiErrorCodes
     /// </summary>
     public const string InternalError = "INTERNAL_ERROR";
 
-    /// <summary>The 14 codes a client may receive, in the shared order.</summary>
+    /// <summary>The codes a client may receive, in the shared order.</summary>
     public static readonly IReadOnlyList<string> All =
     [
         ModelNotInstalled, ModelNotFound, EngineUnavailable, MissingApiKey,
         FileNotFound, FileAccessDenied, FileNotAllowed, AudioDecodeFailed,
         TranscriptionFailed, ModeNotFound, ModeNameTaken, InvalidRequest,
-        RateLimited, Timeout,
+        RateLimited, Timeout, WriteFailed,
     ];
 }
 

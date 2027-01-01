@@ -63,12 +63,12 @@ Assert-Match `
 
 Assert-Match `
     -Content $WindowsViewModel `
-    -Pattern "durationGuard = new RecordingDurationGuard\(_settingsService\.MaxRecordingDurationSeconds\);.*?_durationTimer\.Elapsed \+= \(s, e\) =>.*?RecordingDuration = DictationRecorder\.Duration;.*?CheckRecordingDurationLimit\(durationGuard\)" `
-    -Message "Windows batch recording must read the cap once at the start and check it from the duration timer."
+    -Pattern "durationGuard = new RecordingDurationGuard\(_settingsService\.MaxRecordingDurationSeconds\);.*?_durationGuard = durationGuard;.*?_durationTimer\.Elapsed \+= \(s, e\) =>.*?var elapsed = DictationRecorder\.Duration;.*?if \(!durationGuard\.IsCurrent\(_durationGuard\)\)\s*\{\s*return;\s*\}\s*RecordingDuration = elapsed;\s*CheckRecordingDurationLimit\(durationGuard, elapsed\)" `
+    -Message "Windows must read the cap once and ignore late timer ticks before using the elapsed time."
 
 Assert-Match `
     -Content $WindowsViewModel `
-    -Pattern "private void CheckRecordingDurationLimit\(RecordingDurationGuard guard\).*?!guard\.TryTrip\(RecordingDuration\).*?recording_duration_limit_reached.*?AutoStopRecordingAfterDurationLimitAsync\(guard\.LimitSeconds\)" `
+    -Pattern "private void CheckRecordingDurationLimit\(RecordingDurationGuard guard, TimeSpan elapsed\).*?!guard\.TryTrip\(elapsed, _durationGuard\).*?recording_duration_limit_reached.*?DispatchToUi\(\(\) => _ = AutoStopRecordingAfterDurationLimitAsync\(guard\)\)" `
     -Message "Windows batch duration guard must be one-shot and dispatch normal auto-stop."
 
 # The cap is a setting: 20 minutes (the default) or 1 hour (the ceiling), and a
@@ -110,7 +110,7 @@ Assert-Match `
 # literal text is asserted where it now lives and the call site is asserted by key.
 Assert-Match `
     -Content $WindowsViewModel `
-    -Pattern "private async Task AutoStopRecordingAfterDurationLimitAsync\(int limitSeconds\).*?ShowErrorToastRequested.*?errors\.recordingDurationLimit"", RecordingDurationLimit\.WholeMinutes\(limitSeconds\).*?await StopRecordingAndTranscribeAsync\(\)" `
+    -Pattern 'private async Task AutoStopRecordingAfterDurationLimitAsync\(RecordingDurationGuard guard\).*?if \(!guard\.IsCurrent\(_durationGuard\) \|\| !IsRecording \|\| IsTranscribing\)\s*\{\s*return;\s*\}.*?ShowErrorToastRequested.*?errors\.recordingDurationLimit", RecordingDurationLimit\.WholeMinutes\(guard\.LimitSeconds\).*?await StopRecordingAndTranscribeAsync\(\)' `
     -Message "Windows batch auto-stop must preserve the recording by transcribing it."
 
 Assert-Match `

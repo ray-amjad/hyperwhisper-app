@@ -136,6 +136,9 @@ jobs:
       # unit checks over the retry/timeout/vocabulary machinery and a WPF init
       # smoke. No secrets, no network, no signing — safe on fork PRs.
       - name: Run smoke tests (build + FFI + unit checks)
+        # Exercise SendInput on the isolated Windows desktop, never on a developer's by default.
+        env:
+          HW_TEST_MOUSE_HOOK: "1"
         run: dotnet run --project app/windows/HyperWhisper.SmokeTests -c Release
 
       # ----------------------------------------------------------------

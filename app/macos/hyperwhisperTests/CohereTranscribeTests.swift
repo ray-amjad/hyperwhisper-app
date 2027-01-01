@@ -103,7 +103,12 @@ struct CohereTranscribeTests {
     // MARK: - Files
 
     @Test func theFilterKeepsOnlyTheFilesThePipelineLoads() {
-        let skip = { (path: String) in CohereTranscribeModels.shouldSkipRemotePath(path, subdirectory: "q8") }
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let skip = { (path: String) in
+            CohereTranscribeModels.shouldSkipRemotePath(path, subdirectory: "q8", repoDirectory: root)
+        }
+        #expect(skip("q8/cohere_encoder_v3.mlmodelc/../../other"))
+        #expect(skip("/q8/cohere_encoder_v3.mlmodelc/weights/weight.bin"))
         #expect(!skip("q8/cohere_encoder_v3.mlmodelc"))
         #expect(!skip("q8/cohere_encoder_v3.mlmodelc/weights/weight.bin"))
         #expect(!skip("q8/cohere_decoder_cache_external_v4.mlmodelc"))

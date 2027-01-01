@@ -118,7 +118,7 @@
 
   <!-- Home Page -->
   <data name="home.welcome.title" xml:space="preserve">
-    <value>Welcome to HyperWhisper</value>
+    <value>Vitajte v aplikácii HyperWhisper</value>
   </data>
 
   <!-- History Page -->
@@ -165,28 +165,28 @@
     <value>Zobraziť pôvodné</value>
   </data>
   <data name="history.action.deleteSelected" xml:space="preserve">
-    <value>Delete Selected</value>
+    <value>Vymazať vybrané</value>
   </data>
   <data name="history.selection.count" xml:space="preserve">
     <value>Vybraných {0} nahrávok</value>
   </data>
   <data name="history.audio.notAvailable" xml:space="preserve">
-    <value>Audio file not available</value>
+    <value>Zvukový súbor nie je k dispozícii</value>
   </data>
   <data name="history.audio.loadFailed" xml:space="preserve">
     <value>Zvukový súbor sa nepodarilo načítať</value>
   </data>
   <data name="history.badge.originalTranscript" xml:space="preserve">
-    <value>Original</value>
+    <value>Pôvodný</value>
   </data>
   <data name="history.context.retryWith" xml:space="preserve">
     <value>Skúsiť znova s...</value>
   </data>
   <data name="history.empty.noRecordings" xml:space="preserve">
-    <value>No recordings yet</value>
+    <value>Zatiaľ žiadne nahrávky</value>
   </data>
   <data name="history.status.retrying" xml:space="preserve">
-    <value>Retrying...</value>
+    <value>Skúšam znova...</value>
   </data>
   <data name="history.savedLater.databaseLocked" xml:space="preserve">
     <value>Databázu histórie zamkol iný program. Nahrávka bola zachovaná a do histórie sa uloží, keď sa databáza uvoľní.</value>
@@ -206,7 +206,7 @@
     <value>Vytvoriť režim</value>
   </data>
   <data name="modes.badge.offline" xml:space="preserve">
-    <value>Offline</value>
+    <value>Bez internetu</value>
   </data>
   <data name="modes.badge.recommended" xml:space="preserve">
     <value>Odporúčané</value>
@@ -223,13 +223,13 @@
 
   <!-- Mode Editor -->
   <data name="mode.editor.title.create" xml:space="preserve">
-    <value>Create New Mode</value>
+    <value>Vytvoriť nový režim</value>
   </data>
   <data name="mode.editor.title.edit" xml:space="preserve">
-    <value>Edit Mode</value>
+    <value>Upraviť režim</value>
   </data>
   <data name="mode.editor.field.name" xml:space="preserve">
-    <value>Name</value>
+    <value>Názov</value>
   </data>
   <data name="mode.editor.field.name.defaultLocked" xml:space="preserve">
     <value>Toto je predvolený režim, preto jeho názov nemožno zmeniť. Ktorýkoľvek iný režim môžete premenovať.</value>
@@ -238,10 +238,10 @@
     <value>Režim s týmto názvom už existuje.</value>
   </data>
   <data name="mode.editor.field.provider" xml:space="preserve">
-    <value>Provider</value>
+    <value>Poskytovateľ</value>
   </data>
   <data name="mode.editor.field.language" xml:space="preserve">
-    <value>Language</value>
+    <value>Jazyk</value>
   </data>
   <data name="mode.editor.field.source" xml:space="preserve">
     <value>Zdroj</value>
@@ -259,13 +259,13 @@
     <value>{0} (Odporúčané)</value>
   </data>
   <data name="mode.editor.section.basic" xml:space="preserve">
-    <value>Basic Settings</value>
+    <value>Základné nastavenia</value>
   </data>
   <data name="mode.editor.section.transcription" xml:space="preserve">
-    <value>Transcription Model</value>
+    <value>Model prepisu</value>
   </data>
   <data name="mode.editor.section.postProcessing" xml:space="preserve">
-    <value>Post Processing</value>
+    <value>Následné spracovanie</value>
   </data>
   <data name="mode.editor.section.punctuation" xml:space="preserve">
     <value>Interpunkcia</value>
@@ -279,7 +279,7 @@
     <value>Pomáha softvéru rozpoznávať mená, skratky, slang alebo slová z iných jazykov pri zmiešaní jazykov.</value>
   </data>
   <data name="common.update" xml:space="preserve">
-    <value>Update</value>
+    <value>Aktualizovať</value>
   </data>
   <data name="vocabulary.word.column" xml:space="preserve">
     <value>Slovo/Fráza</value>
@@ -353,35 +353,35 @@
 
   <!-- Settings Page -->
   <data name="settings.title" xml:space="preserve">
-    <value>Settings</value>
+    <value>Nastavenia</value>
   </data>
   <!-- Settings Navigation -->
   <data name="settings.nav.general" xml:space="preserve">
-    <value>General</value>
+    <value>Všeobecné</value>
   </data>
   <data name="settings.nav.appearance" xml:space="preserve">
-    <value>Appearance</value>
+    <value>Vzhľad</value>
   </data>
   <data name="settings.nav.cloud" xml:space="preserve">
     <value>HyperWhisper Cloud</value>
   </data>
   <data name="settings.nav.storage" xml:space="preserve">
-    <value>Storage</value>
+    <value>Úložisko</value>
   </data>
   <data name="settings.nav.models" xml:space="preserve">
     <value>Knižnica modelov</value>
   </data>
   <data name="settings.nav.apiKeys" xml:space="preserve">
-    <value>API Keys</value>
+    <value>Kľúče API</value>
   </data>
   <data name="settings.nav.output" xml:space="preserve">
-    <value>Text Output</value>
+    <value>Výstup textu</value>
   </data>
   <data name="settings.nav.shortcuts" xml:space="preserve">
-    <value>Shortcuts</value>
+    <value>Skratky</value>
   </data>
   <data name="settings.nav.about" xml:space="preserve">
-    <value>About</value>
+    <value>O aplikácii</value>
   </data>
   <data name="settings.section.storage" xml:space="preserve">
     <value>Úložisko</value>
@@ -399,18 +399,18 @@
     <value>Výstup textu</value>
   </data>
   <data name="settings.section.about" xml:space="preserve">
-    <value>About</value>
+    <value>O aplikácii</value>
   </data>
 
   <!-- Settings - General -->
   <data name="settings.general.title" xml:space="preserve">
-    <value>General</value>
+    <value>Všeobecné</value>
   </data>
   <data name="settings.general.launchAtLogin.title" xml:space="preserve">
     <value>Spustiť pri prihlásení</value>
   </data>
   <data name="settings.general.launchAtLogin.subtitle" xml:space="preserve">
-    <value>Start HyperWhisper automatically when you log in.</value>
+    <value>Po prihlásení automaticky spustiť HyperWhisper.</value>
   </data>
   <data name="settings.general.launchAtLogin.isolatedProfileNote" xml:space="preserve">
     <value>Nie je k dispozícii v testovacom profile. Táto zostava používa samostatný priečinok údajov aplikácie, takže nemení položku prihlásenia nainštalovanej aplikácie.</value>
@@ -419,25 +419,25 @@
     <value>Spustiť minimalizované</value>
   </data>
   <data name="settings.general.launchMinimized.subtitle" xml:space="preserve">
-    <value>Start HyperWhisper hidden in the system tray.</value>
+    <value>Spustiť HyperWhisper skrytý v systémovej oblasti.</value>
   </data>
   <data name="settings.general.minimizeToTray.title" xml:space="preserve">
-    <value>Minimize to system tray</value>
+    <value>Minimalizovať do systémovej oblasti</value>
   </data>
   <data name="settings.general.minimizeToTray.subtitle" xml:space="preserve">
-    <value>Closing the window minimizes to tray instead of quitting</value>
+    <value>Zatvorenie okna minimalizuje aplikáciu do systémovej oblasti namiesto jej ukončenia</value>
   </data>
   <data name="settings.general.showRecordingWindow.title" xml:space="preserve">
     <value>Zobraziť okno nahrávok</value>
   </data>
   <data name="settings.general.showRecordingWindow.subtitle" xml:space="preserve">
-    <value>Display the recording overlay with audio visualization</value>
+    <value>Zobrazovať prekryvné okno nahrávania s vizualizáciou zvuku</value>
   </data>
   <data name="settings.general.errorLogging.title" xml:space="preserve">
     <value>Protokol chýb</value>
   </data>
   <data name="settings.general.errorLogging.subtitle" xml:space="preserve">
-    <value>Automatically send crash reports to help us fix issues. Your transcriptions are never sent.</value>
+    <value>Automaticky odosielať hlásenia o zlyhaniach, aby sme mohli opravovať chyby. Vaše prepisy sa nikdy neodosielajú.</value>
   </data>
   <data name="settings.general.shareSpeedData.title" xml:space="preserve">
     <value>Zdieľať anonymné údaje o rýchlosti</value>
@@ -452,36 +452,36 @@
     <value>Automatická aktualizácia</value>
   </data>
   <data name="settings.general.autoUpdate.subtitle" xml:space="preserve">
-    <value>Silently check for new versions on startup</value>
+    <value>Pri spustení kontrolovať na pozadí nové verzie</value>
   </data>
 
   <!-- Settings - Appearance -->
   <data name="settings.appearance.title" xml:space="preserve">
-    <value>Appearance</value>
+    <value>Vzhľad</value>
   </data>
   <data name="settings.appearance.theme.title" xml:space="preserve">
-    <value>Theme</value>
+    <value>Motív</value>
   </data>
   <data name="settings.appearance.theme.subtitle" xml:space="preserve">
-    <value>Choose your preferred color scheme</value>
+    <value>Vyberte si farebný motív</value>
   </data>
   <data name="settings.appearance.theme.system" xml:space="preserve">
-    <value>System default</value>
+    <value>Podľa systému</value>
   </data>
   <data name="settings.appearance.theme.system.subtitle" xml:space="preserve">
-    <value>Automatically switch between light and dark based on Windows settings</value>
+    <value>Automaticky prepínať svetlý a tmavý motív podľa nastavení systému Windows</value>
   </data>
   <data name="settings.appearance.theme.light" xml:space="preserve">
-    <value>Light</value>
+    <value>Svetlý</value>
   </data>
   <data name="settings.appearance.theme.light.subtitle" xml:space="preserve">
-    <value>Always use light theme with bright backgrounds</value>
+    <value>Vždy používať svetlý motív s jasným pozadím</value>
   </data>
   <data name="settings.appearance.theme.dark" xml:space="preserve">
-    <value>Dark</value>
+    <value>Tmavý</value>
   </data>
   <data name="settings.appearance.theme.dark.subtitle" xml:space="preserve">
-    <value>Always use dark theme for reduced eye strain</value>
+    <value>Vždy používať tmavý motív na zmiernenie únavy očí</value>
   </data>
   <data name="settings.appearance.theme.restart.title" xml:space="preserve">
     <value>Vyžaduje sa reštart</value>
@@ -512,34 +512,34 @@
     <value>Obnoviť</value>
   </data>
   <data name="settings.credits.minutesRemaining" xml:space="preserve">
-    <value>minutes remaining</value>
+    <value>Zostávajúce minúty</value>
   </data>
   <data name="settings.credits.loading" xml:space="preserve">
     <value>Načítavam zostatok kreditov...</value>
   </data>
   <data name="settings.credits.lowWarning" xml:space="preserve">
-    <value>Your credits are running low. Consider adding more credits to continue using HyperWhisper Cloud.</value>
+    <value>Kredity sa vám míňajú. Ak chcete ďalej používať HyperWhisper Cloud, zvážte ich doplnenie.</value>
   </data>
   <data name="settings.credits.exhaustedWarning" xml:space="preserve">
-    <value>Your credits are exhausted. Add credits to continue using HyperWhisper Cloud transcription.</value>
+    <value>Minuli sa vám kredity. Pridajte ďalšie, aby ste mohli pokračovať v prepise cez HyperWhisper Cloud.</value>
   </data>
   <data name="settings.credits.accountInfo.title" xml:space="preserve">
-    <value>Account Information</value>
+    <value>Informácie o účte</value>
   </data>
   <data name="settings.credits.accountInfo.credits" xml:space="preserve">
-    <value>Credits</value>
+    <value>Kredity</value>
   </data>
   <data name="settings.credits.accountInfo.costPerMinute" xml:space="preserve">
-    <value>Cost per Minute</value>
+    <value>Cena za minútu</value>
   </data>
   <data name="settings.credits.accountInfo.accountType" xml:space="preserve">
-    <value>Account Type</value>
+    <value>Typ účtu</value>
   </data>
   <data name="settings.credits.accountInfo.customerId" xml:space="preserve">
-    <value>Customer ID</value>
+    <value>ID zákazníka</value>
   </data>
   <data name="settings.credits.accountInfo.dailyReset" xml:space="preserve">
-    <value>Daily Reset</value>
+    <value>Denné obnovenie</value>
   </data>
   <data name="settings.credits.error.title" xml:space="preserve">
     <value>Nie je možné načítať zostatok kreditov</value>
@@ -599,45 +599,45 @@
     <value>API kľúče pre zlepšovanie AI textu a formátovanie.</value>
   </data>
   <data name="settings.api.show" xml:space="preserve">
-    <value>Show</value>
+    <value>Zobraziť</value>
   </data>
   <data name="settings.api.hide" xml:space="preserve">
-    <value>Hide</value>
+    <value>Skryť</value>
   </data>
   <!-- API Provider Descriptions - Transcription -->
   <data name="settings.api.provider.openai.description" xml:space="preserve">
-    <value>OpenAI's Whisper API for cloud-based transcription</value>
+    <value>Rozhranie Whisper API od OpenAI na cloudový prepis</value>
   </data>
   <data name="settings.api.provider.groq.description" xml:space="preserve">
-    <value>Groq Cloud's fast Whisper API with low latency</value>
+    <value>Rýchle rozhranie Whisper API od Groq Cloud s nízkym oneskorením</value>
   </data>
   <data name="settings.api.provider.deepgram.description" xml:space="preserve">
-    <value>Deepgram Nova family models with domain-specific tuning</value>
+    <value>Modely radu Deepgram Nova prispôsobené jednotlivým odborom</value>
   </data>
   <data name="settings.api.provider.assemblyai.description" xml:space="preserve">
     <value>Modely prevodu reči na text Universal-2 a Universal-3 Pro od AssemblyAI</value>
   </data>
   <data name="settings.api.provider.elevenlabs.description" xml:space="preserve">
-    <value>ElevenLabs Scribe transcription with rich timestamps and diarization</value>
+    <value>Prepis pomocou ElevenLabs Scribe s podrobnými časovými značkami a rozlíšením hovoriacich</value>
   </data>
   <data name="settings.api.provider.mistral.description" xml:space="preserve">
     <value>Prepis pomocou Voxtralu od Mistralu a modely Mistral na vylepšenie textu</value>
   </data>
   <!-- API Provider Descriptions - Post-Processing -->
   <data name="settings.api.provider.openai.post.description" xml:space="preserve">
-    <value>OpenAI's GPT models for text enhancement</value>
+    <value>Modely GPT od OpenAI na vylepšovanie textu</value>
   </data>
   <data name="settings.api.provider.anthropic.description" xml:space="preserve">
-    <value>Anthropic's Claude models for advanced text processing</value>
+    <value>Modely Claude od Anthropic na pokročilé spracovanie textu</value>
   </data>
   <data name="settings.api.provider.gemini.description" xml:space="preserve">
     <value>Modely Gemini od Googlu na prepis a vylepšenie textu</value>
   </data>
   <data name="settings.api.provider.groq.post.description" xml:space="preserve">
-    <value>Groq's ultra-fast LLM inference for text enhancement</value>
+    <value>Mimoriadne rýchle spracovanie jazykovými modelmi Groq na vylepšovanie textu</value>
   </data>
   <data name="settings.api.provider.cerebras.description" xml:space="preserve">
-    <value>Cerebras ultra-fast inference for text enhancement</value>
+    <value>Mimoriadne rýchle vylepšovanie textu pomocou Cerebras</value>
   </data>
   <data name="settings.api.provider.grok.description" xml:space="preserve">
     <value>SpaceXAI Grok API na prevod reči na text</value>
@@ -663,13 +663,13 @@
     <value>Obnoviť predchádzajúci obsah schránky po vložení</value>
   </data>
   <data name="settings.output.clipboard.section" xml:space="preserve">
-    <value>Clipboard</value>
+    <value>Schránka</value>
   </data>
   <data name="settings.output.restoreDelay.subtitle" xml:space="preserve">
-    <value>Delay before restoring clipboard contents</value>
+    <value>Čas do obnovenia obsahu schránky</value>
   </data>
   <data name="settings.output.restoreDelay.title" xml:space="preserve">
-    <value>Restore Delay</value>
+    <value>Oneskorenie obnovenia</value>
   </data>
 
   <!-- Settings - Shortcuts -->
@@ -693,22 +693,22 @@
 
   <!-- Settings - About -->
   <data name="settings.about.checkUpdates" xml:space="preserve">
-    <value>Check for Updates</value>
+    <value>Skontrolovať aktualizácie</value>
   </data>
   <data name="settings.about.checkingForUpdates" xml:space="preserve">
-    <value>Checking...</value>
+    <value>Kontrolujem...</value>
   </data>
   <data name="settings.about.updateCheckFailed.title" xml:space="preserve">
-    <value>Update Check Failed</value>
+    <value>Kontrola aktualizácií zlyhala</value>
   </data>
   <data name="settings.about.updateCheckFailed.message" xml:space="preserve">
-    <value>Failed to check for updates: {0}</value>
+    <value>Aktualizácie sa nepodarilo skontrolovať: {0}</value>
   </data>
   <data name="settings.about.appTitle" xml:space="preserve">
     <value>HyperWhisper</value>
   </data>
   <data name="settings.about.openLogFolder" xml:space="preserve">
-    <value>Open Log Folder</value>
+    <value>Otvoriť priečinok protokolov</value>
   </data>
 
   <!-- Recording Overlay -->
@@ -729,8 +729,11 @@
   </data>
 
   <!-- Error Messages -->
+  <data name="errors.insufficientCredits" xml:space="preserve">
+    <value>Nedostatočné kredity. Pridajte ďalšie kredity v Nastaveniach.</value>
+  </data>
   <data name="errors.noSpeechDetected" xml:space="preserve">
-    <value>No speech detected in the recording.</value>
+    <value>V nahrávke sa nezistila reč.</value>
   </data>
   <data name="errors.microphoneSentNoAudio" xml:space="preserve">
     <value>Vybraný mikrofón neposlal žiadny zvuk. Skontrolujte vstupné zariadenie a skúste to znova.</value>
@@ -761,16 +764,16 @@ Túto akciu sa nedá vrátiť.</value>
 
   <!-- Audio Errors -->
   <data name="audio.error.notRecording" xml:space="preserve">
-    <value>Not currently recording</value>
+    <value>Práve sa nenahráva</value>
   </data>
   <data name="audio.error.recordingPathNotSet" xml:space="preserve">
-    <value>Internal error: recording path not set</value>
+    <value>Vnútorná chyba: cesta k nahrávke nie je nastavená</value>
   </data>
   <data name="audio.error.stopRecordingFailed" xml:space="preserve">
-    <value>Failed to stop recording</value>
+    <value>Nahrávanie sa nepodarilo zastaviť</value>
   </data>
   <data name="audio.error.enumerationFailed" xml:space="preserve">
-    <value>Failed to enumerate audio devices</value>
+    <value>Nepodarilo sa zistiť zvukové zariadenia</value>
   </data>
 
   <!-- Settings - Models -->
@@ -778,32 +781,32 @@ Túto akciu sa nedá vrátiť.</value>
     <value>Stiahnuť</value>
   </data>
   <data name="settings.models.download.cancelled" xml:space="preserve">
-    <value>Download was cancelled by the user</value>
+    <value>Sťahovanie zrušil používateľ</value>
   </data>
   <data name="settings.models.download.failed" xml:space="preserve">
-    <value>Download failed: {0}</value>
+    <value>Sťahovanie zlyhalo: {0}</value>
   </data>
 
   <!-- Post-Processing -->
   <data name="postprocessing.error.apiKeyNotSet" xml:space="preserve">
-    <value>Post-processing disabled - API key not set</value>
+    <value>Následné spracovanie je vypnuté – kľúč API nie je nastavený</value>
   </data>
   <data name="postprocessing.error.failed" xml:space="preserve">
-    <value>Post-processing failed, using original text</value>
+    <value>Následné spracovanie zlyhalo, používa sa pôvodný text</value>
   </data>
 
   <!-- Status Messages -->
   <data name="status.ready.withHotkey" xml:space="preserve">
-    <value>Ready - Press {0} to record</value>
+    <value>Pripravené – stlačením {0} spustíte nahrávanie</value>
   </data>
   <data name="status.audio.enumerationFailed" xml:space="preserve">
-    <value>Failed to enumerate audio devices</value>
+    <value>Nepodarilo sa zistiť zvukové zariadenia</value>
   </data>
   <data name="status.model.loading" xml:space="preserve">
-    <value>Loading {0}...</value>
+    <value>Načítavam {0}...</value>
   </data>
   <data name="status.model.ready" xml:space="preserve">
-    <value>{0} (Ready)</value>
+    <value>{0} (Pripravený)</value>
   </data>
   <data name="status.model.notActivated" xml:space="preserve">
     <value>{0} (Neaktivované)</value>
@@ -827,31 +830,31 @@ Túto akciu sa nedá vrátiť.</value>
     <value>na tomto počítači</value>
   </data>
   <data name="status.model.loadFailed" xml:space="preserve">
-    <value>Load failed</value>
+    <value>Načítanie zlyhalo</value>
   </data>
   <data name="status.failed" xml:space="preserve">
-    <value>Failed: {0}</value>
+    <value>Zlyhalo: {0}</value>
   </data>
   <data name="status.mode.none" xml:space="preserve">
-    <value>No mode</value>
+    <value>Žiadny režim</value>
   </data>
   <data name="status.model.localReady" xml:space="preserve">
-    <value>Local: {0} ({1} Ready)</value>
+    <value>Miestny: {0} (pripravený, {1})</value>
   </data>
   <data name="status.model.unknown" xml:space="preserve">
-    <value>Unknown</value>
+    <value>Neznámy</value>
   </data>
   <data name="status.model.computeReady" xml:space="preserve">
-    <value>{0} ({1} Ready)</value>
+    <value>{0} (pripravený, {1})</value>
   </data>
   <data name="status.model.downloaded" xml:space="preserve">
-    <value>{0} (Downloaded)</value>
+    <value>{0} (Stiahnutý)</value>
   </data>
   <data name="status.model.notDownloaded" xml:space="preserve">
-    <value>{0} (Not downloaded)</value>
+    <value>{0} (Nestiahnutý)</value>
   </data>
   <data name="status.recordingCancelled" xml:space="preserve">
-    <value>Recording cancelled</value>
+    <value>Nahrávanie bolo zrušené</value>
   </data>
   <data name="status.fileTranscriptionCancelled" xml:space="preserve">
     <value>Prepis súboru bol zrušený</value>
@@ -860,30 +863,30 @@ Túto akciu sa nedá vrátiť.</value>
     <value>Prepisujem súbor...</value>
   </data>
   <data name="status.unknown" xml:space="preserve">
-    <value>Unknown</value>
+    <value>Neznámy</value>
   </data>
 
   <!-- Error Messages - ViewModel -->
   <data name="errors.noMicrophone" xml:space="preserve">
-    <value>No microphone available</value>
+    <value>Nie je k dispozícii žiadny mikrofón</value>
   </data>
   <data name="errors.noModeSelected" xml:space="preserve">
-    <value>No mode selected</value>
+    <value>Nie je vybraný žiadny režim</value>
   </data>
   <data name="errors.modelNotDownloaded" xml:space="preserve">
-    <value>Model '{0}' not downloaded</value>
+    <value>Model „{0}“ nie je stiahnutý</value>
   </data>
   <data name="errors.modelLoadFailed" xml:space="preserve">
-    <value>Failed to load transcription model</value>
+    <value>Model prepisu sa nepodarilo načítať</value>
   </data>
   <data name="errors.recordingStartFailed" xml:space="preserve">
-    <value>Failed to start recording</value>
+    <value>Nahrávanie sa nepodarilo spustiť</value>
   </data>
   <data name="errors.transcriptionFailed" xml:space="preserve">
-    <value>Transcription failed: {0}</value>
+    <value>Prepis zlyhal: {0}</value>
   </data>
   <data name="errors.retryFailed" xml:space="preserve">
-    <value>Retry failed: {0}</value>
+    <value>Opakovaný pokus zlyhal: {0}</value>
   </data>
   <data name="errors.retryModeDeleted" xml:space="preserve">
     <value>Režim, ktorý vytvoril tento záznam, bol odstránený, preto sa pokus nezopakoval. V Histórii kliknite na záznam pravým tlačidlom a zvoľte „Skúsiť znova s...“, aby ste vybrali iný režim.</value>
@@ -894,29 +897,29 @@ Túto akciu sa nedá vrátiť.</value>
 
   <!-- Recording States -->
   <data name="recording.state.enhancing" xml:space="preserve">
-    <value>Enhancing...</value>
+    <value>Vylepšujem...</value>
   </data>
 
   <!-- History - Status -->
 
   <!-- History - Retry -->
   <data name="history.context.retryAgain" xml:space="preserve">
-    <value>Retry again</value>
+    <value>Skúsiť znova</value>
   </data>
 
   <!-- Modes -->
   <data name="modes.subtitle.local" xml:space="preserve">
-    <value>Local - {0}</value>
+    <value>Miestny – {0}</value>
   </data>
 
   <!-- Language -->
   <data name="language.automatic" xml:space="preserve">
-    <value>Automatic</value>
+    <value>Automaticky</value>
   </data>
 
   <!-- Status Bar -->
   <data name="statusbar.mode" xml:space="preserve">
-    <value>Mode: </value>
+    <value>Režim: </value>
   </data>
   <data name="statusbar.model" xml:space="preserve">
     <value>Model: </value>
@@ -924,7 +927,7 @@ Túto akciu sa nedá vrátiť.</value>
 
   <!-- Recording Overlay - Extended -->
   <data name="recording.cancel.prompt" xml:space="preserve">
-    <value>Cancel?</value>
+    <value>Zrušiť nahrávanie?</value>
   </data>
   <data name="recording.warning.micSilent" xml:space="preserve">
     <value>Žiadny zvuk zo zariadenia {0}</value>
@@ -932,115 +935,115 @@ Túto akciu sa nedá vrátiť.</value>
 
   <!-- Mode Editor - Extended -->
   <data name="mode.editor.section.settings" xml:space="preserve">
-    <value>Mode Settings</value>
+    <value>Nastavenia režimu</value>
   </data>
   <data name="mode.editor.arm64.info" xml:space="preserve">
-    <value>Local transcription is not available on ARM64 Windows. Please use a cloud provider.</value>
+    <value>Miestny prepis nie je dostupný v systéme Windows pre ARM64. Použite cloudového poskytovateľa.</value>
   </data>
   <data name="mode.editor.field.preset" xml:space="preserve">
-    <value>Preset</value>
+    <value>Predvoľba</value>
   </data>
   <data name="mode.editor.preset.hyper" xml:space="preserve">
-    <value>Hyper (Recommended)</value>
+    <value>Hyper (Odporúčané)</value>
   </data>
   <data name="mode.editor.preset.message" xml:space="preserve">
-    <value>Message</value>
+    <value>Správa</value>
   </data>
   <data name="mode.editor.preset.mail" xml:space="preserve">
-    <value>Mail</value>
+    <value>E-mail</value>
   </data>
   <data name="mode.editor.preset.note" xml:space="preserve">
-    <value>Note</value>
+    <value>Poznámka</value>
   </data>
   <data name="mode.editor.preset.meeting" xml:space="preserve">
-    <value>Meeting</value>
+    <value>Stretnutie</value>
   </data>
   <data name="mode.editor.preset.code" xml:space="preserve">
-    <value>Code</value>
+    <value>Kód</value>
   </data>
   <data name="mode.editor.preset.custom" xml:space="preserve">
-    <value>Custom</value>
+    <value>Vlastná</value>
   </data>
   <data name="mode.editor.field.customInstructions" xml:space="preserve">
-    <value>Custom Instructions</value>
+    <value>Vlastné pokyny</value>
   </data>
   <data name="mode.editor.field.customInstructions.hint" xml:space="preserve">
-    <value>Define how the AI should process your transcription</value>
+    <value>Určite, ako má AI spracovať váš prepis</value>
   </data>
   <data name="mode.editor.field.localModel" xml:space="preserve">
-    <value>Local Model</value>
+    <value>Miestny model</value>
   </data>
   <data name="mode.editor.field.cloudProvider" xml:space="preserve">
-    <value>Cloud Provider</value>
+    <value>Cloudový poskytovateľ</value>
   </data>
   <data name="mode.editor.field.cloudModel" xml:space="preserve">
-    <value>Cloud Model</value>
+    <value>Cloudový model</value>
   </data>
   <data name="modes.cloudAccuracy.title" xml:space="preserve">
-    <value>Cloud Accuracy</value>
+    <value>Presnosť v cloude</value>
   </data>
   <data name="modes.cloudAccuracy.groqWhisper.description" xml:space="preserve">
-    <value>Groq Whisper - fastest transcription, lowest cost</value>
+    <value>Groq Whisper – najrýchlejší prepis za najnižšiu cenu</value>
   </data>
   <data name="modes.cloudAccuracy.deepgramNova3.description" xml:space="preserve">
-    <value>Deepgram Nova-3 - balanced speed and accuracy</value>
+    <value>Deepgram Nova-3 – vyvážená rýchlosť a presnosť</value>
   </data>
   <data name="modes.cloudAccuracy.elevenLabsScribeV2.description" xml:space="preserve">
-    <value>ElevenLabs Scribe v2 - highest accuracy, slower</value>
+    <value>ElevenLabs Scribe v2 – najvyššia presnosť, pomalší prepis</value>
   </data>
   <data name="modes.cloudAccuracy.grokStt.description" xml:space="preserve">
     <value>SpaceXAI Grok STT - vysoká presnosť, vlastný slovník ako kľúčové termíny</value>
   </data>
   <data name="mode.editor.warning.vocabularyUnsupported" xml:space="preserve">
-    <value>Custom vocabulary is not supported with this provider.</value>
+    <value>Tento poskytovateľ nepodporuje vlastnú slovnú zásobu.</value>
   </data>
   <data name="mode.editor.warning.vocabularyUnsupported.parakeet" xml:space="preserve">
-    <value>Custom vocabulary is not supported with Parakeet models.</value>
+    <value>Modely Parakeet nepodporujú vlastnú slovnú zásobu.</value>
   </data>
   <data name="mode.editor.warning.nova3AutoDetect" xml:space="preserve">
-    <value>Custom vocabulary is disabled when using auto-detect with Nova models. Set a specific language to enable vocabulary boosting.</value>
+    <value>Pri automatickom rozpoznávaní jazyka s modelmi Nova je vlastná slovná zásoba vypnutá. Ak ju chcete používať, vyberte konkrétny jazyk.</value>
   </data>
   <data name="mode.editor.postProcessing.enable" xml:space="preserve">
-    <value>Enable AI Post-Processing</value>
+    <value>Zapnúť následné spracovanie pomocou AI</value>
   </data>
   <data name="mode.editor.postProcessing.provider" xml:space="preserve">
-    <value>Provider</value>
+    <value>Poskytovateľ</value>
   </data>
   <data name="mode.editor.postProcessing.model" xml:space="preserve">
-    <value>AI Model</value>
+    <value>Model AI</value>
   </data>
   <data name="mode.editor.postProcessing.englishSpelling" xml:space="preserve">
-    <value>English Spelling</value>
+    <value>Anglický pravopis</value>
   </data>
   <data name="mode.editor.spelling.american" xml:space="preserve">
-    <value>American English</value>
+    <value>Americká angličtina</value>
   </data>
   <data name="mode.editor.spelling.british" xml:space="preserve">
-    <value>British English</value>
+    <value>Britská angličtina</value>
   </data>
   <data name="mode.editor.spelling.australian" xml:space="preserve">
-    <value>Australian English</value>
+    <value>Austrálska angličtina</value>
   </data>
   <data name="mode.editor.spelling.canadian" xml:space="preserve">
-    <value>Canadian English</value>
+    <value>Kanadská angličtina</value>
   </data>
   <data name="mode.editor.spelling.hint" xml:space="preserve">
-    <value>Choose spelling variant for English text</value>
+    <value>Vyberte pravopisný variant angličtiny</value>
   </data>
   <data name="mode.editor.postProcessing.punctuation" xml:space="preserve">
-    <value>Add punctuation</value>
+    <value>Pridať interpunkciu</value>
   </data>
   <data name="mode.editor.postProcessing.capitalization" xml:space="preserve">
-    <value>Capitalize text</value>
+    <value>Použiť veľké písmená</value>
   </data>
   <data name="mode.editor.postProcessing.profanityFilter" xml:space="preserve">
-    <value>Filter profanity</value>
+    <value>Filtrovať vulgarizmy</value>
   </data>
   <data name="mode.editor.postProcessing.screenText" xml:space="preserve">
-    <value>Screen Text</value>
+    <value>Text na obrazovke</value>
   </data>
   <data name="mode.editor.postProcessing.screenText.hint" xml:space="preserve">
-    <value>Capture visible screen text to improve accuracy of names and terms</value>
+    <value>Čítať viditeľný text na obrazovke na presnejšie rozpoznanie mien a výrazov</value>
   </data>  <data name="mode.editor.postProcessing.removeTrailingPeriod" xml:space="preserve">
     <value>Odstrániť záverečnú bodku</value>
   </data>
@@ -1051,49 +1054,52 @@ Túto akciu sa nedá vrátiť.</value>
     <value>Pridajte pokyny, ktoré sa vždy použijú navyše k vybranej predvoľbe.</value>
   </data>
   <data name="mode.editor.warning.apiKeyRequired" xml:space="preserve">
-    <value>API Key Required</value>
+    <value>Vyžaduje sa kľúč API</value>
   </data>
   <!-- Mode Editor - Provider Tooltips -->
   <data name="mode.editor.provider.openai.tooltip" xml:space="preserve">
-    <value>Industry-standard Whisper model with excellent accuracy</value>
+    <value>Osvedčený model Whisper s vynikajúcou presnosťou</value>
   </data>
   <data name="mode.editor.provider.groq.tooltip" xml:space="preserve">
-    <value>Ultra-fast inference on Whisper models</value>
+    <value>Mimoriadne rýchle spracovanie modelmi Whisper</value>
   </data>
   <data name="mode.editor.provider.deepgram.tooltip" xml:space="preserve">
-    <value>Real-time transcription with custom vocabulary boosting</value>
+    <value>Prepis v reálnom čase so zvýhodnením slov z vlastnej slovnej zásoby</value>
   </data>
   <data name="mode.editor.provider.assemblyai.tooltip" xml:space="preserve">
-    <value>Accurate transcription with speaker diarization</value>
+    <value>Presný prepis s rozlíšením hovoriacich</value>
   </data>
   <data name="mode.editor.provider.elevenlabs.tooltip" xml:space="preserve">
-    <value>High-quality multilingual transcription</value>
+    <value>Kvalitný viacjazyčný prepis</value>
   </data>
   <data name="mode.editor.provider.mistral.tooltip" xml:space="preserve">
-    <value>European AI provider with multilingual support</value>
+    <value>Európsky poskytovateľ AI s podporou viacerých jazykov</value>
   </data>
   <data name="mode.editor.provider.grok.tooltip" xml:space="preserve">
     <value>SpaceXAI Grok prevod reči na text (dávkový HTTP)</value>
   </data>
   <data name="mode.editor.provider.hyperwhisper.tooltip" xml:space="preserve">
-    <value>Fast, accurate transcription - no API key required</value>
+    <value>Rýchly a presný prepis bez kľúča API</value>
   </data>
   <!-- Mode Editor - Delete Dialogs -->
   <data name="mode.editor.delete.confirm.title" xml:space="preserve">
-    <value>Delete Mode</value>
+    <value>Vymazať režim</value>
   </data>
   <data name="mode.editor.delete.confirm.message" xml:space="preserve">
-    <value>Are you sure you want to delete the mode "{0}"?
+    <value>Naozaj chcete vymazať režim „{0}“?
 
-This action cannot be undone.</value>
+Tento krok sa nedá vrátiť späť.</value>
   </data>
   <data name="mode.editor.delete.cannotDelete.title" xml:space="preserve">
-    <value>Cannot Delete</value>
+    <value>Nemožno vymazať</value>
   </data>
   <data name="mode.editor.delete.cannotDelete.message" xml:space="preserve">
-    <value>Cannot delete the last remaining mode.
+    <value>Posledný zostávajúci režim nemožno vymazať.
 
-You must have at least one mode.</value>
+Musíte mať aspoň jeden režim.</value>
+  </data>
+  <data name="mode.editor.delete.failed.message" xml:space="preserve">
+    <value>Režim sa nepodarilo odstrániť. Skúste to znova.</value>
   </data>
   <!-- Settings - Shortcuts (additional) -->
   <data name="settings.shortcuts.toggle.label" xml:space="preserve">
@@ -1106,7 +1112,13 @@ You must have at least one mode.</value>
     <value>Zmeniť režim</value>
   </data>
   <data name="settings.shortcuts.tooltip" xml:space="preserve">
-    <value>Kliknite a stlačte klávesy, ktoré chcete použiť</value>
+    <value>Kliknite sem a stlačte kombináciu klávesov alebo tlačidlo myši 4 či 5.</value>
+  </data>
+  <data name="settings.shortcuts.mouseButton" xml:space="preserve">
+    <value>Tlačidlo myši {0}</value>
+  </data>
+  <data name="settings.models.unloadIdle" xml:space="preserve">
+    <value>Uvoľniť miestne rečové modely z pamäte po 1 minúte nečinnosti</value>
   </data>
   <data name="settings.shortcuts.error.singleModifier" xml:space="preserve">
     <value>Skratky s jediným modifikátorom, ako sú Ctrl, Alt, Shift alebo Win, nie sú podporované. Použite kláves s modifikátormi alebo skratku s viacerými modifikátormi, napríklad Ctrl+Win.</value>
@@ -1137,49 +1149,49 @@ You must have at least one mode.</value>
   </data>
   <!-- App Error Messages -->
   <data name="errors.database.initFailed" xml:space="preserve">
-    <value>Failed to initialize database: {0}</value>
+    <value>Databázu sa nepodarilo inicializovať: {0}</value>
   </data>
   <data name="errors.database.title" xml:space="preserve">
-    <value>Database Error</value>
+    <value>Chyba databázy</value>
   </data>
   <data name="errors.unhandled.title" xml:space="preserve">
-    <value>HyperWhisper Error</value>
+    <value>Chyba aplikácie HyperWhisper</value>
   </data>
   <data name="errors.unhandled.message" xml:space="preserve">
-    <value>Error: {0}</value>
+    <value>Chyba: {0}</value>
   </data>
   <data name="errors.applicationControl.blocked" xml:space="preserve">
     <value>Riadenie aplikácií systému Windows zablokovalo {0}, súbor, ktorý HyperWhisper potrebuje. Požiadajte správcu IT, aby HyperWhisper povolil, alebo skontrolujte Inteligentné riadenie aplikácií v Zabezpečení Windows.</value>
   </data>
   <!-- Settings - General errors -->
   <data name="settings.general.startup.enableFailed" xml:space="preserve">
-    <value>Failed to enable launch at startup. Please check if you have permission to modify startup settings.</value>
+    <value>Automatické spúšťanie sa nepodarilo zapnúť. Skontrolujte, či máte oprávnenie meniť nastavenia spúšťania.</value>
   </data>
   <data name="settings.general.startup.disableFailed" xml:space="preserve">
-    <value>Failed to disable launch at startup. Please check if you have permission to modify startup settings.</value>
+    <value>Automatické spúšťanie sa nepodarilo vypnúť. Skontrolujte, či máte oprávnenie meniť nastavenia spúšťania.</value>
   </data>
   <!-- Settings - Models -->
   <data name="settings.models.downloadFailed.title" xml:space="preserve">
-    <value>Download Failed</value>
+    <value>Sťahovanie zlyhalo</value>
   </data>
   <data name="settings.models.downloadFailed.message" xml:space="preserve">
-    <value>Failed to download {0}:
+    <value>{0} sa nepodarilo stiahnuť:
 
 {1}</value>
   </data>
   <data name="settings.models.delete.confirm.title" xml:space="preserve">
-    <value>Delete Model</value>
+    <value>Vymazať model</value>
   </data>
   <data name="settings.models.delete.confirm.message" xml:space="preserve">
-    <value>Are you sure you want to delete {0}?
+    <value>Naozaj chcete vymazať {0}?
 
-You can re-download it later.</value>
+Neskôr ho môžete znova stiahnuť.</value>
   </data>
   <data name="settings.models.deleteFailed.title" xml:space="preserve">
-    <value>Delete Failed</value>
+    <value>Vymazanie zlyhalo</value>
   </data>
   <data name="settings.models.deleteFailed.message" xml:space="preserve">
-    <value>Failed to delete {0}:
+    <value>{0} sa nepodarilo vymazať:
 
 {1}</value>
   </data>
@@ -1191,59 +1203,59 @@ You can re-download it later.</value>
   </data>
   <!-- Settings - License -->
   <data name="settings.license.deactivate.confirm.title" xml:space="preserve">
-    <value>Deactivate License</value>
+    <value>Deaktivovať licenciu</value>
   </data>
   <data name="settings.license.deactivate.confirm.message" xml:space="preserve">
     <value>Naozaj chcete deaktivovať toto zariadenie? Transkripcia v cloude prestane fungovať, kým znovu nezadáte kľúč k účtu. Vaše kredity zostávajú na vašom kľúči.</value>
   </data>
   <!-- Settings - Storage -->
   <data name="settings.storage.error.title" xml:space="preserve">
-    <value>Storage</value>
+    <value>Úložisko</value>
   </data>
   <data name="settings.storage.error.invalidFolder" xml:space="preserve">
-    <value>Unable to use the selected folder.</value>
+    <value>Vybraný priečinok sa nedá použiť.</value>
   </data>
   <data name="settings.storage.error.openFolder" xml:space="preserve">
     <value>Priečinok s nahrávkami sa nepodarilo otvoriť. {0}</value>
   </data>
   <data name="settings.storage.folderBrowser.description" xml:space="preserve">
-    <value>Choose a folder for new recordings</value>
+    <value>Vyberte priečinok pre nové nahrávky</value>
   </data>
   <data name="settings.storage.autoDelete.title" xml:space="preserve">
-    <value>Automatic Cleanup</value>
+    <value>Automatické čistenie</value>
   </data>
   <data name="settings.storage.autoDelete.subtitle" xml:space="preserve">
-    <value>Automatically delete old recordings to save disk space</value>
+    <value>Automaticky vymazávať staré nahrávky a šetriť miesto na disku</value>
   </data>
   <data name="settings.storage.autoDelete.deleteAfter" xml:space="preserve">
-    <value>Delete recordings older than</value>
+    <value>Vymazať nahrávky staršie ako</value>
   </data>
   <data name="settings.storage.autoDelete.days" xml:space="preserve">
-    <value>days</value>
+    <value>dní</value>
   </data>
   <data name="settings.storage.autoDelete.deleteNow" xml:space="preserve">
-    <value>Delete Now</value>
+    <value>Vymazať teraz</value>
   </data>
   <data name="settings.storage.autoDelete.deleting" xml:space="preserve">
-    <value>Deleting...</value>
+    <value>Vymazávam...</value>
   </data>
   <data name="settings.storage.autoDelete.lastCleanup" xml:space="preserve">
-    <value>Last cleanup: {0} - Deleted {1} recording(s)</value>
+    <value>Posledné čistenie: {0} – vymazané nahrávky: {1}</value>
   </data>
   <data name="settings.storage.autoDelete.noCleanupYet" xml:space="preserve">
-    <value>No cleanup has run yet</value>
+    <value>Čistenie zatiaľ neprebehlo</value>
   </data>
   <data name="settings.storage.autoDelete.confirmDelete.title" xml:space="preserve">
-    <value>Confirm Deletion</value>
+    <value>Potvrdiť vymazanie</value>
   </data>
   <data name="settings.storage.autoDelete.confirmDelete.message" xml:space="preserve">
-    <value>This will permanently delete old recordings. Continue?</value>
+    <value>Staré nahrávky sa natrvalo vymažú. Pokračovať?</value>
   </data>
   <data name="settings.storage.autoDelete.deleteComplete.title" xml:space="preserve">
-    <value>Cleanup Complete</value>
+    <value>Čistenie dokončené</value>
   </data>
   <data name="settings.storage.autoDelete.deleteComplete.message" xml:space="preserve">
-    <value>Deleted {0} recording(s)</value>
+    <value>Vymazané nahrávky: {0}</value>
   </data>
   <data name="settings.storage.autoDelete.deleteFailed.title" xml:space="preserve">
     <value>Čistenie zlyhalo</value>
@@ -1290,10 +1302,10 @@ You can re-download it later.</value>
     <value>HyperWhisper Cloud</value>
   </data>
   <data name="provider.status.configured" xml:space="preserve">
-    <value>Configured ({0})</value>
+    <value>Nastavené ({0})</value>
   </data>
   <data name="provider.status.notConfigured" xml:space="preserve">
-    <value>Not configured</value>
+    <value>Nenastavené</value>
   </data>
 
   <!-- Keyboard Keys -->
@@ -1303,13 +1315,13 @@ You can re-download it later.</value>
 
   <!-- Shortcut Modes -->
   <data name="settings.shortcuts.mode.disabled" xml:space="preserve">
-    <value>Disabled</value>
+    <value>Vypnuté</value>
   </data>
   <data name="settings.shortcuts.mode.modifier" xml:space="preserve">
-    <value>Modifier</value>
+    <value>Modifikátor</value>
   </data>
   <data name="settings.shortcuts.mode.custom" xml:space="preserve">
-    <value>Custom</value>
+    <value>Vlastná</value>
   </data>
 
   <!-- License Status Descriptions -->
@@ -1320,7 +1332,7 @@ You can re-download it later.</value>
     <value>Váš licenčný kľúč už nie je platný. Zadajte nový kľúč nižšie alebo si obstarajte kredity na jeho vytvorenie.</value>
   </data>
   <data name="license.error.enterKey" xml:space="preserve">
-    <value>Please enter a license key.</value>
+    <value>Zadajte licenčný kľúč.</value>
   </data>
   <data name="license.error.keyFormat" xml:space="preserve">
     <value>Toto nevyzerá ako kľúč účtu.</value>
@@ -1330,32 +1342,38 @@ You can re-download it later.</value>
 
   <!-- Mode Editor - Additional -->
   <data name="mode.editor.model.notDownloaded" xml:space="preserve">
-    <value> - Not Downloaded</value>
+    <value> – Nestiahnutý</value>
   </data>
 
   <!-- Modes - ARM64 -->
   <data name="modes.arm64.notAvailable" xml:space="preserve">
-    <value>Not available (ARM64)</value>
+    <value>Nedostupné (ARM64)</value>
   </data>
 
   <!-- File Transcription -->
   <data name="file.transcribe.dialogTitle" xml:space="preserve">
-    <value>Select Audio File to Transcribe</value>
+    <value>Vyberte zvukový súbor na prepis</value>
   </data>
   <data name="errors.fileNotFound" xml:space="preserve">
-    <value>File not found</value>
+    <value>Súbor sa nenašiel</value>
   </data>
   <data name="errors.fileTranscriptionBusy" xml:space="preserve">
     <value>Už prebieha nahrávanie alebo prepis súboru. Skúste súbor znova, keď sa skončí.</value>
   </data>
+  <data name="errors.audioTooLong" xml:space="preserve">
+    <value>Použite kratšiu nahrávku. Nahrávka trvá približne {0} s. Limit pre {2} je {1} s.</value>
+  </data>
   <data name="errors.fileTooLarge" xml:space="preserve">
-    <value>File is too large for this provider. Maximum size: {0}</value>
+    <value>Súbor je pre tohto poskytovateľa príliš veľký. Maximálna veľkosť: {0}</value>
   </data>
   <data name="errors.fileEmpty" xml:space="preserve">
     <value>Tento súbor je prázdny, takže neobsahuje žiadny zvuk na prepis.</value>
   </data>
   <data name="errors.fileUnreadable" xml:space="preserve">
     <value>Tento súbor je poškodený alebo nie je zvukovým súborom, ktorý HyperWhisper dokáže prečítať.</value>
+  </data>
+  <data name="errors.videoNoAudio" xml:space="preserve">
+    <value>Tento videosúbor neobsahuje zvukovú stopu. Vyberte si video so zvukom alebo zvukový súbor.</value>
   </data>
 
   <data name="errors.openedFilesNotTranscribed" xml:space="preserve">
@@ -1600,7 +1618,7 @@ You can re-download it later.</value>
     <value>Vlastný skratka</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.custom.tooltip" xml:space="preserve">
-    <value>Kliknite a stlačte klávesy pre push-to-talk</value>
+    <value>Kliknite sem a stlačte kombináciu klávesov alebo tlačidlo myši 4 či 5.</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.doublePress" xml:space="preserve">
     <value>Dvojité stlačenie zamkne nahrávanie</value>
@@ -1615,7 +1633,7 @@ You can re-download it later.</value>
     <value>Podržte kláves pre nahrávanie, pustite po skončení</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.title" xml:space="preserve">
-    <value>Push to Talk</value>
+    <value>Podržte a hovorte</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.unassigned" xml:space="preserve">
     <value>Nepriradené</value>
@@ -1638,22 +1656,22 @@ You can re-download it later.</value>
 
   <!-- Local LLM Post-Processing -->
   <data name="provider.localLlm" xml:space="preserve">
-    <value>Local LLM</value>
+    <value>Miestny jazykový model</value>
   </data>
   <data name="settings.api.provider.localLlm.description" xml:space="preserve">
-    <value>Runs on-device and does not need an API key.</value>
+    <value>Beží v zariadení a nevyžaduje kľúč API.</value>
   </data>
   <data name="settings.api.provider.localLlm.status" xml:space="preserve">
-    <value>No API key required</value>
+    <value>Kľúč API sa nevyžaduje</value>
   </data>
   <data name="settings.api.provider.localLlm.manageModels" xml:space="preserve">
-    <value>Manage Models</value>
+    <value>Spravovať modely</value>
   </data>
   <data name="settings.models.localLlm.hardware.cpuFallback" xml:space="preserve">
-    <value>Runtime: CPU fallback. No GPU acceleration device was detected.</value>
+    <value>Vykonávacie prostredie: záložný režim CPU. Nezistilo sa zariadenie na zrýchlenie pomocou GPU.</value>
   </data>
   <data name="settings.models.localLlm.hardware.cudaFirst" xml:space="preserve">
-    <value>CUDA will be tried first, with CPU fallback if loading fails</value>
+    <value>Najprv sa vyskúša CUDA; ak načítanie zlyhá, použije sa CPU</value>
   </data>
   <data name="settings.models.localLlm.hardware.vulkanFirst" xml:space="preserve">
     <value>Najprv sa vyskúša Vulkan, s prechodom na CPU v prípade zlyhania načítania</value>
@@ -1662,145 +1680,145 @@ You can re-download it later.</value>
     <value>Záložný režim CPU. Táto GPU nepodporuje akcelerované lokálne následné spracovanie</value>
   </data>
   <data name="settings.models.localLlm.hardware.sharedGpu" xml:space="preserve">
-    <value>Local LLM and Whisper may share GPU memory; use a smaller model if transcription slows.</value>
+    <value>Miestny jazykový model a Whisper môžu zdieľať pamäť GPU. Ak sa prepis spomalí, použite menší model.</value>
   </data>
   <data name="settings.models.localLlm.hardware.runtimeFormat" xml:space="preserve">
-    <value>Runtime: {0} ({1}). {2}.</value>
+    <value>Vykonávacie prostredie: {0} ({1}). {2}.</value>
   </data>
   <data name="settings.models.localLlm.notDownloadedSuffix" xml:space="preserve">
-    <value> - Not downloaded</value>
+    <value> – Nestiahnutý</value>
   </data>
   <data name="settings.models.localLlm.missingModel" xml:space="preserve">
-    <value>Local LLM model '{0}' is not downloaded. Download it in Model Library.</value>
+    <value>Miestny jazykový model „{0}“ nie je stiahnutý. Stiahnite ho v Knižnici modelov.</value>
   </data>
   <data name="settings.models.localLlm.diskSpace" xml:space="preserve">
-    <value>Not enough disk space to download {0}. Need {1}, available {2}.</value>
+    <value>Na stiahnutie modelu {0} nie je dosť miesta na disku. Potrebné: {1}, dostupné: {2}.</value>
   </data>
   <data name="settings.models.localLlm.invalidModelFile" xml:space="preserve">
-    <value>Downloaded file is not a valid GGUF model.</value>
+    <value>Stiahnutý súbor nie je platný model GGUF.</value>
   </data>
   <data name="mode.editor.localLlm.openModelsSettings" xml:space="preserve">
-    <value>Open Model Library</value>
+    <value>Otvoriť Knižnicu modelov</value>
   </data>
   <data name="mode.editor.localLlm.readyDescription" xml:space="preserve">
-    <value>{0} Ready for offline post-processing.</value>
+    <value>{0} Pripravený na následné spracovanie bez internetu.</value>
   </data>
   <data name="mode.editor.localLlm.downloadDescription" xml:space="preserve">
-    <value>{0} Download it in Model Library first.</value>
+    <value>{0} Najprv ho stiahnite v Knižnici modelov.</value>
   </data>
   <data name="app.badge.pro" xml:space="preserve">
     <value>PRO</value>
   </data>
   <data name="window.caption.minimize" xml:space="preserve">
-    <value>Minimize</value>
+    <value>Minimalizovať</value>
   </data>
   <data name="window.caption.maximize" xml:space="preserve">
-    <value>Maximize</value>
+    <value>Maximalizovať</value>
   </data>
   <data name="window.caption.close" xml:space="preserve">
-    <value>Close</value>
+    <value>Zavrieť</value>
   </data>
   <data name="common.clear" xml:space="preserve">
-    <value>Clear</value>
+    <value>Vymazať kľúč</value>
   </data>
   <data name="common.off" xml:space="preserve">
-    <value>Off</value>
+    <value>Vypnuté</value>
   </data>
   <data name="menu.command.contact.support" xml:space="preserve">
-    <value>Contact Support</value>
+    <value>Kontaktovať podporu</value>
   </data>
   <data name="menu.history" xml:space="preserve">
-    <value>History...</value>
+    <value>História...</value>
   </data>
   <data name="menu.settings" xml:space="preserve">
-    <value>Settings...</value>
+    <value>Nastavenia...</value>
   </data>
   <data name="menu.recording.toggle" xml:space="preserve">
-    <value>Start/Stop Recording</value>
+    <value>Spustiť/zastaviť nahrávanie</value>
   </data>
   <data name="menu.recording.stop" xml:space="preserve">
-    <value>Stop Recording</value>
+    <value>Zastaviť nahrávanie</value>
   </data>
   <data name="menu.microphone" xml:space="preserve">
-    <value>Microphone</value>
+    <value>Mikrofón</value>
   </data>
   <data name="menu.microphone.none" xml:space="preserve">
-    <value>No microphones found</value>
+    <value>Nenašli sa žiadne mikrofóny</value>
   </data>
   <data name="menu.select.mode" xml:space="preserve">
-    <value>Select Mode</value>
+    <value>Vybrať režim</value>
   </data>
   <data name="menu.mode.none" xml:space="preserve">
-    <value>No modes available</value>
+    <value>Nie sú k dispozícii žiadne režimy</value>
   </data>
   <data name="menu.mode.unnamed" xml:space="preserve">
-    <value>Unnamed</value>
+    <value>Bez názvu</value>
   </data>
   <data name="menu.mode.more" xml:space="preserve">
     <value>Viac...</value>
   </data>
   <data name="menu.transcribe.file" xml:space="preserve">
-    <value>Transcribe File</value>
+    <value>Prepísať reč zo súboru</value>
   </data>
   <data name="menu.version.label" xml:space="preserve">
     <value>Verzia {0}</value>
   </data>
   <data name="common.quit" xml:space="preserve">
-    <value>Quit</value>
+    <value>Ukončiť aplikáciu</value>
   </data>
   <data name="vocabulary.autoLearned.badge" xml:space="preserve">
-    <value>Auto-learned</value>
+    <value>Naučené automaticky</value>
   </data>
   <data name="vocabulary.manual.badge" xml:space="preserve">
     <value>Ručne</value>
   </data>
   <data name="settings.general.support.title" xml:space="preserve">
-    <value>Need help?</value>
+    <value>Potrebujete pomoc?</value>
   </data>
   <data name="settings.general.support.openFailed" xml:space="preserve">
-    <value>Could not open the support page: {0}</value>
+    <value>Stránku podpory sa nepodarilo otvoriť: {0}</value>
   </data>
   <data name="settings.version.detail" xml:space="preserve">
     <value>Verzia {0} ({1})</value>
   </data>
   <data name="settings.resources.help.center" xml:space="preserve">
-    <value>Help Center</value>
+    <value>Centrum pomoci</value>
   </data>
   <data name="settings.resources.contact.support" xml:space="preserve">
-    <value>Contact Support</value>
+    <value>Kontaktovať podporu</value>
   </data>
   <data name="settings.resources.feedback" xml:space="preserve">
-    <value>Send Feedback</value>
+    <value>Poslať spätnú väzbu</value>
   </data>
   <data name="settings.credits.subtitle" xml:space="preserve">
-    <value>Track your HyperWhisper Cloud balance and usage</value>
+    <value>Sledujte zostatok a čerpanie kreditov HyperWhisper Cloud</value>
   </data>
   <data name="settings.api.provider.grok.post.description" xml:space="preserve">
-    <value>SpaceXAI Grok models for text enhancement</value>
+    <value>Modely Grok od SpaceXAI na vylepšovanie textu</value>
   </data>
   <data name="settings.output.autocapitalizeInsert.title" xml:space="preserve">
-    <value>Autocapitalize Insert</value>
+    <value>Prispôsobiť veľké písmená pri vkladaní</value>
   </data>
   <data name="settings.output.autocapitalizeInsert.subtitle" xml:space="preserve">
-    <value>Match cursor context when inserting text</value>
+    <value>Pri vkladaní prispôsobiť veľké písmená okolitému textu</value>
   </data>
   <data name="settings.output.autocapitalizeInsert.permissionMessage" xml:space="preserve">
-    <value>Some applications (like web browsers and Electron apps) may not expose the focused text field. Autocapitalize Insert will pass through unchanged in those cases — the feature still works in most native editors and Office applications.</value>
+    <value>Niektoré aplikácie, napríklad prehliadače a aplikácie Electron, nemusia sprístupniť aktívne textové pole. V takom prípade sa text vloží bez úpravy veľkých písmen. Funkcia funguje vo väčšine natívnych editorov a aplikácií Office.</value>
   </data>
   <data name="settings.output.hideClipboardHistory.title" xml:space="preserve">
-    <value>Hide from clipboard history</value>
+    <value>Skryť z histórie schránky</value>
   </data>
   <data name="settings.output.hideClipboardHistory.subtitle" xml:space="preserve">
-    <value>Prevent transcriptions from appearing in Windows clipboard history</value>
+    <value>Zabrániť zobrazovaniu prepisov v histórii schránky systému Windows</value>
   </data>
   <data name="settings.storage.showFolder.title" xml:space="preserve">
-    <value>Show recordings folder</value>
+    <value>Zobraziť priečinok nahrávok</value>
   </data>
   <data name="settings.storage.storeAsM4A.title" xml:space="preserve">
-    <value>Compress recordings to M4A</value>
+    <value>Komprimovať nahrávky do M4A</value>
   </data>
   <data name="settings.storage.storeAsM4A.subtitle" xml:space="preserve">
-    <value>Converts WAV recordings to smaller files after transcription. Turn off to keep original WAV files.</value>
+    <value>Po prepise prevedie nahrávky WAV na menšie súbory. Vypnutím zachováte pôvodné súbory WAV.</value>
   </data>
   <data name="settings.storage.maxRecordingDuration.title" xml:space="preserve">
     <value>Maximálna dĺžka nahrávania</value>
@@ -1815,82 +1833,82 @@ You can re-download it later.</value>
     <value>{0} minút</value>
   </data>
   <data name="settings.about.checkUpdates.description" xml:space="preserve">
-    <value>Look for the latest release.</value>
+    <value>Vyhľadať najnovšiu verziu.</value>
   </data>
   <data name="settings.about.openLogFolder.description" xml:space="preserve">
-    <value>View local diagnostic files.</value>
+    <value>Zobraziť miestne diagnostické súbory.</value>
   </data>
   <data name="settings.about.openLogFolder.failed.title" xml:space="preserve">
-    <value>Could Not Open Log Folder</value>
+    <value>Priečinok protokolov sa nepodarilo otvoriť</value>
   </data>
   <data name="settings.about.openLogFolder.failed.message" xml:space="preserve">
-    <value>HyperWhisper could not open the log folder. Please try again or export diagnostics instead. Details: {0}</value>
+    <value>HyperWhisper nedokázal otvoriť priečinok protokolov. Skúste to znova alebo exportujte diagnostiku. Podrobnosti: {0}</value>
   </data>
   <data name="settings.about.exportDiagnostics" xml:space="preserve">
-    <value>Export Diagnostics</value>
+    <value>Exportovať diagnostiku</value>
   </data>
   <data name="settings.about.exportDiagnostics.description" xml:space="preserve">
-    <value>Create a support bundle.</value>
+    <value>Vytvoriť balík pre podporu.</value>
   </data>
   <data name="settings.about.exportDiagnostics.dialogTitle" xml:space="preserve">
-    <value>Export HyperWhisper Diagnostics</value>
+    <value>Exportovať diagnostiku HyperWhisper</value>
   </data>
   <data name="settings.about.exportDiagnostics.fileFilter" xml:space="preserve">
-    <value>ZIP Archive (*.zip)|*.zip</value>
+    <value>Archív ZIP (*.zip)|*.zip</value>
   </data>
   <data name="settings.about.exportDiagnostics.exporting" xml:space="preserve">
-    <value>Exporting...</value>
+    <value>Exportujem...</value>
   </data>
   <data name="settings.about.exportDiagnostics.success.title" xml:space="preserve">
-    <value>Diagnostics Exported</value>
+    <value>Diagnostika bola exportovaná</value>
   </data>
   <data name="settings.about.exportDiagnostics.success.message" xml:space="preserve">
-    <value>Diagnostics were exported successfully.</value>
+    <value>Diagnostika bola úspešne exportovaná.</value>
   </data>
   <data name="settings.about.exportDiagnostics.failed.title" xml:space="preserve">
-    <value>Diagnostics Export Failed</value>
+    <value>Export diagnostiky zlyhal</value>
   </data>
   <data name="settings.about.exportDiagnostics.failed.message" xml:space="preserve">
-    <value>Failed to export diagnostics: {0}</value>
+    <value>Diagnostiku sa nepodarilo exportovať: {0}</value>
   </data>
   <data name="settings.models.directory.show" xml:space="preserve">
-    <value>Show in Explorer</value>
+    <value>Zobraziť v Prieskumníkovi</value>
   </data>
   <data name="settings.models.clearFilters" xml:space="preserve">
-    <value>Clear filters</value>
+    <value>Zrušiť filtre</value>
   </data>
   <data name="settings.models.empty.noMatches" xml:space="preserve">
-    <value>No models match your filters.</value>
+    <value>Žiadne modely nezodpovedajú vašim filtrom.</value>
   </data>
   <data name="settings.models.empty.filtered" xml:space="preserve">
-    <value>No models match: {0}.</value>
+    <value>Žiadne modely nezodpovedajú: {0}.</value>
   </data>
   <data name="settings.models.empty.noneAvailable" xml:space="preserve">
-    <value>No models are available.</value>
+    <value>Nie sú k dispozícii žiadne modely.</value>
   </data>
   <data name="settings.models.empty.filter.search" xml:space="preserve">
-    <value>search &quot;{0}&quot;</value>
+    <value>hľadanie „{0}“</value>
   </data>
   <data name="settings.models.feature.vocabulary" xml:space="preserve">
-    <value>custom vocabulary</value>
+    <value>vlastná slovná zásoba</value>
   </data>
   <data name="statusbar.postProcessing" xml:space="preserve">
-    <value>Post: </value>
+    <value>Spracovanie: </value>
   </data>
   <data name="mode.editor.cloudModel.showAll" xml:space="preserve">
-    <value>Show all models</value>
+    <value>Zobraziť všetky modely</value>
   </data>
   <data name="mode.editor.cloudModel.popularLabel" xml:space="preserve">
-    <value>{0} (Popular)</value>
+    <value>{0} (Obľúbený)</value>
   </data>
   <data name="modes.cloudAccuracy.azureMaiTranscribe.description" xml:space="preserve">
-    <value>Microsoft MAI-Transcribe - up to 60 languages with phrase biasing</value>
+    <value>Microsoft MAI-Transcribe – až 60 jazykov so zvýhodnením fráz</value>
   </data>
   <data name="modes.cloudAccuracy.geminiTranscribe.description" xml:space="preserve">
-    <value>Google Gemini 3.5 Transcribe - dedicated speech model, 85+ languages, custom vocabulary</value>
+    <value>Google Gemini 3.5 Transcribe – špecializovaný rečový model, viac než 85 jazykov, vlastná slovná zásoba</value>
   </data>
   <data name="modes.cloudAccuracy.creditsPerMinute" xml:space="preserve">
-    <value>~{0} credits/min</value>
+    <value>~{0} kreditov/min</value>
   </data>
   <data name="modes.cloudAccuracy.soniox.description" xml:space="preserve">
     <value>Soniox - 60 jazykov, kontextové prispôsobenie</value>
@@ -1923,10 +1941,10 @@ You can re-download it later.</value>
     <value>Lekárska slovná zásoba (doplnok Medical Mode)</value>
   </data>
   <data name="mode.editor.postProcessing.appAwareHint" xml:space="preserve">
-    <value>AI post-processing can adapt formatting to the active app, such as email, chat, documents, code, or terminal windows. Local API callers can pass applicationContext explicitly; it is not captured automatically for API requests.</value>
+    <value>Následné spracovanie pomocou AI môže prispôsobiť formátovanie aktívnej aplikácii, napríklad e-mailu, chatu, dokumentom, kódu či terminálu. Volajúci miestneho API môžu výslovne odovzdať applicationContext; pri požiadavkách cez API sa nezískava automaticky.</value>
   </data>
   <data name="provider.none" xml:space="preserve">
-    <value>None</value>
+    <value>Žiadny</value>
   </data>
   <data name="provider.microsoftAzureSpeech" xml:space="preserve">
     <value>Microsoft Azure Speech</value>
@@ -1935,25 +1953,25 @@ You can re-download it later.</value>
     <value>Google Cloud Speech</value>
   </data>
   <data name="settings.sound.mediaControl.title" xml:space="preserve">
-    <value>Media control</value>
+    <value>Ovládanie médií</value>
   </data>
   <data name="settings.sound.mediaControl.subtitle" xml:space="preserve">
-    <value>Control other audio while HyperWhisper is recording.</value>
+    <value>Ovládať zvuk z iných aplikácií počas nahrávania v HyperWhisper.</value>
   </data>
   <data name="settings.sound.mediaControl.off" xml:space="preserve">
-    <value>Off</value>
+    <value>Vypnuté</value>
   </data>
   <data name="settings.sound.mediaControl.muteAudio" xml:space="preserve">
-    <value>Mute audio</value>
+    <value>Stlmiť zvuk</value>
   </data>
   <data name="settings.sound.mediaControl.muffleAudio" xml:space="preserve">
     <value>Tlmiť zvuk</value>
   </data>
   <data name="settings.sound.keepMicrophoneWarm.title" xml:space="preserve">
-    <value>Keep microphone warm</value>
+    <value>Udržiavať mikrofón pripravený</value>
   </data>
   <data name="settings.sound.keepMicrophoneWarm.subtitle" xml:space="preserve">
-    <value>Keep a quiet idle input stream open between recordings to reduce startup delay, especially with Bluetooth microphones.</value>
+    <value>Medzi nahrávaniami ponechať otvorený tichý vstupný prúd, aby sa nahrávanie spúšťalo rýchlejšie, najmä pri mikrofónoch Bluetooth.</value>
   </data>
   <data name="settings.sound.microphone.subtitle" xml:space="preserve">
     <value>Používa ho iba HyperWhisper. Zostane zapamätaný aj po reštarte.</value>
@@ -1977,67 +1995,67 @@ You can re-download it later.</value>
     <value>Zastaviť</value>
   </data>
   <data name="home.stats.averageSpeed" xml:space="preserve">
-    <value>Average speed</value>
+    <value>Priemerná rýchlosť</value>
   </data>
   <data name="home.stats.wordsThisWeek" xml:space="preserve">
-    <value>Words this week</value>
+    <value>Slová tento týždeň</value>
   </data>
   <data name="home.stats.wordsThisMonth" xml:space="preserve">
-    <value>Words this month</value>
+    <value>Slová tento mesiac</value>
   </data>
   <data name="home.stats.savedThisWeek" xml:space="preserve">
-    <value>Saved this week</value>
+    <value>Ušetrené tento týždeň</value>
   </data>
   <data name="home.stats.minutesValue" xml:space="preserve">
-    <value>{0} minutes</value>
+    <value>{0} min</value>
   </data>
   <data name="home.stats.typingSpeedHelp" xml:space="preserve">
-    <value>Adjust your assumed typing speed</value>
+    <value>Upravte predpokladanú rýchlosť písania</value>
   </data>
   <data name="providerApiKey.title" xml:space="preserve">
-    <value>Connect {0}</value>
+    <value>Pripojiť {0}</value>
   </data>
   <data name="providerApiKey.subtitle" xml:space="preserve">
-    <value>Add your {0} API key to unlock this provider in Model Library.</value>
+    <value>Pridajte svoj kľúč API pre {0} a sprístupnite tohto poskytovateľa v Knižnici modelov.</value>
   </data>
   <data name="providerApiKey.currentStatus.none" xml:space="preserve">
-    <value>No API key configured</value>
+    <value>Nie je nastavený žiadny kľúč API</value>
   </data>
   <data name="providerApiKey.currentStatus.configured" xml:space="preserve">
-    <value>Configured as {0}</value>
+    <value>Nastavené ako {0}</value>
   </data>
   <data name="providerApiKey.getKey" xml:space="preserve">
-    <value>Get key</value>
+    <value>Získať kľúč</value>
   </data>
   <data name="providerApiKey.apiKeyLabel" xml:space="preserve">
-    <value>API key</value>
+    <value>Kľúč API</value>
   </data>
   <data name="providerApiKey.secureStorage" xml:space="preserve">
-    <value>Stored securely in Windows Credential Manager.</value>
+    <value>Bezpečne uložené v Správcovi poverení systému Windows.</value>
   </data>
   <data name="settings.nav.localApi" xml:space="preserve">
-    <value>Local API</value>
+    <value>Miestne API</value>
   </data>
   <data name="settings.localApi.title" xml:space="preserve">
-    <value>Local API</value>
+    <value>Miestne API</value>
   </data>
   <data name="settings.localApi.blurb" xml:space="preserve">
-    <value>Localhost-only HTTP API for MCP clients, benchmark scripts, and shell automation. Off by default. When on, HyperWhisper listens on 127.0.0.1 and writes the port + bearer token to %LOCALAPPDATA%\HyperWhisper\local-api.json with restricted file permissions.</value>
+    <value>Rozhranie HTTP API dostupné len na tomto počítači pre klientov MCP, skripty na meranie výkonu a automatizáciu v príkazovom riadku. Predvolene je vypnuté. Po zapnutí HyperWhisper počúva na 127.0.0.1 a zapisuje port a prístupový token do %LOCALAPPDATA%\HyperWhisper\local-api.json s obmedzenými oprávneniami k súboru.</value>
   </data>
   <data name="settings.localApi.toggle.enabled" xml:space="preserve">
-    <value>Server enabled</value>
+    <value>Server je zapnutý</value>
   </data>
   <data name="settings.localApi.toggle.disabled" xml:space="preserve">
-    <value>Server disabled</value>
+    <value>Server je vypnutý</value>
   </data>
   <data name="settings.localApi.docs" xml:space="preserve">
-    <value>Docs</value>
+    <value>Dokumentácia</value>
   </data>
   <data name="settings.localApi.tab.connection" xml:space="preserve">
-    <value>Connection</value>
+    <value>Pripojenie</value>
   </data>
   <data name="settings.localApi.tab.mcp" xml:space="preserve">
-    <value>MCP setup</value>
+    <value>Nastavenie MCP</value>
   </data>
   <data name="settings.localApi.tab.curl" xml:space="preserve">
     <value>cURL</value>
@@ -2046,37 +2064,37 @@ You can re-download it later.</value>
     <value>Port</value>
   </data>
   <data name="settings.localApi.row.token" xml:space="preserve">
-    <value>Bearer token</value>
+    <value>Prístupový token</value>
   </data>
   <data name="settings.localApi.row.portFile" xml:space="preserve">
-    <value>Port file</value>
+    <value>Súbor s portom</value>
   </data>
   <data name="settings.localApi.copy" xml:space="preserve">
-    <value>Copy</value>
+    <value>Kopírovať</value>
   </data>
   <data name="settings.localApi.reveal" xml:space="preserve">
-    <value>Reveal</value>
+    <value>Zobraziť</value>
   </data>
   <data name="settings.localApi.hide" xml:space="preserve">
-    <value>Hide</value>
+    <value>Skryť</value>
   </data>
   <data name="settings.localApi.regenerate" xml:space="preserve">
-    <value>Regenerate</value>
+    <value>Vygenerovať nanovo</value>
   </data>
   <data name="settings.localApi.show" xml:space="preserve">
-    <value>Show</value>
+    <value>Zobraziť</value>
   </data>
   <data name="settings.localApi.helperAuth" xml:space="preserve">
-    <value>Sent as Authorization: Bearer &lt;token&gt;. Required on every endpoint except /health.</value>
+    <value>Odosiela sa ako Authorization: Bearer &lt;token&gt;. Vyžaduje sa pri každom koncovom bode okrem /health.</value>
   </data>
   <data name="settings.localApi.mcp.caption" xml:space="preserve">
-    <value>Drop into Cursor, Claude Code, or Claude Desktop's mcpServers block. The wrapper auto-reads the port and token from the discovery file at startup — no secrets in client config.</value>
+    <value>Vložte do bloku mcpServers v aplikácii Cursor, Claude Code alebo Claude Desktop. Pomocný program pri spustení automaticky načíta port a token zo súboru na zisťovanie – v nastavení klienta tak nie sú žiadne tajné údaje.</value>
   </data>
   <data name="settings.localApi.mcp.guide" xml:space="preserve">
-    <value>MCP setup guide</value>
+    <value>Návod na nastavenie MCP</value>
   </data>
   <data name="settings.localApi.curl.caption" xml:space="preserve">
-    <value>Pre-filled with your port and token.</value>
+    <value>Port a token sú už vyplnené.</value>
   </data>
   <data name="settings.localApi.action.tokenUnavailable" xml:space="preserve">
     <value>Token zatiaľ nie je k dispozícii.</value>
@@ -2106,10 +2124,10 @@ You can re-download it later.</value>
     <value>Skopírované do schránky.</value>
   </data>
   <data name="settings.localApi.status.idle" xml:space="preserve">
-    <value>No network sockets bound.</value>
+    <value>Nie sú otvorené žiadne sieťové porty.</value>
   </data>
   <data name="settings.localApi.status.starting" xml:space="preserve">
-    <value>Starting…</value>
+    <value>Spúšťa sa…</value>
   </data>
   <data name="settings.localApi.status.running" xml:space="preserve">
     <value>127.0.0.1:{0} · token ••••{1}</value>
@@ -2199,10 +2217,10 @@ You can re-download it later.</value>
     <value>Meta</value>
   </data>
   <data name="settings.api.provider.meta.description" xml:space="preserve">
-    <value>Meta Muse Voice Transcribe 1.0 - batch transcription with your own Meta Model API key</value>
+    <value>Meta Muse Voice Transcribe 1.0 – dávkový prepis s vaším kľúčom Meta Model API</value>
   </data>
   <data name="mode.editor.provider.meta.tooltip" xml:space="preserve">
-    <value>Use your own Meta Model API key for Muse batch transcription</value>
+    <value>Dávkový prepis modelom Muse s vaším kľúčom Meta Model API</value>
   </data>
   <data name="onboarding.window.title" xml:space="preserve">
     <value>Nastavenie HyperWhisper</value>
@@ -2703,7 +2721,7 @@ You can re-download it later.</value>
     <value>Krok {0} z {1}</value>
   </data>
   <data name="onboarding.a11y.percent" xml:space="preserve">
-    <value>{0} percent</value>
+    <value>{0} %</value>
   </data>
   <data name="onboarding.a11y.downloadProgress" xml:space="preserve">
     <value>Priebeh sťahovania</value>
@@ -2739,7 +2757,7 @@ You can re-download it later.</value>
     <value>API kľúč uložený. Tento poskytovateľ nemá ako kľúč overiť bez prepisu, takže sa overí pri prvom diktovaní.</value>
   </data>
   <data name="errors.textNotDelivered" xml:space="preserve">
-    <value>HyperWhisper could not deliver the transcript: it was neither pasted nor copied to the clipboard. It is saved in History.</value>
+    <value>HyperWhisper nedokázal vložiť prepis ani ho skopírovať do schránky. Prepis je uložený v Histórii.</value>
   </data>
   <data name="app.unknown.error" xml:space="preserve">
     <value>Došlo k neznámej chybe</value>

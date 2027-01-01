@@ -137,11 +137,44 @@ public partial class ModesPage : Page
         if (sender is not Border border || border.DataContext is not Mode mode)
             return;
 
+        // Subscribe before checking disk so a completion cannot fall between
+        // the check and registration. Only realized local cards listen.
+        if (mode.ProviderType != "cloud")
+        {
+            ModelDownloadService.Instance.DownloadChanged += OnDownload;
+            border.Unloaded += Detach;
+        }
+        UpdateCard(border, mode);
+
+        void Detach(object sender, RoutedEventArgs args)
+        {
+            ModelDownloadService.Instance.DownloadChanged -= OnDownload;
+            border.Unloaded -= Detach;
+        }
+
+        void OnDownload(object? sender, ModelDownloadChangedEventArgs args)
+        {
+            if (!args.IsCompleted || !args.IsSuccess || Dispatcher.HasShutdownStarted) return;
+            Dispatcher.BeginInvoke(() =>
+            {
+                if (border.DataContext is not Mode current || current.ProviderType == "cloud") return;
+                var id = current.LocalEngine == "parakeet"
+                    ? $"parakeet-{current.LocalParakeetModel}" : $"whisper-{current.ModelType}";
+                if (args.ModelId == id) UpdateCard(border, current);
+            });
+        }
+    }
+
+    private static void UpdateCard(Border border, Mode mode)
+    {
         // Find child elements using the visual tree
         var cloudLabel = FindChildByName<TranscriptionLabelView>(border, "CloudModelLabel");
         var localLabel = FindChildByName<TranscriptionLabelView>(border, "LocalModelLabel");
         var localIcon = FindChildByName<TextBlock>(border, "LocalModelIcon");
         var localText = FindChildByName<TextBlock>(border, "LocalModelText");
+        var missingBadge = FindChildByName<Border>(border, "ModelMissingBadge");
+        if (missingBadge != null)
+            missingBadge.Visibility = Visibility.Collapsed;
 
         if (mode.ProviderType == "cloud")
         {
@@ -191,6 +224,13 @@ public partial class ModesPage : Page
                 isDownloaded = whisperModel != null && whisperService.IsModelDownloaded(whisperModel);
             }
 
+            var missingText = isDownloaded ? null : Loc.S("mode.editor.model.notDownloaded").Trim(' ', '-');
+            if (missingText != null && missingBadge?.Child is TextBlock label)
+            {
+                label.Text = missingText;
+                missingBadge.Visibility = Visibility.Visible;
+            }
+
             // Logo (NVIDIA for Parakeet, OpenAI for Whisper) + chip badge + model name, in the
             // on-device green. A model that is not downloaded keeps today's orange marker
             // after the label.
@@ -204,7 +244,7 @@ public partial class ModesPage : Page
                 localIcon.Text = "\uE896"; // Download
                 localIcon.Margin = new Thickness(4, 0, 0, 0);
                 localIcon.SetResourceReference(TextBlock.ForegroundProperty, "WarningBrush");
-                localIcon.ToolTip = isDownloaded ? null : Loc.S("mode.editor.model.notDownloaded").Trim(' ', '-');
+                localIcon.ToolTip = missingText;
             }
         }
     }

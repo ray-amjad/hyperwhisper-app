@@ -1295,7 +1295,7 @@ mod tests {
                 "openaiWhisper".to_string(),
                 "gpt-4o-transcribe".to_string()
             ),
-            6.0
+            4.5
         );
         assert_eq!(
             cloud_stt_credits_per_minute_for_model(

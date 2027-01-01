@@ -141,9 +141,9 @@ export const macVoiceDictationSoftware: BlogPost = {
   locale: "en",
   slug: "mac-voice-dictation-software",
   frontMatter: {
-    title: "Best Dictation App for Mac ({{YEAR}})",
+    title: "Best Dictation Software for Mac ({{YEAR}})",
     description:
-      "Find the best dictation app for Mac. Compare Apple Dictation with third-party dictation software for Mac, including offline and privacy-first options.",
+      "Best Dictation Software for Mac in {{YEAR}}. Compare Apple Dictation with the best dictation app for Mac, including offline and privacy-first options.",
     date: "2026-11-25T16:00:00.000Z",
     tags: ["Mac", "Dictation", "Apple Dictation"],
     slug: "mac-voice-dictation-software",

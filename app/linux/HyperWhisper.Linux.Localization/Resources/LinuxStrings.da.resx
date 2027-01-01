@@ -60,4 +60,304 @@
   <data name="linux.modes.provider.needsKey" xml:space="preserve">
     <value>{0} kræver en fungerende nøgle.</value>
   </data>
+  <data name="linux.window.caption.maximize" xml:space="preserve">
+    <value>Maksimer</value>
+  </data>
+  <data name="linux.window.caption.restore" xml:space="preserve">
+    <value>Gendan</value>
+  </data>
+  <data name="linux.uiStatus.backup.read_failed" xml:space="preserve">
+    <value>Sikkerhedskopien kunne ikke læses.</value>
+  </data>
+  <data name="linux.uiStatus.backup.read_denied" xml:space="preserve">
+    <value>Giv HyperWhisper adgang til at læse sikkerhedskopien.</value>
+  </data>
+  <data name="linux.uiStatus.backup.cancelled" xml:space="preserve">
+    <value>Sikkerhedskopiering annulleret.</value>
+  </data>
+  <data name="linux.uiStatus.backup.inspect_failed" xml:space="preserve">
+    <value>Kunne ikke kontrollere sikkerhedskopien.</value>
+  </data>
+  <data name="linux.uiStatus.backup.inspect_required" xml:space="preserve">
+    <value>Kontrollér sikkerhedskopien før forhåndsvisning af importen.</value>
+  </data>
+  <data name="linux.uiStatus.backup.preview_failed" xml:space="preserve">
+    <value>Kunne ikke forhåndsvise importen.</value>
+  </data>
+  <data name="linux.uiStatus.backup.plaintext_acknowledgement_required" xml:space="preserve">
+    <value>Bekræft advarslen om ukrypterede API-nøgler før eksport.</value>
+  </data>
+  <data name="linux.uiStatus.backup.export_failed" xml:space="preserve">
+    <value>Kunne ikke eksportere sikkerhedskopien.</value>
+  </data>
+  <data name="linux.uiStatus.backup.export_denied" xml:space="preserve">
+    <value>Vælg en mappe, hvor du kan gemme sikkerhedskopien.</value>
+  </data>
+  <data name="linux.uiStatus.backup.export_invalid" xml:space="preserve">
+    <value>Den eksporterede sikkerhedskopi bestod ikke valideringen.</value>
+  </data>
+  <data name="linux.uiStatus.backup.confirmation_required" xml:space="preserve">
+    <value>Se en forhåndsvisning af importen, før du bekræfter.</value>
+  </data>
+  <data name="linux.uiStatus.backup.custom_endpoints_not_applied" xml:space="preserve">
+    <value>Sikkerhedskopi importeret. Nogle brugerdefinerede slutpunkter kunne ikke opdateres. Tjek indstillingerne, og indtast manglende API-nøgler igen.</value>
+  </data>
+  <data name="linux.uiStatus.backup.import_failed" xml:space="preserve">
+    <value>Import mislykkedes</value>
+  </data>
+  <data name="linux.uiStatus.backup.path_required" xml:space="preserve">
+    <value>Vælg en sikkerhedskopifil.</value>
+  </data>
+  <data name="linux.uiStatus.backup.invalid_settings" xml:space="preserve">
+    <value>Sikkerhedskopien indeholder ugyldige Linux-indstillinger.</value>
+  </data>
+  <data name="linux.uiStatus.backup.settings_write_failed" xml:space="preserve">
+    <value>HyperWhisper kan ikke skrive til indstillingsmappen. Tjek tilladelserne, og prøv igen.</value>
+  </data>
+  <data name="linux.uiStatus.backup.invalid_selection" xml:space="preserve">
+    <value>Vælg de tilstande, der skal flettes.</value>
+  </data>
+  <data name="linux.uiStatus.backup.no_modes" xml:space="preserve">
+    <value>Vælg en sikkerhedskopi med mindst én tilstand for at erstatte alle tilstande.</value>
+  </data>
+  <data name="linux.uiStatus.backup.selected_modes_missing" xml:space="preserve">
+    <value>Nogle valgte tilstande mangler i sikkerhedskopien.</value>
+  </data>
+  <data name="linux.uiStatus.backup.mode_name_conflict" xml:space="preserve">
+    <value>En valgt tilstand har samme navn som en eksisterende tilstand.</value>
+  </data>
+  <data name="linux.uiStatus.backup.invalid_json" xml:space="preserve">
+    <value>Sikkerhedskopien er ikke en gyldig JSON-fil.</value>
+  </data>
+  <data name="linux.uiStatus.backup.unsupported_version" xml:space="preserve">
+    <value>Denne version af sikkerhedskopien understøttes ikke.</value>
+  </data>
+  <data name="linux.uiStatus.backup.invalid" xml:space="preserve">
+    <value>Sikkerhedskopien er ugyldig.</value>
+  </data>
+  <data name="linux.uiStatus.backup.invalid_records" xml:space="preserve">
+    <value>Sikkerhedskopien indeholder ugyldige poster eller dubletter.</value>
+  </data>
+  <data name="linux.uiStatus.backup.invalid_credentials" xml:space="preserve">
+    <value>Tjek API-nøgler og udbydernavne i sikkerhedskopien.</value>
+  </data>
+  <data name="linux.uiStatus.backup.credential_store_unavailable" xml:space="preserve">
+    <value>Sikker lagring af legitimationsoplysninger er ikke tilgængelig.</value>
+  </data>
+  <data name="linux.uiStatus.backup.credential_store_failed" xml:space="preserve">
+    <value>Kunne ikke gendanne API-nøglerne sikkert.</value>
+  </data>
+  <data name="linux.uiStatus.backup.inspecting" xml:space="preserve">
+    <value>Kontrollerer sikkerhedskopien…</value>
+  </data>
+  <data name="linux.uiStatus.backup.inspected" xml:space="preserve">
+    <value>Sikkerhedskopi kontrolleret.</value>
+  </data>
+  <data name="linux.uiStatus.backup.previewing" xml:space="preserve">
+    <value>Forbereder forhåndsvisning af import…</value>
+  </data>
+  <data name="linux.uiStatus.backup.preview_ready" xml:space="preserve">
+    <value>Forhåndsvisning af import er klar.</value>
+  </data>
+  <data name="linux.uiStatus.backup.exporting" xml:space="preserve">
+    <value>Eksporterer...</value>
+  </data>
+  <data name="linux.uiStatus.backup.exported" xml:space="preserve">
+    <value>Sikkerhedskopi eksporteret.</value>
+  </data>
+  <data name="linux.uiStatus.backup.importing" xml:space="preserve">
+    <value>Importerer...</value>
+  </data>
+  <data name="linux.uiStatus.backup.imported" xml:space="preserve">
+    <value>Sikkerhedskopi importeret.</value>
+  </data>
+  <data name="linux.uiStatus.credentials.value_required" xml:space="preserve">
+    <value>Vælg en udbyder, og indtast udbyderens API-nøgle.</value>
+  </data>
+  <data name="linux.uiStatus.credentials.selection_required" xml:space="preserve">
+    <value>Vælg en udbyder.</value>
+  </data>
+  <data name="linux.uiStatus.credentials.saved" xml:space="preserve">
+    <value>Nøgle gemt sikkert</value>
+  </data>
+  <data name="linux.uiStatus.credentials.deleted" xml:space="preserve">
+    <value>Nøgle slettet</value>
+  </data>
+  <data name="linux.uiStatus.credential.write_failed" xml:space="preserve">
+    <value>Kunne ikke gemme API-nøglen sikkert.</value>
+  </data>
+  <data name="linux.uiStatus.credential.delete_failed" xml:space="preserve">
+    <value>Kunne ikke slette API-nøglen.</value>
+  </data>
+  <data name="linux.uiStatus.modes.load_failed" xml:space="preserve">
+    <value>Kunne ikke indlæse tilstande.</value>
+  </data>
+  <data name="linux.uiStatus.modes.save_failed" xml:space="preserve">
+    <value>Kunne ikke gemme tilstanden eller den sikre slutpunktskonfiguration.</value>
+  </data>
+  <data name="linux.uiStatus.modes.dictation_selection" xml:space="preserve">
+    <value>Vælg et understøttet dikteringssprog, og slå det medicinske domæne fra.</value>
+  </data>
+  <data name="linux.uiStatus.modes.name_required" xml:space="preserve">
+    <value>Indtast et tilstandsnavn.</value>
+  </data>
+  <data name="linux.uiStatus.modes.local_llm_model_required" xml:space="preserve">
+    <value>Indtast et GGUF-filnavn fra mappen med lokale LLM-modeller.</value>
+  </data>
+  <data name="linux.uiStatus.modes.prompt_too_long" xml:space="preserve">
+    <value>Begræns systemprompten til 8000 tegn.</value>
+  </data>
+  <data name="linux.uiStatus.modes.instructions_too_long" xml:space="preserve">
+    <value>Begræns brugerdefinerede instruktioner til 4000 tegn.</value>
+  </data>
+  <data name="linux.uiStatus.modes.postprocessing_provider_invalid" xml:space="preserve">
+    <value>Vælg en understøttet udbyder af efterbehandling.</value>
+  </data>
+  <data name="linux.uiStatus.modes.gemini_prompt_too_long" xml:space="preserve">
+    <value>Begræns Gemini-prompten til 2000 tegn.</value>
+  </data>
+  <data name="linux.uiStatus.modes.cloud_provider_required" xml:space="preserve">
+    <value>Vælg en understøttet cloududbyder.</value>
+  </data>
+  <data name="linux.uiStatus.modes.local_model_invalid" xml:space="preserve">
+    <value>Vælg en model fra det lokale katalog.</value>
+  </data>
+  <data name="linux.uiStatus.modes.no_selection" xml:space="preserve">
+    <value>Vælg en tilstand, der skal slettes.</value>
+  </data>
+  <data name="linux.uiStatus.modes.delete_failed" xml:space="preserve">
+    <value>Kunne ikke slette tilstanden.</value>
+  </data>
+  <data name="linux.uiStatus.modes.not_found" xml:space="preserve">
+    <value>Tilstanden findes ikke længere.</value>
+  </data>
+  <data name="linux.uiStatus.modes.last_mode" xml:space="preserve">
+    <value>Behold mindst én tilstand.</value>
+  </data>
+  <data name="linux.uiStatus.modes.name_taken" xml:space="preserve">
+    <value>Der findes allerede en tilstand med det navn.</value>
+  </data>
+  <data name="linux.uiStatus.modes.default_name_fixed" xml:space="preserve">
+    <value>Dette er standardtilstanden, så dens navn kan ikke ændres. Du kan omdøbe alle andre tilstande.</value>
+  </data>
+  <data name="linux.uiStatus.modes.last_default" xml:space="preserve">
+    <value>Behold mindst én standardtilstand.</value>
+  </data>
+  <data name="linux.uiStatus.modes.custom_endpoint_invalid" xml:space="preserve">
+    <value>Indtast et navn, en HTTP(S)-adresse uden indlejrede loginoplysninger og en model.</value>
+  </data>
+  <data name="linux.uiStatus.modes.custom_endpoint_unavailable" xml:space="preserve">
+    <value>Sikker lagring af slutpunkter er ikke tilgængelig.</value>
+  </data>
+  <data name="linux.uiStatus.modes.saved" xml:space="preserve">
+    <value>Tilstand gemt</value>
+  </data>
+  <data name="linux.uiStatus.modes.deleted" xml:space="preserve">
+    <value>Tilstand slettet</value>
+  </data>
+  <data name="linux.uiStatus.settings.loaded" xml:space="preserve">
+    <value>Indstillinger indlæst</value>
+  </data>
+  <data name="linux.uiStatus.settings.saved" xml:space="preserve">
+    <value>Indstillinger gemt</value>
+  </data>
+  <data name="linux.uiStatus.settings.shortcuts_reset" xml:space="preserve">
+    <value>Gem indstillingerne for at anvende standardgenvejene.</value>
+  </data>
+  <data name="linux.uiStatus.settings.recordings_directory_relative" xml:space="preserve">
+    <value>Vælg en absolut sti til optagelser.</value>
+  </data>
+  <data name="linux.uiStatus.settings.push_to_talk_mode_invalid" xml:space="preserve">
+    <value>Vælg en tilstand for tryk for at tale.</value>
+  </data>
+  <data name="linux.uiStatus.settings.push_to_talk_modifier_invalid" xml:space="preserve">
+    <value>Vælg en modifikationstast til tryk for at tale.</value>
+  </data>
+  <data name="linux.uiStatus.settings.shortcut_invalid" xml:space="preserve">
+    <value>Angiv en gyldig genvej til tryk for at tale.</value>
+  </data>
+  <data name="linux.uiStatus.settings.shortcut_conflict" xml:space="preserve">
+    <value>Vælg en særskilt genvej til hver handling.</value>
+  </data>
+  <data name="linux.uiStatus.settings.shortcut_modifiers_invalid" xml:space="preserve">
+    <value>Brug kun Control, Alt, Shift eller Meta som modifikationstaster.</value>
+  </data>
+  <data name="linux.uiStatus.settings.shortcut_bare_modifier" xml:space="preserve">
+    <value>Brug mindst to modifikationstaster, hvis du kun bruger sådanne taster.</value>
+  </data>
+  <data name="linux.uiStatus.settings.shortcut_typing_key" xml:space="preserve">
+    <value>Brug F1–F24 eller Escape uden modifikationstaster.</value>
+  </data>
+  <data name="linux.uiStatus.settings.cancel_key_required" xml:space="preserve">
+    <value>Medtag en anden tast end en modifikationstast i genvejen til annullering.</value>
+  </data>
+  <data name="linux.uiStatus.settings.invalid_json" xml:space="preserve">
+    <value>Indstillingsfilen er ugyldig.</value>
+  </data>
+  <data name="linux.uiStatus.private_file_write_failed" xml:space="preserve">
+    <value>Kunne ikke gemme filen. Tjek mappens tilladelser.</value>
+  </data>
+  <data name="linux.uiStatus.private_file_read_failed" xml:space="preserve">
+    <value>Kunne ikke læse filen.</value>
+  </data>
+  <data name="linux.uiStatus.private_file_delete_failed" xml:space="preserve">
+    <value>Kunne ikke slette filen.</value>
+  </data>
+  <data name="linux.uiStatus.private_file_permissions" xml:space="preserve">
+    <value>Begræns filadgang til din konto, og prøv igen.</value>
+  </data>
+  <data name="linux.uiStatus.invalid_path" xml:space="preserve">
+    <value>Vælg en gyldig filsti.</value>
+  </data>
+  <data name="linux.uiStatus.desktop_settings.apply_failed" xml:space="preserve">
+    <value>Kunne ikke anvende skrivebordsindstillingerne.</value>
+  </data>
+  <data name="linux.uiStatus.local_api.apply_failed" xml:space="preserve">
+    <value>Kunne ikke anvende indstillingerne for den lokale API.</value>
+  </data>
+  <data name="linux.uiStatus.local_api.start_failed" xml:space="preserve">
+    <value>Kunne ikke starte den lokale API.</value>
+  </data>
+  <data name="linux.uiStatus.local_api.cancelled" xml:space="preserve">
+    <value>Handlingen for den lokale API blev annulleret.</value>
+  </data>
+  <data name="linux.uiStatus.local_api.token" xml:space="preserve">
+    <value>Kunne ikke få sikker adgang til den lokale API-nøgle.</value>
+  </data>
+  <data name="linux.uiStatus.local_api.cleanup" xml:space="preserve">
+    <value>Kunne ikke bekræfte sletning af registreringsfilen for den lokale API.</value>
+  </data>
+  <data name="linux.uiStatus.local_api.discovery" xml:space="preserve">
+    <value>Kunne ikke gemme registreringsfilen for den lokale API privat.</value>
+  </data>
+  <data name="linux.uiStatus.local_api.shutdown" xml:space="preserve">
+    <value>Kunne ikke stoppe den lokale API.</value>
+  </data>
+  <data name="linux.uiStatus.storage.folder_picker_failed" xml:space="preserve">
+    <value>Kunne ikke åbne mappevælgeren.</value>
+  </data>
+  <data name="linux.uiStatus.storage.path_invalid" xml:space="preserve">
+    <value>Vælg en gyldig optagelsesmappe.</value>
+  </data>
+  <data name="linux.uiStatus.storage.path_root" xml:space="preserve">
+    <value>Vælg en anden optagelsesmappe end filsystemets rod.</value>
+  </data>
+  <data name="linux.uiStatus.storage.path_symlink" xml:space="preserve">
+    <value>Vælg en optagelsesmappe, der ikke er et symbolsk link.</value>
+  </data>
+  <data name="linux.uiStatus.storage.path_unwritable" xml:space="preserve">
+    <value>Vælg en privat optagelsesmappe med skriveadgang.</value>
+  </data>
+  <data name="linux.uiStatus.autostart.executable_missing" xml:space="preserve">
+    <value>Kunne ikke finde HyperWhisper til start ved login.</value>
+  </data>
+  <data name="linux.uiStatus.sound_effects.disposed" xml:space="preserve">
+    <value>Lydeffekter er ikke tilgængelige.</value>
+  </data>
+  <data name="linux.uiStatus.sound_effects.invalid_volume" xml:space="preserve">
+    <value>Vælg en lydstyrke for effekter mellem 0 og 100 procent.</value>
+  </data>
+  <data name="linux.uiStatus.clipboard.copy_failed" xml:space="preserve">
+    <value>Kunne ikke kopiere til udklipsholderen.</value>
+  </data>
 </root>

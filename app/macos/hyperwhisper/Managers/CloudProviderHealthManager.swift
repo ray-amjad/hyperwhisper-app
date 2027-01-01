@@ -469,7 +469,7 @@ final class CloudProviderHealthManager: ObservableObject {
 
         let stamp = now()
         lastTranscriptionFailure[provider] = stamp
-        AppLogger.network.error("\(provider.rawValue, privacy: .public) transcription reported the provider down · marking /health unreachable for \(Int(self.failureOverrideTTL), privacy: .public)s · message=\(error.localizedDescription, privacy: .public)")
+        AppLogger.network.error("\(provider.rawValue, privacy: .public) transcription reported the provider down · marking /health unreachable for \(Int(self.failureOverrideTTL), privacy: .public)s · \(AppLogger.errorSummary(error), privacy: .public)")
     }
 
     /// Whether `error` is a DEFINITIVE verdict that the PROVIDER ITSELF is down,
@@ -739,7 +739,7 @@ final class CloudProviderHealthManager: ObservableObject {
             if let urlError = error as? URLError {
                 AppLogger.network.error("\(provider.rawValue, privacy: .public) health check network error · code=\(urlError.code.rawValue, privacy: .public)")
             } else {
-                AppLogger.network.error("\(provider.rawValue, privacy: .public) health check error · message=\(error.localizedDescription, privacy: .public)")
+                AppLogger.network.error("\(provider.rawValue, privacy: .public) health check error · \(AppLogger.errorSummary(error), privacy: .public)")
             }
             return .unreachable
         }
@@ -832,7 +832,7 @@ final class CloudProviderHealthManager: ObservableObject {
             if let urlError = error as? URLError {
                 AppLogger.network.error("Anthropic health check network error · code=\(urlError.code.rawValue, privacy: .public)")
             } else {
-                AppLogger.network.error("Anthropic health check error · message=\(error.localizedDescription, privacy: .public)")
+                AppLogger.network.error("Anthropic health check error · \(AppLogger.errorSummary(error), privacy: .public)")
             }
             return .unreachable
         }
@@ -869,7 +869,7 @@ final class CloudProviderHealthManager: ObservableObject {
             if let urlError = error as? URLError {
                 AppLogger.network.error("Gemini health check network error · code=\(urlError.code.rawValue, privacy: .public)")
             } else {
-                AppLogger.network.error("Gemini health check error · message=\(error.localizedDescription, privacy: .public)")
+                AppLogger.network.error("Gemini health check error · \(AppLogger.errorSummary(error), privacy: .public)")
             }
             return .unreachable
         }
@@ -902,7 +902,7 @@ final class CloudProviderHealthManager: ObservableObject {
             if let urlError = error as? URLError {
                 AppLogger.network.error("Cerebras health check network error · code=\(urlError.code.rawValue, privacy: .public)")
             } else {
-                AppLogger.network.error("Cerebras health check error · message=\(error.localizedDescription, privacy: .public)")
+                AppLogger.network.error("Cerebras health check error · \(AppLogger.errorSummary(error), privacy: .public)")
             }
             return .unreachable
         }
@@ -936,7 +936,7 @@ final class CloudProviderHealthManager: ObservableObject {
             if let urlError = error as? URLError {
                 AppLogger.network.error("Grok health check network error · code=\(urlError.code.rawValue, privacy: .public)")
             } else {
-                AppLogger.network.error("Grok health check error · message=\(error.localizedDescription, privacy: .public)")
+                AppLogger.network.error("Grok health check error · \(AppLogger.errorSummary(error), privacy: .public)")
             }
             return .unreachable
         }

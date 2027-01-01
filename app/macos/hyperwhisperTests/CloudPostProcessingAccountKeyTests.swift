@@ -17,6 +17,32 @@ import Testing
 @MainActor
 struct CloudPostProcessingAccountKeyTests {
 
+    private final class CancellingProcessor: AIPostProcessor {
+        var requests: [String] = []
+
+        override func performAIPostProcessingStreaming(
+            text: String, mode: Mode?, applicationContext: ApplicationContext?,
+            mutationSignal: MutationSignal?, streamingTextUpdate: ((String) -> Void)?
+        ) async throws -> String {
+            requests.append(text)
+            withUnsafeCurrentTask { $0?.cancel() }
+            return text
+        }
+    }
+
+    @Test(arguments: [true, false])
+    func cancellationAtFirstResponseStopsFurtherSegments(perCallSink: Bool) async {
+        let processor = CancellingProcessor(settingsManager: .shared)
+        let sink: ((String) -> Void)? = perCallSink ? { _ in } : nil
+        let task = Task { @MainActor in
+            try await processor.performAIPostProcessingPreservingBreaks(
+                text: "first\n\nsecond", mode: nil, onSegmentTextUpdate: sink
+            )
+        }
+        await #expect(throws: CancellationError.self) { try await task.value }
+        #expect(processor.requests == ["first"])
+    }
+
     private static let text = "um so like the meeting is at three pm tomorrow okay"
 
     /// `AIPostProcessor.licenseManager` is `weak`, so the caller must hold the

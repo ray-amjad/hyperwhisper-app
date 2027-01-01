@@ -6,7 +6,7 @@
 #
 #   1. Repo hygiene: no client-side entitlement bypass, no command-line trigger.
 #   2. Static design conformance over the onboarding XAML.
-#   3. Localization: every referenced key exists, all 40 .resx agree, no em dash.
+#   3. Localization: every referenced key exists, all 40 .resx agree, no em dash in base copy.
 #   4. Trigger and lifecycle wiring (Windows only; macOS has no equivalent).
 #   5. Builds the head and runs the smoke suite.
 #
@@ -583,8 +583,9 @@ if ($mismatched.Count -gt 0) {
 }
 
 # --- no em dash ------------------------------------------------------------
-# Carried from the macOS gate. The copy uses the middle dot and the ellipsis.
-$emDashSources = @($DesignXaml + $OnboardingCs | Select-String -Pattern $EmDash -SimpleMatch)
+# Like the macOS gate, check base copy. Translations use local punctuation.
+$emDashSources = @($DesignXaml + $OnboardingCs | Select-String -Pattern $EmDash -SimpleMatch |
+    Where-Object { $_.Line -notmatch '^\s*//' })
 if ($emDashSources.Count -gt 0) {
     Write-Fail "em dash found in onboarding sources ($($emDashSources.Count) line(s))"
     Show-Hits $emDashSources 10
@@ -593,19 +594,16 @@ if ($emDashSources.Count -gt 0) {
 }
 
 $emDashValues = @()
-foreach ($resx in $resxFiles) {
-    $text = Read-Text $resx.FullName
-    foreach ($match in [regex]::Matches($text, '<data\s+name="(onboarding\.[^"]+)"[^>]*>\s*<value>(?<value>[^<]*)</value>')) {
-        if ($match.Groups["value"].Value.Contains($EmDash)) {
-            $emDashValues += "$($resx.Name): $($match.Groups[1].Value)"
-        }
+foreach ($match in [regex]::Matches((Read-Text $BaseResx), '<data\s+name="(onboarding\.[^"]+)"[^>]*>\s*<value>(?<value>[^<]*)</value>')) {
+    if ($match.Groups["value"].Value.Contains($EmDash)) {
+        $emDashValues += $match.Groups[1].Value
     }
 }
 if ($emDashValues.Count -gt 0) {
-    Write-Fail "em dash found in $($emDashValues.Count) onboarding.* value(s)"
+    Write-Fail "em dash found in $($emDashValues.Count) onboarding.* value(s) in Strings.resx"
     Show-Hits $emDashValues 10
 } else {
-    Write-Pass "no em dash in any onboarding.* value in any .resx"
+    Write-Pass "no em dash in any onboarding.* value in Strings.resx"
 }
 
 # --- no unlocalized user-visible literal -----------------------------------
@@ -883,7 +881,9 @@ if (Test-Path -LiteralPath $MainWindowPath) {
 $LocalApiServerPath = Join-Path $ProjectRoot "Services\LocalApi\LocalApiServer.cs"
 if (Test-Path -LiteralPath $LocalApiServerPath) {
     $serverSource = Read-Text $LocalApiServerPath
-    Assert-Wired $serverSource "!IsReadOnlyMethod(ctx.Request.Method) && OnboardingSession.IsActive" `
+    Assert-Wired $serverSource "AuthorizedRequestGate = OnboardingGateAsync" `
+        "the Local API runs the onboarding gate on authorized requests"
+    Assert-Wired $serverSource "if (IsReadOnlyMethod(ctx.Request.Method) || !OnboardingSession.IsActive)" `
         "the Local API refuses every mutating request while the first-run window is open"
 } else {
     Write-Fail "LocalApiServer.cs not found at $(Get-RelativePath $LocalApiServerPath)"
@@ -1008,8 +1008,8 @@ if (Test-Path -LiteralPath $OnboardingWindowCode) {
         "the per-pixel LocationChanged goes through the debounce"
     Assert-Wired $windowCode "DispatcherTimer" `
         "and the debounce is a UI-thread timer, because the handler writes Left/Top/Width/Height"
-    Assert-Wired $windowCode "DpiChanged += (_, _) => ClampToWorkArea();" `
-        "while DpiChanged, which fires once, still clamps inline"
+    Assert-Wired $windowCode "DpiChanged += (_, _) => Dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(ClampToWorkArea));" `
+        "DpiChanged queues the clamp on the dispatcher"
     Assert-Wired $windowCode "ReportFailedSourceApply" `
         "a staged-source write the database refused is reported rather than closing over it"
 }
@@ -1087,15 +1087,14 @@ if ($inlineErrorOff.Count -gt 0) {
 
 # --- C3: an undelivered transcript is reported ---------------------------
 if (Test-Path -LiteralPath $MainViewModelPath) {
-    $mainVm = Read-Text $MainViewModelPath
-    $reportCalls = ([regex]::Matches($mainVm, 'ReportUndeliveredTranscript\(\);')).Count
-    if ($reportCalls -ge 3) {
-        Write-Pass "all $reportCalls clipboard-only delivery sites report a refused write"
+    if ($viewModelSource -match 'if \(!copied\)\s+ReportUndeliveredTranscript\(\);' -and
+        $viewModelSource -match 'if \(pasteResult == SmartPasteResult\.Failed && autoPasteLostTranscript\)\s+ReportUndeliveredTranscript\(\);') {
+        Write-Pass "clipboard-only and auto-paste delivery both report a refused write"
     } else {
-        Write-Fail "only $reportCalls of the 3 clipboard-only delivery sites report a refused write"
+        Write-Fail "a refused clipboard-only or auto-paste write goes unreported"
     }
 
-    Assert-Wired $mainVm "TextDeliveryGate.IsSuppressed" `
+    Assert-Wired $viewModelSource "TextDeliveryGate.IsSuppressed" `
         "and a delivery the onboarding gate refused ON PURPOSE is still silent (round 1's rule)"
 }
 

@@ -33,6 +33,7 @@ try
     credentialStore.Seed("AnthropicApiKey", "anthropic-export-secret");
     credentialStore.Seed("LicenseKey", "account-key-must-never-export");
     var service = new ApplicationBackupService(database, settings, credentialStore);
+    await CheckUpdatePreferenceExportAsync(database, paths);
     var versionedExport = JsonNode.Parse(await new ApplicationBackupService(
         database, settings, credentialStore, appVersion: "9.9.9").ExportAsync())!.AsObject();
     Assert(versionedExport["appVersion"]!.GetValue<string>() == "9.9.9",
@@ -295,11 +296,33 @@ try
     longWord["vocabulary"]![0]!["word"] = new string('w', VocabularyWords.MaxWordChars);
     Assert(service.Inspect(longWord.ToJsonString()).IsSuccess, "a vocabulary word at the length cap was refused");
 
+    foreach (var role in new[] { "toggle", "cancel", "changeMode", "pushToTalk" })
+    {
+        var unsafeBackup = full.DeepClone().AsObject();
+        var linux = unsafeBackup["platformExtensions"]!["linux"]!["settings"]!;
+        linux[role + "ShortcutModifiers"] = "None";
+        linux[role + "ShortcutKey"] = "A";
+        if (role == "pushToTalk") linux["pushToTalkMode"] = "CustomShortcut";
+        var refused = await service.ImportAsync(unsafeBackup.ToJsonString(), BackupImportSelection.All);
+        Assert(refused.Error?.Code == "backup.invalid_settings" && settings.Get<string>(role + "ShortcutKey") != "A",
+            $"a backup installed a bare typing key for {role}");
+    }
+
+    var duplicateChord = full.DeepClone().AsObject();
+    var chordSettings = duplicateChord["platformExtensions"]!["linux"]!["settings"]!;
+    chordSettings["pushToTalkMode"] = "CustomShortcut";
+    chordSettings["pushToTalkShortcutModifiers"] = chordSettings["toggleShortcutModifiers"]!.DeepClone();
+    chordSettings["pushToTalkShortcutKey"] = chordSettings["toggleShortcutKey"]!.DeepClone();
+    Assert((await service.ImportAsync(duplicateChord.ToJsonString(), BackupImportSelection.All)).Error?.Code == "backup.invalid_settings",
+        "a backup assigned push-to-talk to the toggle chord");
+
     var rollback = full.DeepClone().AsObject();
     rollback["modes"]![0]!["name"] = "Must Roll Back";
     files.FailWrites = true;
     var failed = await service.ImportAsync(rollback.ToJsonString(), BackupImportSelection.All);
     files.FailWrites = false;
+    Assert(failed.Error?.Code == "backup.settings_write_failed" && failed.Error.Message.Contains("settings folder"),
+        "an unwritable settings folder exposed the private file error");
     Assert(failed.IsFailure && (await modes.ListAsync()).All(item => item.Name != "Must Roll Back")
         && settings.Get<string>("language") == "fr", "settings failure did not roll back DB and in-memory settings");
 
@@ -1121,6 +1144,8 @@ try
     Assert(splitImport.IsSuccess && splitImport.Value is { VocabularyAdded: 3, VocabularySkipped: 0 },
         $"a multi-line backup word did not import as one word per line (#1777): {splitImport.Error?.Message}");
     var splitWords = await new VocabularyRepository(splitDatabase).ListAsync();
+    Assert(splitWords.OrderBy(item => item.SortOrder).Select(item => (item.Word, item.SortOrder))
+        .SequenceEqual([("x", 0), ("y", 1), ("z", 2)]), "split words lost backup order (#1784)");
     Assert(splitWords.Select(item => item.Word).Order(StringComparer.Ordinal).SequenceEqual(["x", "y", "z"])
         && splitWords.All(item => !VocabularyWords.HasLineBreak(item.Word)),
         $"a backup import saved a word with a line break inside it (#1777): {string.Join(" | ", splitWords.Select(item => item.Word))}");
@@ -1168,6 +1193,25 @@ finally
             break;
         }
     }
+}
+
+static async Task CheckUpdatePreferenceExportAsync(ApplicationDb database, TestPaths paths)
+{
+    var settings = new PortableSettingsService(new MemoryPrivateFileService(), paths);
+    var service = new ApplicationBackupService(database, settings);
+    async Task<bool> Exported()
+    {
+        var json = await service.ExportAsync(new BackupExportSelection(true, false, false));
+        Assert(!json.Contains("autoUpdateEnabled", StringComparison.Ordinal), "export included the local updates key");
+        return JsonNode.Parse(json)!["settings"]!["general"]!["checkForUpdatesAutomatically"]!.GetValue<bool>();
+    }
+
+    Assert(await Exported(), "the untouched profile lost its update default");
+    settings.Set("autoUpdateEnabled", false);
+    Assert(!await Exported(), "export turned on automatic updates for a legacy opt-out");
+    Assert(!settings.Snapshot().ContainsKey("general.checkForUpdatesAutomatically"), "export changed local settings");
+    settings.Set("general.checkForUpdatesAutomatically", true);
+    Assert(await Exported(), "the old Linux switch overrode an imported preference");
 }
 
 static void Assert(bool condition, string message)
@@ -1225,7 +1269,7 @@ file sealed class MemoryPrivateFileService : IPrivateFileService
     public bool FailWrites { get; set; }
     public PlatformResult WriteAllBytesAtomically(string path, ReadOnlySpan<byte> contents)
     {
-        if (FailWrites) return PlatformResult.Failure("test.write_failed", "Simulated write failure.");
+        if (FailWrites) return PlatformResult.Failure("private_file_write_failed", "Simulated write failure.");
         _files[path] = contents.ToArray();
         return PlatformResult.Success();
     }

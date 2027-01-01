@@ -1043,10 +1043,10 @@ public class HistoryService
         var audioFolder = _storageService.GetRecordingsFolder();
         if (!string.IsNullOrEmpty(_storageService.ValidationError))
         {
-            LoggingService.Warn($"HistoryService: Using fallback recordings folder due to: {_storageService.ValidationError}");
+            LoggingService.Warn("HistoryService: Using fallback recordings folder");
         }
 
-        var fileName = $"{Guid.NewGuid()}.wav";
+        var fileName = $"{Guid.NewGuid()}{SavedAudioExtension(tempPath)}";
         var permanentPath = Path.Combine(audioFolder, fileName);
 
         // Retry with delay in case file is still locked
@@ -1059,24 +1059,24 @@ public class HistoryService
             try
             {
                 PersistAudioFile(tempPath, permanentPath, ownsSource);
-                LoggingService.Debug($"HistoryService: Saved audio to {permanentPath}");
+                LoggingService.Debug($"HistoryService: Saved audio to {LoggingService.DescribePath(permanentPath)}");
                 return permanentPath;
             }
             catch (IOException ex) when (attempt < maxRetries)
             {
                 // File might still be locked, wait and retry
-                LoggingService.Debug($"HistoryService: Move attempt {attempt} failed, retrying in {retryDelayMs}ms: {ex.Message}");
+                LoggingService.Debug($"HistoryService: Move attempt {attempt} failed, retrying in {retryDelayMs}ms: {ex.GetType().Name}");
                 Thread.Sleep(retryDelayMs);
             }
             catch (Exception ex)
             {
                 // Non-IOException or final attempt - try copy as fallback
-                LoggingService.Error($"HistoryService: Move failed on attempt {attempt}: {ex.Message}");
+                LoggingService.Error($"HistoryService: Move failed on attempt {attempt}: {ex.GetType().Name}");
 
                 try
                 {
                     File.Copy(tempPath, permanentPath, overwrite: true);
-                    LoggingService.Debug($"HistoryService: Copied audio to {permanentPath} (move failed)");
+                    LoggingService.Debug($"HistoryService: Copied audio to {LoggingService.DescribePath(permanentPath)} (move failed)");
                     if (ownsSource)
                     {
                         try { File.Delete(tempPath); } catch { }
@@ -1085,7 +1085,7 @@ public class HistoryService
                 }
                 catch (Exception copyEx)
                 {
-                    LoggingService.Error($"HistoryService: Copy also failed: {copyEx.Message}");
+                    LoggingService.Error($"HistoryService: Copy also failed: {copyEx.GetType().Name}");
                     // Fall through to use temp path
                     break;
                 }
@@ -1094,8 +1094,18 @@ public class HistoryService
 
         // All attempts failed - use the temp path as-is
         // This ensures we never return a path to a non-existent file
-        LoggingService.Warn($"HistoryService: Using temp path as fallback: {tempPath}");
+        LoggingService.Warn($"HistoryService: Using temp path as fallback: {LoggingService.DescribePath(tempPath)}");
         return tempPath;
+    }
+
+    /// <summary>
+    /// An MP3 or M4A keeps its type, a user's own file (#3268) or the MP3 taken from a video:
+    /// playback, a Whisper retry and the upload's MIME type all go by the extension. Anything else is saved as .wav.
+    /// </summary>
+    internal static string SavedAudioExtension(string sourcePath)
+    {
+        var extension = Path.GetExtension(sourcePath).ToLowerInvariant();
+        return extension is ".mp3" or ".m4a" ? extension : ".wav";
     }
 
     internal static void PersistAudioFile(string sourcePath, string destinationPath, bool ownsSource)
@@ -1120,19 +1130,19 @@ public class HistoryService
         {
             if (!IsDeletableAudioPath(path))
             {
-                LoggingService.Warn($"HistoryService: Skipping audio deletion outside trusted recording roots: {path}");
+                LoggingService.Warn($"HistoryService: Skipping audio deletion outside trusted recording roots: {LoggingService.DescribePath(path)}");
                 return;
             }
 
             if (File.Exists(path))
             {
                 File.Delete(path);
-                LoggingService.Debug($"HistoryService: Deleted audio file {path}");
+                LoggingService.Debug($"HistoryService: Deleted audio file {LoggingService.DescribePath(path)}");
             }
         }
         catch (Exception ex)
         {
-            LoggingService.Warn($"HistoryService: Failed to delete audio file {path}: {ex.Message}");
+            LoggingService.Warn($"HistoryService: Failed to delete audio file {LoggingService.DescribePath(path)}: {ex.GetType().Name}");
         }
     }
 
@@ -1169,7 +1179,7 @@ public class HistoryService
         }
         catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException or System.Security.SecurityException)
         {
-            LoggingService.Warn($"HistoryService: Invalid audio path '{path}': {ex.Message}");
+            LoggingService.Warn($"HistoryService: Invalid audio path '{LoggingService.DescribePath(path)}': {ex.GetType().Name}");
             return false;
         }
     }
@@ -1195,8 +1205,11 @@ public class HistoryService
         var extension = Path.GetExtension(fullPath);
 
         return string.Equals(Path.GetDirectoryName(fullPath), Path.TrimEndingDirectorySeparator(tempRoot), StringComparison.OrdinalIgnoreCase)
-            && fileName.StartsWith("hyperwhisper_", StringComparison.OrdinalIgnoreCase)
-            && string.Equals(extension, ".wav", StringComparison.OrdinalIgnoreCase);
+            && ((fileName.StartsWith("hyperwhisper_", StringComparison.OrdinalIgnoreCase)
+                    && string.Equals(extension, ".wav", StringComparison.OrdinalIgnoreCase))
+                // The MP3 FileTranscriptionService makes for an upload.
+                || (fileName.StartsWith("hyperwhisper_converted_", StringComparison.OrdinalIgnoreCase)
+                    && string.Equals(extension, ".mp3", StringComparison.OrdinalIgnoreCase)));
     }
 
     private static bool IsPathUnderDirectory(string fullPath, string directory)

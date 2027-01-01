@@ -390,7 +390,7 @@
 "onboarding.try.transcript.heading" = "What came back";
 "onboarding.tryIt.listening" = "Listening";
 "onboarding.tryIt.empty" = "Nothing yet. Start a recording to see the text land here.";
-"onboarding.tryIt.transcriptMeta" = "%1$d words · %2$@";
+"onboarding.tryIt.transcriptMeta" = "Words: %1$d · %2$@";
 "onboarding.try.transcript.noPaste" = "Shown here only, not pasted into other apps";
 "onboarding.tryIt.note" = "Turn on Accessibility later and the text lands at your cursor instead.";
 
@@ -532,6 +532,8 @@
 "settings.shortcuts.pushToTalk.mode.disabled" = "Disabled";
 "settings.shortcuts.pushToTalk.mode.fn" = "FN Key";
 "settings.shortcuts.pushToTalk.mode.control" = "Control Key";
+"settings.shortcuts.pushToTalk.mode.rightCommand" = "Right Command Key";
+"settings.shortcuts.pushToTalk.holdRightCommand" = "Hold Right Command";
 "settings.shortcuts.pushToTalk.mode.fnControl" = "FN + Control";
 "settings.shortcuts.pushToTalk.mode.fnOption" = "FN + Left Option";
 "settings.shortcuts.pushToTalk.mode.custom" = "Custom Shortcut";
@@ -939,6 +941,8 @@
 "transcription.error.providerNotAvailable" = "Transcription provider is not available. Check your settings and try again.";
 "transcription.error.providerNotAvailable.provider" = "%@ is not available. Check your settings and try again.";
 "transcription.error.providerNotAvailable.detail" = "%@ is not available: %@";
+"transcription.error.speechAsset.unsupported" = "This language is unsupported. Choose another language.";
+"transcription.error.speechAsset.installation" = "Speech assets could not be installed. Try again.";
 "transcription.error.modelNotDownloaded" = "Please download a model first";
 "transcription.error.modelNotDownloaded.modelAndMode" = "%1$@ uses %2$@, which is not downloaded. Download it in Model Library.";
 "transcription.error.modelNotDownloaded.model" = "%1$@ is not downloaded. Download it in Model Library.";

@@ -1992,12 +1992,7 @@ fn a_frame_that_is_not_a_json_object_is_ignored_by_every_provider() {
 
 /// `decode` + `parse_value` must answer exactly what `parse` answers.
 ///
-/// The split exists so `HwLiveSession::parse` can do the JSON decode OUTSIDE
-/// the mutex the platform's real-time audio thread also takes (`note_audio`,
-/// `control_frames`), which is what stops the audio thread's worst case being a
-/// function of how large a frame the provider sent. Two entry points into one
-/// parser is a drift hazard, so they are asserted to agree — including on the
-/// frames that decode to nothing.
+/// Both paths must also ignore malformed and non-object frames.
 #[test]
 fn the_split_decode_answers_exactly_what_parse_answers() {
     for provider in LiveProvider::ALL {

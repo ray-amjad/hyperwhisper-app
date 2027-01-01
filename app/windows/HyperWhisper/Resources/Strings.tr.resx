@@ -729,6 +729,9 @@
   </data>
 
   <!-- Error Messages -->
+  <data name="errors.insufficientCredits" xml:space="preserve">
+    <value>Yetersiz krediler. Ayarlar'dan daha fazla kredi ekleyin.</value>
+  </data>
   <data name="errors.noSpeechDetected" xml:space="preserve">
     <value>Kayıtta konuşma algılanmadı.</value>
   </data>
@@ -1095,6 +1098,9 @@ Bu işlem geri alınamaz.</value>
 
 En az bir modunuz olmalıdır.</value>
   </data>
+  <data name="mode.editor.delete.failed.message" xml:space="preserve">
+    <value>Mod silinemedi. Tekrar deneyin.</value>
+  </data>
   <!-- Settings - Shortcuts (additional) -->
   <data name="settings.shortcuts.toggle.label" xml:space="preserve">
     <value>Kaydı Aç/Kapat</value>
@@ -1106,7 +1112,13 @@ En az bir modunuz olmalıdır.</value>
     <value>Modu Değiştir</value>
   </data>
   <data name="settings.shortcuts.tooltip" xml:space="preserve">
-    <value>Tıklayın ve kullanmak istediğiniz tuşlara basın</value>
+    <value>Buraya tıklayın, ardından bir tuş birleşimine veya 4. ya da 5. fare düğmesine basın.</value>
+  </data>
+  <data name="settings.shortcuts.mouseButton" xml:space="preserve">
+    <value>Fare düğmesi {0}</value>
+  </data>
+  <data name="settings.models.unloadIdle" xml:space="preserve">
+    <value>1 dakika kullanılmayan yerel konuşma modellerini bellekten kaldır</value>
   </data>
   <data name="settings.shortcuts.error.singleModifier" xml:space="preserve">
     <value>Ctrl, Alt, Shift veya Win gibi tek değiştirici tuştan oluşan kısayollar desteklenmez. Değiştiricilerle birlikte bir tuş ya da Ctrl+Win gibi çok değiştiricili bir kısayol kullanın.</value>
@@ -1348,6 +1360,9 @@ Daha sonra yeniden indirebilirsiniz.</value>
   <data name="errors.fileTranscriptionBusy" xml:space="preserve">
     <value>Bir kayıt veya dosya dökümü zaten çalışıyor. Bittiğinde dosyayı yeniden deneyin.</value>
   </data>
+  <data name="errors.audioTooLong" xml:space="preserve">
+    <value>Daha kısa bir kayıt kullanın. Kaydınız yaklaşık {0} saniye sürüyor. {2} için süre sınırı {1} saniyedir.</value>
+  </data>
   <data name="errors.fileTooLarge" xml:space="preserve">
     <value>Dosya bu sağlayıcı için çok büyük. Maksimum boyut: {0}</value>
   </data>
@@ -1356,6 +1371,9 @@ Daha sonra yeniden indirebilirsiniz.</value>
   </data>
   <data name="errors.fileUnreadable" xml:space="preserve">
     <value>Bu dosya bozuk veya HyperWhisper'ın okuyabileceği bir ses dosyası değil.</value>
+  </data>
+  <data name="errors.videoNoAudio" xml:space="preserve">
+    <value>Bu video dosyasında ses parçası yok. Lütfen ses içeren bir video veya ses dosyası seçin.</value>
   </data>
 
   <data name="errors.openedFilesNotTranscribed" xml:space="preserve">
@@ -1600,7 +1618,7 @@ Daha sonra yeniden indirebilirsiniz.</value>
     <value>Özel kısayol</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.custom.tooltip" xml:space="preserve">
-    <value>Push-to-talk için tıklayın ve tuşlara basın</value>
+    <value>Buraya tıklayın, ardından bir tuş birleşimine veya 4. ya da 5. fare düğmesine basın.</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.doublePress" xml:space="preserve">
     <value>Kaydı kilitlemek için çift basış</value>

@@ -360,24 +360,6 @@ struct LocalAPIStagingSweepTests {
         #expect(Self.sweep(missing).isEmpty)
     }
 
-    // MARK: - The real liveness check
-
-    @Test func theRealLivenessCheckSeesThisProcessAndNotABogusPid() {
-        #expect(LocalAPIStagingSweep.isProcessAlive(getpid()))
-        #expect(!LocalAPIStagingSweep.isProcessAlive(0))
-        #expect(!LocalAPIStagingSweep.isProcessAlive(-1))
-        // Far above macOS's pid ceiling (99,998), so no process can hold it.
-        #expect(!LocalAPIStagingSweep.isProcessAlive(Int32.max))
-    }
-
-    @Test func theRealStartTimeOfThisProcessIsInThePastAndABogusPidHasNone() throws {
-        let started = try #require(LocalAPIStagingSweep.processStartTime(getpid()))
-        #expect(started <= Date())
-        #expect(started > Date(timeIntervalSinceNow: -7 * 24 * 60 * 60))
-        #expect(LocalAPIStagingSweep.processStartTime(0) == nil)
-        #expect(LocalAPIStagingSweep.processStartTime(Int32.max) == nil)
-    }
-
     // MARK: - Wiring
 
     @Test func theEndpointNamesItsFolderThroughTheSweep() throws {

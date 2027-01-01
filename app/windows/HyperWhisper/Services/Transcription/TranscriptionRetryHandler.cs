@@ -14,7 +14,9 @@
 // - Uses the shared TranscriptionRuntime orchestrator and local providers;
 //   tests pass the transcription and History save as delegates (#1037)
 
+using System.Collections.Concurrent;
 using System.IO;
+using NAudio.Wave;
 using HyperWhisper.Data.Entities;
 using HyperWhisper.Models;
 using HyperWhisper.ViewModels;
@@ -44,6 +46,13 @@ public class TranscriptionRetryHandler : IDisposable
         ApplicationContext? applicationContext,
         CancellationToken cancellationToken,
         Guid? recordingId);
+
+    // History creates a new handler on each visit. Keep the live row until the
+    // retry finishes so a reopened page observes its progress and final state.
+    private static readonly ConcurrentDictionary<Guid, TranscriptViewModel> ActiveRetries = new();
+
+    internal static IReadOnlyDictionary<Guid, TranscriptViewModel> SnapshotActiveRetries() =>
+        new Dictionary<Guid, TranscriptViewModel>(ActiveRetries);
 
     private readonly TranscribeAudio _transcribe;
     private readonly TranscriptionService _localTranscriptionService;
@@ -107,18 +116,9 @@ public class TranscriptionRetryHandler : IDisposable
     // PUBLIC API
     // =========================================================================
 
-    /// <summary>
-    /// Checks if a transcript can be retried.
-    /// Requirements: failed status, audio file exists.
-    /// </summary>
-    public bool CanRetry(TranscriptViewModel? transcript)
-    {
-        if (transcript == null) return false;
-        if (transcript.Status != TranscriptStatus.Failed) return false;
-        if (string.IsNullOrEmpty(transcript.AudioFilePath)) return false;
-        if (!File.Exists(transcript.AudioFilePath)) return false;
-        return true;
-    }
+    /// <summary>The row stays visible while busy, but cannot start a second retry.</summary>
+    public bool CanRetry(TranscriptViewModel? transcript) =>
+        transcript != null && !ActiveRetries.ContainsKey(transcript.Id) && transcript.CanRetry;
 
     /// <summary>
     /// Retries transcription for a failed transcript.
@@ -153,12 +153,17 @@ public class TranscriptionRetryHandler : IDisposable
         // again after it could run a cloud retry under an on-device label.
         mode = WindowsOnboardingRestorePoint.Clone(mode);
 
-        // Update UI state
-        transcript.IsRetrying = true;
+        string? convertedPath = null;
         var modelLabel = HyperWhisper.Models.WindowsTranscriptionLabels.CaptureForHistory(mode);
+        if (!ActiveRetries.TryAdd(transcript.Id, transcript))
+            throw new InvalidOperationException("Transcript is already being retried");
 
         try
         {
+            transcript.IsRetrying = true;
+            if (IsEmptyWaveRecording(transcript.AudioFilePath!))
+                throw new InvalidOperationException(MainViewModel.EmptyCaptureMessage);
+
             // Ensure local model is loaded for local modes. A Parakeet lease keeps the
             // model loaded until this retry's transcription has ended (#1608).
             using var parakeetModelLease = mode.ProviderType != "cloud"
@@ -181,9 +186,20 @@ public class TranscriptionRetryHandler : IDisposable
                 ? VocabularyService.Instance.GetVocabularyWords(100)
                 : null;
 
+            var audioPath = transcript.AudioFilePath!;
+            if (FileTranscriptionService.RetryNeedsWav(mode, audioPath))
+            {
+                var converted = await FileTranscriptionService.ConvertToWhisperFormatAsync(audioPath, cancellationToken);
+                if (converted.IsFailure)
+                {
+                    throw new InvalidOperationException(converted.Error);
+                }
+                convertedPath = audioPath = converted.Value!;
+            }
+
             var recordingId = await EnsureRecordingIdAsync(transcript, cancellationToken);
             var result = await _transcribe(
-                transcript.AudioFilePath!,
+                audioPath,
                 mode,
                 vocabulary,
                 localProvider,
@@ -208,6 +224,11 @@ public class TranscriptionRetryHandler : IDisposable
         }
         finally
         {
+            if (convertedPath != null)
+            {
+                FileTranscriptionService.DeleteTempFile(convertedPath);
+            }
+            ActiveRetries.TryRemove(transcript.Id, out _);
             transcript.IsRetrying = false;
         }
     }
@@ -215,6 +236,37 @@ public class TranscriptionRetryHandler : IDisposable
     // =========================================================================
     // PRIVATE HELPERS
     // =========================================================================
+
+    private static bool IsEmptyWaveRecording(string path)
+    {
+        if (!string.Equals(Path.GetExtension(path), ".wav", StringComparison.OrdinalIgnoreCase))
+            return false;
+
+        try
+        {
+            using var stream = File.OpenRead(path);
+            using var wave = new WaveFileReader(stream);
+            var frameSize = wave.WaveFormat.BlockAlign;
+            if (frameSize <= 0) return false;
+
+            wave.Position = 0;
+            var dataStart = stream.Position;
+            var available = stream.Length - dataStart;
+            var bytes = Math.Min(wave.Length, available);
+            // Recover unpatched samples only when no RIFF chunk follows the empty data chunk.
+            if (wave.Length == 0 && !wave.ExtraChunks.Any(chunk => chunk.StreamPosition > dataStart))
+                bytes = available;
+
+            return frameSize == AudioRecorderService.RecordingBlockAlign
+                ? AudioRecorderService.IsEmptyCapture(bytes)
+                : bytes < frameSize;
+        }
+        catch (Exception ex) when (ex is IOException or FormatException or InvalidDataException or UnauthorizedAccessException)
+        {
+            // Leave unreadable or non-WAV audio to the usual decoder.
+            return false;
+        }
+    }
 
     /// <summary>
     /// The row's recording ID. A row from before the column gets one, saved before the
@@ -316,7 +368,7 @@ public class TranscriptionRetryHandler : IDisposable
         entity.LastRetryDate = DateTime.UtcNow;
         entity.Mode = mode.Name;
         // A retry is a new transcription: save the model it ran with (option A label).
-        HyperWhisper.Models.WindowsTranscriptionLabels.Stamp(entity, modelLabel);
+        HyperWhisper.Models.WindowsTranscriptionLabels.Stamp(entity, modelLabel, result.Diagnostics?.BackendSttProvider);
 
         _saveTranscript(entity);
 

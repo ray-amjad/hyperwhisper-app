@@ -102,27 +102,27 @@ public sealed partial class ModesViewModel
     /// shared core, so it cannot change while the app runs.
     /// </summary>
     private static readonly IReadOnlyList<SharedCoreBridge.CloudSttVendorGroup> VendorGroups =
-        LoadVendorGroups();
+        LoadFromCore(SharedCoreBridge.CloudSttVendorGroups);
 
     /// <summary>
-    /// Reads the company rows, and answers an empty list when the native core cannot.
+    /// Reads a fixed list from the native core, and answers an empty one when it cannot.
     ///
-    /// This runs from a static initializer. An exception here becomes a cached
+    /// The company rows load from a static initializer. An exception here becomes a cached
     /// <c>TypeInitializationException</c>, and every later touch of this type throws it, so
     /// the whole Modes page dies, not only the cloud pickers. Windows guards the same call
     /// the same way (CloudSttCatalog.Load). With no rows the page still loads and the Provider
     /// picker is empty. Actions that need the core still fail, one at a time, and report it.
     /// </summary>
-    private static IReadOnlyList<SharedCoreBridge.CloudSttVendorGroup> LoadVendorGroups()
+    private static IReadOnlyList<T> LoadFromCore<T>(Func<IReadOnlyList<T>> read)
     {
         try
         {
-            return SharedCoreBridge.CloudSttVendorGroups();
+            return read();
         }
         catch (Exception exception)
         {
             System.Diagnostics.Trace.TraceError(
-                $"Cloud STT vendor groups failed to load from the shared core: {exception}");
+                $"A {typeof(T).Name} list failed to load from the shared core: {exception}");
             return [];
         }
     }

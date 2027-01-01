@@ -234,6 +234,7 @@ public class TranscriptionOrchestrator : IDisposable
 
         // STEP 1: Perform transcription (cloud or local)
         string rawText;
+        Func<string, string>? correctVocabulary = null;
         string transcriptionProvider;
         TranscriptionProviderDiagnostics? diagnostics = null;
 
@@ -245,7 +246,8 @@ public class TranscriptionOrchestrator : IDisposable
         {
             // The same vocabulary the cloud branch gets. On-device Whisper uses it as
             // its initial prompt for audio of up to 30 s (#1564).
-            (rawText, transcriptionProvider, diagnostics) = await TranscribeLocalAsync(audioPath, language, vocabulary, localTranscriptionProvider, cancellationToken);
+            ((rawText, correctVocabulary), transcriptionProvider, diagnostics) = await TranscribeLocalAsync(
+                audioPath, language, vocabulary, localTranscriptionProvider, cancellationToken);
         }
 
         // STEP 2: Check for empty result
@@ -284,9 +286,7 @@ public class TranscriptionOrchestrator : IDisposable
         // the swaps (issue #1596). It runs once, and only for a local engine that
         // has one. Everything below works on the corrected text, and the \b
         // vocabulary pass in STEP 3 then runs once over it.
-        var correctedText = mode.ProviderType == "cloud"
-            ? rawText
-            : ApplyLocalEngineVocabularyCorrection(rawText, localTranscriptionProvider);
+        var correctedText = ApplyLocalEngineVocabularyCorrection(rawText, correctVocabulary);
 
         // STEP 3: Post-processing.
         //
@@ -498,7 +498,7 @@ public class TranscriptionOrchestrator : IDisposable
     /// saw before this change: the Sentry arm and fingerprint for a local no-speech
     /// event do not move, and the existing issues stay intact.
     /// </remarks>
-    private async Task<(string text, string provider, TranscriptionProviderDiagnostics? diagnostics)> TranscribeLocalAsync(
+    private async Task<(LocalEngineResult result, string provider, TranscriptionProviderDiagnostics? diagnostics)> TranscribeLocalAsync(
         string audioPath,
         string? language,
         IReadOnlyList<string>? vocabulary,
@@ -532,8 +532,9 @@ public class TranscriptionOrchestrator : IDisposable
         // An engine with its own vocabulary pass (the Parakeet family, STEP 2b)
         // takes the vocabulary there, not in the decode, so it still gets none
         // here, exactly as before. Whisper gets it as its initial prompt (#1564).
-        var decodeVocabulary = provider is ILocalVocabularyCorrection ? null : vocabulary;
-        var result = await provider.TranscribeAsync(audioPath, language, decodeVocabulary, cancellationToken);
+        var result = provider is ILocalVocabularyCorrection local
+            ? await local.TranscribeWithCorrectionAsync(audioPath, language, null, cancellationToken)
+            : new LocalEngineResult(await provider.TranscribeAsync(audioPath, language, vocabulary, cancellationToken), null);
         attemptSw.Stop();
 
         // A local engine may expose its own record; take it when it does, so the
@@ -543,7 +544,7 @@ public class TranscriptionOrchestrator : IDisposable
         {
             AttemptSource = TranscriptionAttemptSource.LocalEngine,
             AttemptElapsedMs = attemptSw.Elapsed.TotalMilliseconds,
-            RawResultLength = result?.Length ?? 0
+            RawResultLength = result.RawText?.Length ?? 0
         };
 
         return (result, provider.Name, diagnostics);
@@ -556,16 +557,16 @@ public class TranscriptionOrchestrator : IDisposable
     /// A failure is logged and degrades to the raw text: a vocabulary pass must
     /// never fail a transcription that already succeeded.
     /// </summary>
-    private static string ApplyLocalEngineVocabularyCorrection(string rawText, ITranscriptionProvider? provider)
+    private static string ApplyLocalEngineVocabularyCorrection(string rawText, Func<string, string>? correctVocabulary)
     {
-        if (provider is not ILocalVocabularyCorrection corrector)
+        if (correctVocabulary == null)
         {
             return rawText;
         }
 
         try
         {
-            var corrected = corrector.ApplyLocalVocabularyCorrection(rawText);
+            var corrected = correctVocabulary(rawText);
             return string.IsNullOrWhiteSpace(corrected) ? rawText : corrected;
         }
         catch (Exception ex)

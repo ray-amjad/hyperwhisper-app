@@ -53,7 +53,7 @@ extension PersistenceController {
         do {
             return try container.viewContext.fetch(request)
         } catch {
-            AppLogger.coreData.error("Failed to fetch modes: \(error, privacy: .public)")
+            AppLogger.coreData.error("Failed to fetch modes: \(AppLogger.errorSummary(error), privacy: .public)")
             SentryService.capture(error: error, message: "Failed to fetch all modes", tags: ["component": "PersistenceController", "operation": "fetchAllModes"])
             return []
         }
@@ -71,7 +71,7 @@ extension PersistenceController {
             do {
                 return try context.fetch(request).map(ModeSnapshot.init)
             } catch {
-                AppLogger.coreData.error("Failed to fetch mode snapshots in background: \(error, privacy: .public)")
+                AppLogger.coreData.error("Failed to fetch mode snapshots in background: \(AppLogger.errorSummary(error), privacy: .public)")
                 return []
             }
         }
@@ -87,7 +87,7 @@ extension PersistenceController {
         do {
             return try container.viewContext.fetch(request).first
         } catch {
-            AppLogger.coreData.error("Failed to fetch default mode: \(error, privacy: .public)")
+            AppLogger.coreData.error("Failed to fetch default mode: \(AppLogger.errorSummary(error), privacy: .public)")
             SentryService.capture(error: error, message: "Failed to fetch default mode", tags: ["component": "PersistenceController", "operation": "findDefaultMode"])
             return nil
         }
@@ -106,7 +106,7 @@ extension PersistenceController {
         do {
             return try container.viewContext.fetch(request).first
         } catch {
-            AppLogger.coreData.error("Failed to fetch mode by id: \(error, privacy: .public)")
+            AppLogger.coreData.error("Failed to fetch mode by id: \(AppLogger.errorSummary(error), privacy: .public)")
             SentryService.capture(error: error, message: "Failed to fetch mode by id", tags: ["component": "PersistenceController", "operation": "modeWithId"])
             return nil
         }
@@ -125,7 +125,7 @@ extension PersistenceController {
             do {
                 return try context.fetch(request).first?.objectID
             } catch {
-                AppLogger.coreData.error("Failed to fetch mode ID in background: \(error, privacy: .public)")
+                AppLogger.coreData.error("Failed to fetch mode ID in background: \(AppLogger.errorSummary(error), privacy: .public)")
                 return nil
             }
         }
@@ -149,7 +149,7 @@ extension PersistenceController {
         do {
             return try container.viewContext.fetch(request).first
         } catch {
-            AppLogger.coreData.error("Failed to fetch mode by name: \(error, privacy: .public)")
+            AppLogger.coreData.error("Failed to fetch mode by name: \(AppLogger.errorSummary(error), privacy: .public)")
             SentryService.capture(error: error, message: "Failed to fetch mode by name", tags: ["component": "PersistenceController", "operation": "modeWithName"])
             return nil
         }
@@ -169,7 +169,7 @@ extension PersistenceController {
                 guard let mode = try context.fetch(request).first else { return nil }
                 return ModeSnapshot(mode)
             } catch {
-                AppLogger.coreData.error("Failed to fetch mode snapshot: \(error, privacy: .public)")
+                AppLogger.coreData.error("Failed to fetch mode snapshot: \(AppLogger.errorSummary(error), privacy: .public)")
                 return nil
             }
         }

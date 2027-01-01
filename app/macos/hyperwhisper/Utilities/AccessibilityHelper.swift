@@ -107,6 +107,11 @@ public class AccessibilityHelper {
     var canPasteOverrideForTesting: (@MainActor () -> Bool)?
 
     /// TEST SEAM, Debug builds only. Always nil in the app. When set,
+    /// `isAnotherAppFrontmost` reads the frontmost app from it, so a test decides
+    /// whether the paste target came forward (#2716).
+    var frontmostAppOverrideForTesting: (@MainActor () -> (pid: pid_t?, bundleID: String?))?
+
+    /// TEST SEAM, Debug builds only. Always nil in the app. When set,
     /// `startRecordingSession()` awaits it in place of
     /// `ClipboardSnapshotReader.shared.snapshot(caller:)`, so a test can hold the
     /// record-start read open, act while it is in flight, and choose when and in

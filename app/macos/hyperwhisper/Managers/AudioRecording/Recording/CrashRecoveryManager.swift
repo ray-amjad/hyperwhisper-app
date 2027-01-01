@@ -8,7 +8,7 @@
 import Foundation
 import CoreData
 import AVFoundation
-import Darwin  // sysctl(KERN_PROC_PID) for this process's kernel start time
+import Darwin
 
 /// One `.incomplete_*.wav` file found by the orphan-WAV directory scan.
 ///
@@ -127,21 +127,7 @@ class CrashRecoveryManager {
     /// a few seconds before the crash. Derived from the kernel's process start time so
     /// it survives clock drift relative to `Date()` better than a captured `Date()`.
     /// Nil means preserve the original wall-clock staleness cutoff.
-    private static let processLaunchDate: Date? = CrashRecoveryManager.kernelProcessStartDate()
-
-    /// Read this process's start time from the kernel via `sysctl(KERN_PROC_PID)`.
-    /// Returns nil if the lookup fails for any reason.
-    private static func kernelProcessStartDate() -> Date? {
-        var mib: [Int32] = [CTL_KERN, KERN_PROC, KERN_PROC_PID, getpid()]
-        var info = kinfo_proc()
-        var size = MemoryLayout<kinfo_proc>.stride
-        let result = sysctl(&mib, UInt32(mib.count), &info, &size, nil, 0)
-        guard result == 0, size >= MemoryLayout<kinfo_proc>.stride else { return nil }
-        let startTime = info.kp_proc.p_starttime
-        let seconds = TimeInterval(startTime.tv_sec) + TimeInterval(startTime.tv_usec) / 1_000_000
-        guard seconds > 0 else { return nil }
-        return Date(timeIntervalSince1970: seconds)
-    }
+    private static let processLaunchDate: Date? = DarwinProcess.startTime(getpid())
 
     // MARK: - Initialization
 
@@ -194,9 +180,9 @@ class CrashRecoveryManager {
     /// **What This Does:**
     /// 1. Queries Core Data for RecordingSessions with endTime == nil (never finished)
     /// 2. Checks if the audioFilePath still exists and is readable
-    /// 3. Validates the CAF file isn't corrupted
-    /// 4. Converts to M4A and updates the session to "processing" status
-    /// 5. Triggers transcription for successfully recovered sessions
+    /// 3. Validates the WAV file
+    /// 4. Converts large files to M4A and closes the session
+    /// 5. Makes recovered recordings available for manual transcription in History
     /// 6. Deletes sessions that have no recoverable audio
     ///
     /// **When to Call:**
@@ -327,7 +313,7 @@ class CrashRecoveryManager {
 
     /// STEP 1: fetch every session that never finished (`endTime == nil`).
     /// Returns nil when the fetch fails, so the caller can end the pass.
-    private func fetchIncompleteSessions(context: NSManagedObjectContext) async -> [RecordingSession]? {
+    func fetchIncompleteSessions(context: NSManagedObjectContext) async -> [RecordingSession]? {
         let request = RecordingSession.fetchRequest()
         request.predicate = NSPredicate(format: "endTime == nil")
         return try? await context.perform({ try context.fetch(request) })
@@ -460,10 +446,7 @@ class CrashRecoveryManager {
                     message: "Deleted orphaned session with deprecated CAF format",
                     category: "audio.recovery",
                     level: .info,
-                    data: [
-                        "sessionId": sessionId,
-                        "path": path
-                    ]
+                    data: ["sessionId": sessionId]
                 )
             }
             return nil
@@ -501,10 +484,7 @@ class CrashRecoveryManager {
                     message: "Deleted orphaned session with unrecoverable audio",
                     category: "audio.recovery",
                     level: .warning,
-                    data: [
-                        "sessionId": sessionId,
-                        "path": path
-                    ]
+                    data: ["sessionId": sessionId]
                 )
             }
             return nil
@@ -512,7 +492,7 @@ class CrashRecoveryManager {
 
         // Attempt recovery and conversion
         AppLogger.audio.info("Attempting to recover session \(sessionId, privacy: .public)")
-        if let recoveredURL = await recoverAndConvertRecording(session: session, rawURL: url) {
+        if let recoveredURL = await recoverAndConvertRecording(session: session, rawURL: url, in: recordingsDirectory) {
             removeAttemptCount(for: sessionId, from: &attemptCounts)
             outcome = "recovered"
             return recoveredURL
@@ -527,7 +507,6 @@ class CrashRecoveryManager {
                     level: .error,
                     data: [
                         "sessionId": sessionId,
-                        "rawPath": path,
                         "attemptNumber": newCount,
                         "willQuarantineNext": newCount >= Self.maxRecoveryAttempts
                     ]
@@ -830,13 +809,16 @@ class CrashRecoveryManager {
     /// **Parameters:**
     /// - `session`: The orphaned RecordingSession
     /// - `rawURL`: URL of the incomplete WAV file
+    /// - `recordingsDir`: Destination for recovered audio
     ///
     /// **Returns:**
     /// URL of the recovered audio file, or nil if recovery failed
-    private func recoverAndConvertRecording(
+    func recoverAndConvertRecording(
         session: RecordingSession,
-        rawURL: URL
+        rawURL: URL,
+        in recordingsDir: URL
     ) async -> URL? {
+        guard let context = session.managedObjectContext, session.endTime == nil else { return nil }
         let fm = FileManager.default
         let sessionID = session.id?.uuidString ?? UUID().uuidString
 
@@ -846,9 +828,6 @@ class CrashRecoveryManager {
             AppLogger.audio.error("Cannot get file size for recovery: \(rawURL.lastPathComponent)")
             return nil
         }
-
-        // Generate destination path (honors settingsManager.recordingsFolder)
-        let recordingsDir = recordingsDirectory
 
         // Ensure recordings directory exists
         try? fm.createDirectory(at: recordingsDir, withIntermediateDirectories: true)
@@ -904,14 +883,25 @@ class CrashRecoveryManager {
             session.channelCount = Int16(channels)
             session.audioFormat = finalFormat
 
+            // History lists transcripts. Save the row and the closed session together.
+            // Sessions don't persist a mode, so let the user choose one via Retry with…
+            if session.transcript == nil {
+                let row = PersistenceController.makeProcessingTranscript(
+                    in: context, duration: duration, mode: nil, audioFilePath: finalURL.path
+                )
+                row.date = session.startTime ?? Date()
+                row.setValue("failed", forKey: "status")
+                row.setValue("interrupted", forKey: "failedReason")
+                row.text = "history.status.interrupted".localized
+                session.transcript = row
+            }
+
             if AppLogger.isErrorLoggingEnabled {
                 SentryService.addBreadcrumb(
                     message: "Recovered recording",
                     category: "audio.recovery",
                     data: [
                         "sessionId": sessionID,
-                        "rawPath": rawURL.path,
-                        "finalPath": finalURL.path,
                         "format": finalFormat,
                         "durationSec": duration
                     ]
@@ -921,7 +911,7 @@ class CrashRecoveryManager {
             return finalURL
 
         } catch {
-            AppLogger.audio.error("Failed to recover WAV: \(error.localizedDescription)")
+            AppLogger.audio.error("Failed to recover WAV: \(AppLogger.errorSummary(error), privacy: .public)")
             if AppLogger.isErrorLoggingEnabled {
                 let nsError = error as NSError
                 SentryService.addBreadcrumb(
@@ -930,7 +920,6 @@ class CrashRecoveryManager {
                     level: .error,
                     data: [
                         "sessionId": sessionID,
-                        "rawPath": rawURL.path,
                         "errorDomain": nsError.domain,
                         "errorCode": nsError.code
                     ]

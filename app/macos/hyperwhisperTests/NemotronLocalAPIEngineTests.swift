@@ -559,6 +559,18 @@ struct NemotronLocalAPIEngineTests {
 
     // MARK: - TranscribeEndpoint.engineLabel(forMode:)
 
+    /// Matching today's labels alone cannot detect a second copy of the wire contract.
+    @Test func localResponseLabelsComeFromTheSharedCore() throws {
+        let mapping = try ProductionSource.slice(
+            of: "app/macos/hyperwhisper/Managers/LocalAPI/Endpoints/TranscribeEngineMapping.swift",
+            from: "func engineLabel(forMode", to: "func modelLabel(forMode"
+        )
+        #expect(mapping.contains("return localApiEngineWireLabel(id:"))
+        for label in ["parakeet", "nemotron", "appleSpeech", "qwen3Asr", "whisperLocal"] {
+            #expect(!mapping.contains("return \"\(label)\""))
+        }
+    }
+
     /// The direct regression test for the issue's first comment: a saved Mode
     /// whose `model` is a Nemotron id reported `"engine": "whisperLocal"`,
     /// because Nemotron had no branch and fell to the chain's fallback. Both

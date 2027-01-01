@@ -66,7 +66,7 @@
 
   <!-- Common UI -->
   <data name="common.ok" xml:space="preserve">
-    <value>OK</value>
+    <value>Đồng ý</value>
   </data>
   <data name="common.cancel" xml:space="preserve">
     <value>Hủy</value>
@@ -118,7 +118,7 @@
 
   <!-- Home Page -->
   <data name="home.welcome.title" xml:space="preserve">
-    <value>Welcome to HyperWhisper</value>
+    <value>Chào mừng đến với HyperWhisper</value>
   </data>
 
   <!-- History Page -->
@@ -165,28 +165,28 @@
     <value>Hiển thị Bản gốc</value>
   </data>
   <data name="history.action.deleteSelected" xml:space="preserve">
-    <value>Delete Selected</value>
+    <value>Xóa các mục đã chọn</value>
   </data>
   <data name="history.selection.count" xml:space="preserve">
     <value>Đã chọn {0} bản ghi</value>
   </data>
   <data name="history.audio.notAvailable" xml:space="preserve">
-    <value>Audio file not available</value>
+    <value>Không có tệp âm thanh</value>
   </data>
   <data name="history.audio.loadFailed" xml:space="preserve">
     <value>Không thể tải tệp âm thanh</value>
   </data>
   <data name="history.badge.originalTranscript" xml:space="preserve">
-    <value>Original</value>
+    <value>Bản gốc</value>
   </data>
   <data name="history.context.retryWith" xml:space="preserve">
     <value>Thử lại với...</value>
   </data>
   <data name="history.empty.noRecordings" xml:space="preserve">
-    <value>No recordings yet</value>
+    <value>Chưa có bản ghi âm</value>
   </data>
   <data name="history.status.retrying" xml:space="preserve">
-    <value>Retrying...</value>
+    <value>Đang thử lại...</value>
   </data>
   <data name="history.savedLater.databaseLocked" xml:space="preserve">
     <value>Một chương trình khác đang khóa cơ sở dữ liệu Lịch sử. Bản ghi đã được giữ lại và sẽ được lưu vào Lịch sử khi cơ sở dữ liệu rảnh.</value>
@@ -223,13 +223,13 @@
 
   <!-- Mode Editor -->
   <data name="mode.editor.title.create" xml:space="preserve">
-    <value>Create New Mode</value>
+    <value>Tạo chế độ mới</value>
   </data>
   <data name="mode.editor.title.edit" xml:space="preserve">
-    <value>Edit Mode</value>
+    <value>Chỉnh sửa chế độ</value>
   </data>
   <data name="mode.editor.field.name" xml:space="preserve">
-    <value>Name</value>
+    <value>Tên</value>
   </data>
   <data name="mode.editor.field.name.defaultLocked" xml:space="preserve">
     <value>Đây là chế độ mặc định nên không thể đổi tên. Bạn có thể đổi tên bất kỳ chế độ nào khác.</value>
@@ -238,10 +238,10 @@
     <value>Đã có chế độ mang tên này.</value>
   </data>
   <data name="mode.editor.field.provider" xml:space="preserve">
-    <value>Provider</value>
+    <value>Nhà cung cấp</value>
   </data>
   <data name="mode.editor.field.language" xml:space="preserve">
-    <value>Language</value>
+    <value>Ngôn ngữ</value>
   </data>
   <data name="mode.editor.field.source" xml:space="preserve">
     <value>Nguồn</value>
@@ -259,13 +259,13 @@
     <value>{0} (Được đề xuất)</value>
   </data>
   <data name="mode.editor.section.basic" xml:space="preserve">
-    <value>Basic Settings</value>
+    <value>Cài đặt cơ bản</value>
   </data>
   <data name="mode.editor.section.transcription" xml:space="preserve">
-    <value>Transcription Model</value>
+    <value>Mô hình phiên âm</value>
   </data>
   <data name="mode.editor.section.postProcessing" xml:space="preserve">
-    <value>Post Processing</value>
+    <value>Xử lý sau</value>
   </data>
   <data name="mode.editor.section.punctuation" xml:space="preserve">
     <value>Dấu câu</value>
@@ -279,7 +279,7 @@
     <value>Điều này giúp phần mềm nhận dạng tên, chữ viết tắt, tiếng lóng hoặc các từ từ các ngôn ngữ khác khi trộn các ngôn ngữ.</value>
   </data>
   <data name="common.update" xml:space="preserve">
-    <value>Update</value>
+    <value>Cập nhật</value>
   </data>
   <data name="vocabulary.word.column" xml:space="preserve">
     <value>Từ/Cụm từ</value>
@@ -353,35 +353,35 @@
 
   <!-- Settings Page -->
   <data name="settings.title" xml:space="preserve">
-    <value>Settings</value>
+    <value>Cài đặt</value>
   </data>
   <!-- Settings Navigation -->
   <data name="settings.nav.general" xml:space="preserve">
-    <value>General</value>
+    <value>Chung</value>
   </data>
   <data name="settings.nav.appearance" xml:space="preserve">
-    <value>Appearance</value>
+    <value>Giao diện</value>
   </data>
   <data name="settings.nav.cloud" xml:space="preserve">
     <value>HyperWhisper Cloud</value>
   </data>
   <data name="settings.nav.storage" xml:space="preserve">
-    <value>Storage</value>
+    <value>Lưu trữ</value>
   </data>
   <data name="settings.nav.models" xml:space="preserve">
     <value>Thư viện mô hình</value>
   </data>
   <data name="settings.nav.apiKeys" xml:space="preserve">
-    <value>API Keys</value>
+    <value>Khóa API</value>
   </data>
   <data name="settings.nav.output" xml:space="preserve">
-    <value>Text Output</value>
+    <value>Đầu ra văn bản</value>
   </data>
   <data name="settings.nav.shortcuts" xml:space="preserve">
-    <value>Shortcuts</value>
+    <value>Phím tắt</value>
   </data>
   <data name="settings.nav.about" xml:space="preserve">
-    <value>About</value>
+    <value>Giới thiệu</value>
   </data>
   <data name="settings.section.storage" xml:space="preserve">
     <value>Lưu trữ</value>
@@ -399,18 +399,18 @@
     <value>Đầu ra Văn bản</value>
   </data>
   <data name="settings.section.about" xml:space="preserve">
-    <value>About</value>
+    <value>Giới thiệu</value>
   </data>
 
   <!-- Settings - General -->
   <data name="settings.general.title" xml:space="preserve">
-    <value>General</value>
+    <value>Chung</value>
   </data>
   <data name="settings.general.launchAtLogin.title" xml:space="preserve">
     <value>Chạy khi đăng nhập</value>
   </data>
   <data name="settings.general.launchAtLogin.subtitle" xml:space="preserve">
-    <value>Start HyperWhisper automatically when you log in.</value>
+    <value>Tự động chạy HyperWhisper khi bạn đăng nhập.</value>
   </data>
   <data name="settings.general.launchAtLogin.isolatedProfileNote" xml:space="preserve">
     <value>Không khả dụng trên hồ sơ thử nghiệm. Bản dựng này dùng một thư mục dữ liệu ứng dụng riêng, nên không thay đổi mục đăng nhập của ứng dụng đã cài đặt.</value>
@@ -419,25 +419,25 @@
     <value>Khởi động ở trạng thái tối thiểu</value>
   </data>
   <data name="settings.general.launchMinimized.subtitle" xml:space="preserve">
-    <value>Start HyperWhisper hidden in the system tray.</value>
+    <value>Chạy HyperWhisper ẩn trong khay hệ thống.</value>
   </data>
   <data name="settings.general.minimizeToTray.title" xml:space="preserve">
-    <value>Minimize to system tray</value>
+    <value>Thu nhỏ vào khay hệ thống</value>
   </data>
   <data name="settings.general.minimizeToTray.subtitle" xml:space="preserve">
-    <value>Closing the window minimizes to tray instead of quitting</value>
+    <value>Đóng cửa sổ sẽ thu nhỏ vào khay hệ thống thay vì thoát</value>
   </data>
   <data name="settings.general.showRecordingWindow.title" xml:space="preserve">
     <value>Hiển thị cửa sổ ghi âm</value>
   </data>
   <data name="settings.general.showRecordingWindow.subtitle" xml:space="preserve">
-    <value>Display the recording overlay with audio visualization</value>
+    <value>Hiển thị cửa sổ ghi âm với hình ảnh minh họa âm thanh</value>
   </data>
   <data name="settings.general.errorLogging.title" xml:space="preserve">
     <value>Ghi lỗi</value>
   </data>
   <data name="settings.general.errorLogging.subtitle" xml:space="preserve">
-    <value>Automatically send crash reports to help us fix issues. Your transcriptions are never sent.</value>
+    <value>Tự động gửi báo cáo sự cố để giúp chúng tôi khắc phục lỗi. Bản chép lời của bạn không bao giờ được gửi đi.</value>
   </data>
   <data name="settings.general.shareSpeedData.title" xml:space="preserve">
     <value>Chia sẻ dữ liệu tốc độ ẩn danh</value>
@@ -452,36 +452,36 @@
     <value>Cập nhật tự động</value>
   </data>
   <data name="settings.general.autoUpdate.subtitle" xml:space="preserve">
-    <value>Silently check for new versions on startup</value>
+    <value>Âm thầm kiểm tra phiên bản mới khi khởi động</value>
   </data>
 
   <!-- Settings - Appearance -->
   <data name="settings.appearance.title" xml:space="preserve">
-    <value>Appearance</value>
+    <value>Giao diện</value>
   </data>
   <data name="settings.appearance.theme.title" xml:space="preserve">
-    <value>Theme</value>
+    <value>Chủ đề</value>
   </data>
   <data name="settings.appearance.theme.subtitle" xml:space="preserve">
-    <value>Choose your preferred color scheme</value>
+    <value>Chọn bảng màu bạn muốn</value>
   </data>
   <data name="settings.appearance.theme.system" xml:space="preserve">
-    <value>System default</value>
+    <value>Theo hệ thống</value>
   </data>
   <data name="settings.appearance.theme.system.subtitle" xml:space="preserve">
-    <value>Automatically switch between light and dark based on Windows settings</value>
+    <value>Tự động chuyển giữa sáng và tối theo cài đặt Windows</value>
   </data>
   <data name="settings.appearance.theme.light" xml:space="preserve">
-    <value>Light</value>
+    <value>Sáng</value>
   </data>
   <data name="settings.appearance.theme.light.subtitle" xml:space="preserve">
-    <value>Always use light theme with bright backgrounds</value>
+    <value>Luôn dùng giao diện sáng với nền sáng</value>
   </data>
   <data name="settings.appearance.theme.dark" xml:space="preserve">
-    <value>Dark</value>
+    <value>Tối</value>
   </data>
   <data name="settings.appearance.theme.dark.subtitle" xml:space="preserve">
-    <value>Always use dark theme for reduced eye strain</value>
+    <value>Luôn dùng giao diện tối để giảm mỏi mắt</value>
   </data>
   <data name="settings.appearance.theme.restart.title" xml:space="preserve">
     <value>Cần khởi động lại</value>
@@ -512,34 +512,34 @@
     <value>Làm mới</value>
   </data>
   <data name="settings.credits.minutesRemaining" xml:space="preserve">
-    <value>minutes remaining</value>
+    <value>phút còn lại</value>
   </data>
   <data name="settings.credits.loading" xml:space="preserve">
     <value>Đang tải số dư tín dụ...</value>
   </data>
   <data name="settings.credits.lowWarning" xml:space="preserve">
-    <value>Your credits are running low. Consider adding more credits to continue using HyperWhisper Cloud.</value>
+    <value>Tín dụng của bạn sắp hết. Hãy thêm tín dụng để tiếp tục dùng HyperWhisper Cloud.</value>
   </data>
   <data name="settings.credits.exhaustedWarning" xml:space="preserve">
-    <value>Your credits are exhausted. Add credits to continue using HyperWhisper Cloud transcription.</value>
+    <value>Bạn đã hết tín dụng. Hãy thêm tín dụng để tiếp tục chuyển giọng nói thành văn bản bằng HyperWhisper Cloud.</value>
   </data>
   <data name="settings.credits.accountInfo.title" xml:space="preserve">
-    <value>Account Information</value>
+    <value>Thông tin tài khoản</value>
   </data>
   <data name="settings.credits.accountInfo.credits" xml:space="preserve">
-    <value>Credits</value>
+    <value>Tín dụng</value>
   </data>
   <data name="settings.credits.accountInfo.costPerMinute" xml:space="preserve">
-    <value>Cost per Minute</value>
+    <value>Chi phí mỗi phút</value>
   </data>
   <data name="settings.credits.accountInfo.accountType" xml:space="preserve">
-    <value>Account Type</value>
+    <value>Loại tài khoản</value>
   </data>
   <data name="settings.credits.accountInfo.customerId" xml:space="preserve">
-    <value>Customer ID</value>
+    <value>Mã khách hàng</value>
   </data>
   <data name="settings.credits.accountInfo.dailyReset" xml:space="preserve">
-    <value>Daily Reset</value>
+    <value>Đặt lại hằng ngày</value>
   </data>
   <data name="settings.credits.error.title" xml:space="preserve">
     <value>Không thể tải số dư tín dụ</value>
@@ -599,45 +599,45 @@
     <value>Khóa API cho cải thiện văn bản và định dạng do AI cung cấp.</value>
   </data>
   <data name="settings.api.show" xml:space="preserve">
-    <value>Show</value>
+    <value>Hiển thị</value>
   </data>
   <data name="settings.api.hide" xml:space="preserve">
-    <value>Hide</value>
+    <value>Ẩn</value>
   </data>
   <!-- API Provider Descriptions - Transcription -->
   <data name="settings.api.provider.openai.description" xml:space="preserve">
-    <value>OpenAI's Whisper API for cloud-based transcription</value>
+    <value>API Whisper của OpenAI để chuyển giọng nói thành văn bản qua đám mây</value>
   </data>
   <data name="settings.api.provider.groq.description" xml:space="preserve">
-    <value>Groq Cloud's fast Whisper API with low latency</value>
+    <value>API Whisper nhanh, độ trễ thấp của Groq Cloud</value>
   </data>
   <data name="settings.api.provider.deepgram.description" xml:space="preserve">
-    <value>Deepgram Nova family models with domain-specific tuning</value>
+    <value>Các mô hình Deepgram Nova được tinh chỉnh theo từng lĩnh vực</value>
   </data>
   <data name="settings.api.provider.assemblyai.description" xml:space="preserve">
     <value>Các mô hình chuyển giọng nói thành văn bản Universal-2 và Universal-3 Pro của AssemblyAI</value>
   </data>
   <data name="settings.api.provider.elevenlabs.description" xml:space="preserve">
-    <value>ElevenLabs Scribe transcription with rich timestamps and diarization</value>
+    <value>ElevenLabs Scribe chuyển giọng nói thành văn bản với dấu thời gian chi tiết và khả năng phân biệt người nói</value>
   </data>
   <data name="settings.api.provider.mistral.description" xml:space="preserve">
     <value>Chuyển lời nói thành văn bản Voxtral của Mistral và các mô hình Mistral để cải thiện văn bản</value>
   </data>
   <!-- API Provider Descriptions - Post-Processing -->
   <data name="settings.api.provider.openai.post.description" xml:space="preserve">
-    <value>OpenAI's GPT models for text enhancement</value>
+    <value>Các mô hình GPT của OpenAI để cải thiện văn bản</value>
   </data>
   <data name="settings.api.provider.anthropic.description" xml:space="preserve">
-    <value>Anthropic's Claude models for advanced text processing</value>
+    <value>Các mô hình Claude của Anthropic để xử lý văn bản nâng cao</value>
   </data>
   <data name="settings.api.provider.gemini.description" xml:space="preserve">
     <value>Các mô hình Gemini của Google để chuyển lời nói thành văn bản và cải thiện văn bản</value>
   </data>
   <data name="settings.api.provider.groq.post.description" xml:space="preserve">
-    <value>Groq's ultra-fast LLM inference for text enhancement</value>
+    <value>Groq suy luận LLM cực nhanh để cải thiện văn bản</value>
   </data>
   <data name="settings.api.provider.cerebras.description" xml:space="preserve">
-    <value>Cerebras ultra-fast inference for text enhancement</value>
+    <value>Cerebras suy luận cực nhanh để cải thiện văn bản</value>
   </data>
   <data name="settings.api.provider.grok.description" xml:space="preserve">
     <value>API chuyển giọng nói thành văn bản SpaceXAI Grok</value>
@@ -663,13 +663,13 @@
     <value>Khôi phục nội dung bảng nhớ tạm trước đó sau khi dán</value>
   </data>
   <data name="settings.output.clipboard.section" xml:space="preserve">
-    <value>Clipboard</value>
+    <value>Bảng nhớ tạm</value>
   </data>
   <data name="settings.output.restoreDelay.subtitle" xml:space="preserve">
-    <value>Delay before restoring clipboard contents</value>
+    <value>Thời gian chờ trước khi khôi phục nội dung bảng nhớ tạm</value>
   </data>
   <data name="settings.output.restoreDelay.title" xml:space="preserve">
-    <value>Restore Delay</value>
+    <value>Độ trễ khôi phục</value>
   </data>
 
   <!-- Settings - Shortcuts -->
@@ -693,22 +693,22 @@
 
   <!-- Settings - About -->
   <data name="settings.about.checkUpdates" xml:space="preserve">
-    <value>Check for Updates</value>
+    <value>Kiểm tra cập nhật</value>
   </data>
   <data name="settings.about.checkingForUpdates" xml:space="preserve">
-    <value>Checking...</value>
+    <value>Đang kiểm tra...</value>
   </data>
   <data name="settings.about.updateCheckFailed.title" xml:space="preserve">
-    <value>Update Check Failed</value>
+    <value>Kiểm tra cập nhật thất bại</value>
   </data>
   <data name="settings.about.updateCheckFailed.message" xml:space="preserve">
-    <value>Failed to check for updates: {0}</value>
+    <value>Không thể kiểm tra cập nhật: {0}</value>
   </data>
   <data name="settings.about.appTitle" xml:space="preserve">
     <value>HyperWhisper</value>
   </data>
   <data name="settings.about.openLogFolder" xml:space="preserve">
-    <value>Open Log Folder</value>
+    <value>Mở thư mục nhật ký</value>
   </data>
 
   <!-- Recording Overlay -->
@@ -729,8 +729,11 @@
   </data>
 
   <!-- Error Messages -->
+  <data name="errors.insufficientCredits" xml:space="preserve">
+    <value>Tín dụng không đủ. Thêm tín dụng trong Cài đặt.</value>
+  </data>
   <data name="errors.noSpeechDetected" xml:space="preserve">
-    <value>No speech detected in the recording.</value>
+    <value>Không phát hiện lời nói trong bản ghi âm.</value>
   </data>
   <data name="errors.microphoneSentNoAudio" xml:space="preserve">
     <value>Micrô đã chọn không gửi âm thanh nào. Hãy kiểm tra thiết bị đầu vào rồi thử lại.</value>
@@ -761,16 +764,16 @@ Hành động này không thể được hoàn tác.</value>
 
   <!-- Audio Errors -->
   <data name="audio.error.notRecording" xml:space="preserve">
-    <value>Not currently recording</value>
+    <value>Hiện không ghi âm</value>
   </data>
   <data name="audio.error.recordingPathNotSet" xml:space="preserve">
-    <value>Internal error: recording path not set</value>
+    <value>Lỗi nội bộ: chưa đặt đường dẫn bản ghi âm</value>
   </data>
   <data name="audio.error.stopRecordingFailed" xml:space="preserve">
-    <value>Failed to stop recording</value>
+    <value>Không thể dừng ghi âm</value>
   </data>
   <data name="audio.error.enumerationFailed" xml:space="preserve">
-    <value>Failed to enumerate audio devices</value>
+    <value>Không thể liệt kê thiết bị âm thanh</value>
   </data>
 
   <!-- Settings - Models -->
@@ -778,32 +781,32 @@ Hành động này không thể được hoàn tác.</value>
     <value>Tải xuống</value>
   </data>
   <data name="settings.models.download.cancelled" xml:space="preserve">
-    <value>Download was cancelled by the user</value>
+    <value>Người dùng đã hủy tải xuống</value>
   </data>
   <data name="settings.models.download.failed" xml:space="preserve">
-    <value>Download failed: {0}</value>
+    <value>Tải xuống thất bại: {0}</value>
   </data>
 
   <!-- Post-Processing -->
   <data name="postprocessing.error.apiKeyNotSet" xml:space="preserve">
-    <value>Post-processing disabled - API key not set</value>
+    <value>Đã tắt xử lý sau - chưa đặt khóa API</value>
   </data>
   <data name="postprocessing.error.failed" xml:space="preserve">
-    <value>Post-processing failed, using original text</value>
+    <value>Xử lý sau thất bại, dùng văn bản gốc</value>
   </data>
 
   <!-- Status Messages -->
   <data name="status.ready.withHotkey" xml:space="preserve">
-    <value>Ready - Press {0} to record</value>
+    <value>Sẵn sàng - Nhấn {0} để ghi âm</value>
   </data>
   <data name="status.audio.enumerationFailed" xml:space="preserve">
-    <value>Failed to enumerate audio devices</value>
+    <value>Không thể liệt kê thiết bị âm thanh</value>
   </data>
   <data name="status.model.loading" xml:space="preserve">
-    <value>Loading {0}...</value>
+    <value>Đang tải {0}...</value>
   </data>
   <data name="status.model.ready" xml:space="preserve">
-    <value>{0} (Ready)</value>
+    <value>{0} (Sẵn sàng)</value>
   </data>
   <data name="status.model.notActivated" xml:space="preserve">
     <value>{0} (Chưa kích hoạt)</value>
@@ -827,31 +830,31 @@ Hành động này không thể được hoàn tác.</value>
     <value>trên máy tính này</value>
   </data>
   <data name="status.model.loadFailed" xml:space="preserve">
-    <value>Load failed</value>
+    <value>Tải thất bại</value>
   </data>
   <data name="status.failed" xml:space="preserve">
-    <value>Failed: {0}</value>
+    <value>Thất bại: {0}</value>
   </data>
   <data name="status.mode.none" xml:space="preserve">
-    <value>No mode</value>
+    <value>Không có chế độ</value>
   </data>
   <data name="status.model.localReady" xml:space="preserve">
-    <value>Local: {0} ({1} Ready)</value>
+    <value>Cục bộ: {0} ({1} sẵn sàng)</value>
   </data>
   <data name="status.model.unknown" xml:space="preserve">
-    <value>Unknown</value>
+    <value>Không xác định</value>
   </data>
   <data name="status.model.computeReady" xml:space="preserve">
-    <value>{0} ({1} Ready)</value>
+    <value>{0} ({1} sẵn sàng)</value>
   </data>
   <data name="status.model.downloaded" xml:space="preserve">
-    <value>{0} (Downloaded)</value>
+    <value>{0} (Đã tải xuống)</value>
   </data>
   <data name="status.model.notDownloaded" xml:space="preserve">
-    <value>{0} (Not downloaded)</value>
+    <value>{0} (Chưa tải xuống)</value>
   </data>
   <data name="status.recordingCancelled" xml:space="preserve">
-    <value>Recording cancelled</value>
+    <value>Đã hủy ghi âm</value>
   </data>
   <data name="status.fileTranscriptionCancelled" xml:space="preserve">
     <value>Đã hủy chuyển tệp thành văn bản</value>
@@ -860,30 +863,30 @@ Hành động này không thể được hoàn tác.</value>
     <value>Đang chép lời tệp...</value>
   </data>
   <data name="status.unknown" xml:space="preserve">
-    <value>Unknown</value>
+    <value>Không xác định</value>
   </data>
 
   <!-- Error Messages - ViewModel -->
   <data name="errors.noMicrophone" xml:space="preserve">
-    <value>No microphone available</value>
+    <value>Không có micrô khả dụng</value>
   </data>
   <data name="errors.noModeSelected" xml:space="preserve">
-    <value>No mode selected</value>
+    <value>Chưa chọn chế độ</value>
   </data>
   <data name="errors.modelNotDownloaded" xml:space="preserve">
-    <value>Model '{0}' not downloaded</value>
+    <value>Chưa tải xuống mô hình '{0}'</value>
   </data>
   <data name="errors.modelLoadFailed" xml:space="preserve">
-    <value>Failed to load transcription model</value>
+    <value>Không thể tải mô hình phiên âm</value>
   </data>
   <data name="errors.recordingStartFailed" xml:space="preserve">
-    <value>Failed to start recording</value>
+    <value>Không thể bắt đầu ghi âm</value>
   </data>
   <data name="errors.transcriptionFailed" xml:space="preserve">
-    <value>Transcription failed: {0}</value>
+    <value>Chuyển giọng nói thành văn bản thất bại: {0}</value>
   </data>
   <data name="errors.retryFailed" xml:space="preserve">
-    <value>Retry failed: {0}</value>
+    <value>Thử lại không thành công: {0}</value>
   </data>
   <data name="errors.retryModeDeleted" xml:space="preserve">
     <value>Chế độ đã tạo bản ghi này đã bị xóa, nên bản ghi không được thử lại. Trong Lịch sử, nhấp chuột phải vào bản ghi và chọn "Thử lại với..." để chọn chế độ khác.</value>
@@ -894,37 +897,37 @@ Hành động này không thể được hoàn tác.</value>
 
   <!-- Recording States -->
   <data name="recording.state.enhancing" xml:space="preserve">
-    <value>Enhancing...</value>
+    <value>Đang cải thiện...</value>
   </data>
 
   <!-- History - Status -->
 
   <!-- History - Retry -->
   <data name="history.context.retryAgain" xml:space="preserve">
-    <value>Retry again</value>
+    <value>Thử lại lần nữa</value>
   </data>
 
   <!-- Modes -->
   <data name="modes.subtitle.local" xml:space="preserve">
-    <value>Local - {0}</value>
+    <value>Cục bộ - {0}</value>
   </data>
 
   <!-- Language -->
   <data name="language.automatic" xml:space="preserve">
-    <value>Automatic</value>
+    <value>Tự động</value>
   </data>
 
   <!-- Status Bar -->
   <data name="statusbar.mode" xml:space="preserve">
-    <value>Mode: </value>
+    <value>Chế độ: </value>
   </data>
   <data name="statusbar.model" xml:space="preserve">
-    <value>Model: </value>
+    <value>Mô hình: </value>
   </data>
 
   <!-- Recording Overlay - Extended -->
   <data name="recording.cancel.prompt" xml:space="preserve">
-    <value>Cancel?</value>
+    <value>Hủy ghi âm?</value>
   </data>
   <data name="recording.warning.micSilent" xml:space="preserve">
     <value>Không có âm thanh từ {0}</value>
@@ -932,115 +935,115 @@ Hành động này không thể được hoàn tác.</value>
 
   <!-- Mode Editor - Extended -->
   <data name="mode.editor.section.settings" xml:space="preserve">
-    <value>Mode Settings</value>
+    <value>Cài đặt chế độ</value>
   </data>
   <data name="mode.editor.arm64.info" xml:space="preserve">
-    <value>Local transcription is not available on ARM64 Windows. Please use a cloud provider.</value>
+    <value>Không hỗ trợ phiên âm cục bộ trên Windows ARM64. Vui lòng dùng nhà cung cấp đám mây.</value>
   </data>
   <data name="mode.editor.field.preset" xml:space="preserve">
-    <value>Preset</value>
+    <value>Cài đặt sẵn</value>
   </data>
   <data name="mode.editor.preset.hyper" xml:space="preserve">
-    <value>Hyper (Recommended)</value>
+    <value>Hyper (Được đề xuất)</value>
   </data>
   <data name="mode.editor.preset.message" xml:space="preserve">
-    <value>Message</value>
+    <value>Tin nhắn</value>
   </data>
   <data name="mode.editor.preset.mail" xml:space="preserve">
-    <value>Mail</value>
+    <value>Thư</value>
   </data>
   <data name="mode.editor.preset.note" xml:space="preserve">
-    <value>Note</value>
+    <value>Ghi chú</value>
   </data>
   <data name="mode.editor.preset.meeting" xml:space="preserve">
-    <value>Meeting</value>
+    <value>Cuộc họp</value>
   </data>
   <data name="mode.editor.preset.code" xml:space="preserve">
-    <value>Code</value>
+    <value>Mã</value>
   </data>
   <data name="mode.editor.preset.custom" xml:space="preserve">
-    <value>Custom</value>
+    <value>Tùy chỉnh</value>
   </data>
   <data name="mode.editor.field.customInstructions" xml:space="preserve">
-    <value>Custom Instructions</value>
+    <value>Hướng dẫn tùy chỉnh</value>
   </data>
   <data name="mode.editor.field.customInstructions.hint" xml:space="preserve">
-    <value>Define how the AI should process your transcription</value>
+    <value>Xác định cách AI xử lý bản chép lời của bạn</value>
   </data>
   <data name="mode.editor.field.localModel" xml:space="preserve">
-    <value>Local Model</value>
+    <value>Mô hình cục bộ</value>
   </data>
   <data name="mode.editor.field.cloudProvider" xml:space="preserve">
-    <value>Cloud Provider</value>
+    <value>Nhà cung cấp đám mây</value>
   </data>
   <data name="mode.editor.field.cloudModel" xml:space="preserve">
-    <value>Cloud Model</value>
+    <value>Mô hình đám mây</value>
   </data>
   <data name="modes.cloudAccuracy.title" xml:space="preserve">
-    <value>Cloud Accuracy</value>
+    <value>Độ chính xác trên đám mây</value>
   </data>
   <data name="modes.cloudAccuracy.groqWhisper.description" xml:space="preserve">
-    <value>Groq Whisper - fastest transcription, lowest cost</value>
+    <value>Groq Whisper - chuyển giọng nói thành văn bản nhanh nhất, chi phí thấp nhất</value>
   </data>
   <data name="modes.cloudAccuracy.deepgramNova3.description" xml:space="preserve">
-    <value>Deepgram Nova-3 - balanced speed and accuracy</value>
+    <value>Deepgram Nova-3 - cân bằng tốc độ và độ chính xác</value>
   </data>
   <data name="modes.cloudAccuracy.elevenLabsScribeV2.description" xml:space="preserve">
-    <value>ElevenLabs Scribe v2 - highest accuracy, slower</value>
+    <value>ElevenLabs Scribe v2 - chính xác nhất, chậm hơn</value>
   </data>
   <data name="modes.cloudAccuracy.grokStt.description" xml:space="preserve">
     <value>SpaceXAI Grok STT - độ chính xác cao, từ vựng tùy chỉnh làm từ khóa chính</value>
   </data>
   <data name="mode.editor.warning.vocabularyUnsupported" xml:space="preserve">
-    <value>Custom vocabulary is not supported with this provider.</value>
+    <value>Nhà cung cấp này không hỗ trợ từ vựng tùy chỉnh.</value>
   </data>
   <data name="mode.editor.warning.vocabularyUnsupported.parakeet" xml:space="preserve">
-    <value>Custom vocabulary is not supported with Parakeet models.</value>
+    <value>Mô hình Parakeet không hỗ trợ từ vựng tùy chỉnh.</value>
   </data>
   <data name="mode.editor.warning.nova3AutoDetect" xml:space="preserve">
-    <value>Custom vocabulary is disabled when using auto-detect with Nova models. Set a specific language to enable vocabulary boosting.</value>
+    <value>Từ vựng tùy chỉnh bị tắt khi dùng tính năng tự phát hiện với mô hình Nova. Hãy chọn một ngôn ngữ cụ thể để tăng độ chính xác bằng từ vựng.</value>
   </data>
   <data name="mode.editor.postProcessing.enable" xml:space="preserve">
-    <value>Enable AI Post-Processing</value>
+    <value>Bật xử lý sau bằng AI</value>
   </data>
   <data name="mode.editor.postProcessing.provider" xml:space="preserve">
-    <value>Provider</value>
+    <value>Nhà cung cấp</value>
   </data>
   <data name="mode.editor.postProcessing.model" xml:space="preserve">
-    <value>AI Model</value>
+    <value>Mô hình AI</value>
   </data>
   <data name="mode.editor.postProcessing.englishSpelling" xml:space="preserve">
-    <value>English Spelling</value>
+    <value>Chính tả tiếng Anh</value>
   </data>
   <data name="mode.editor.spelling.american" xml:space="preserve">
-    <value>American English</value>
+    <value>Tiếng Anh (Mỹ)</value>
   </data>
   <data name="mode.editor.spelling.british" xml:space="preserve">
-    <value>British English</value>
+    <value>Tiếng Anh (Anh)</value>
   </data>
   <data name="mode.editor.spelling.australian" xml:space="preserve">
-    <value>Australian English</value>
+    <value>Tiếng Anh (Úc)</value>
   </data>
   <data name="mode.editor.spelling.canadian" xml:space="preserve">
-    <value>Canadian English</value>
+    <value>Tiếng Anh (Canada)</value>
   </data>
   <data name="mode.editor.spelling.hint" xml:space="preserve">
-    <value>Choose spelling variant for English text</value>
+    <value>Chọn biến thể chính tả cho văn bản tiếng Anh</value>
   </data>
   <data name="mode.editor.postProcessing.punctuation" xml:space="preserve">
-    <value>Add punctuation</value>
+    <value>Thêm dấu câu</value>
   </data>
   <data name="mode.editor.postProcessing.capitalization" xml:space="preserve">
-    <value>Capitalize text</value>
+    <value>Viết hoa văn bản</value>
   </data>
   <data name="mode.editor.postProcessing.profanityFilter" xml:space="preserve">
-    <value>Filter profanity</value>
+    <value>Lọc từ ngữ thô tục</value>
   </data>
   <data name="mode.editor.postProcessing.screenText" xml:space="preserve">
-    <value>Screen Text</value>
+    <value>Văn bản trên màn hình</value>
   </data>
   <data name="mode.editor.postProcessing.screenText.hint" xml:space="preserve">
-    <value>Capture visible screen text to improve accuracy of names and terms</value>
+    <value>Đọc văn bản hiển thị trên màn hình để nhận dạng tên và thuật ngữ chính xác hơn</value>
   </data>  <data name="mode.editor.postProcessing.removeTrailingPeriod" xml:space="preserve">
     <value>Xóa dấu chấm cuối</value>
   </data>
@@ -1051,49 +1054,52 @@ Hành động này không thể được hoàn tác.</value>
     <value>Thêm hướng dẫn luôn được áp dụng bên trên cài đặt sẵn đã chọn.</value>
   </data>
   <data name="mode.editor.warning.apiKeyRequired" xml:space="preserve">
-    <value>API Key Required</value>
+    <value>Cần có khóa API</value>
   </data>
   <!-- Mode Editor - Provider Tooltips -->
   <data name="mode.editor.provider.openai.tooltip" xml:space="preserve">
-    <value>Industry-standard Whisper model with excellent accuracy</value>
+    <value>Mô hình Whisper phổ biến trong ngành, độ chính xác cao</value>
   </data>
   <data name="mode.editor.provider.groq.tooltip" xml:space="preserve">
-    <value>Ultra-fast inference on Whisper models</value>
+    <value>Suy luận cực nhanh với các mô hình Whisper</value>
   </data>
   <data name="mode.editor.provider.deepgram.tooltip" xml:space="preserve">
-    <value>Real-time transcription with custom vocabulary boosting</value>
+    <value>Chuyển giọng nói thành văn bản theo thời gian thực, tăng độ chính xác bằng từ vựng tùy chỉnh</value>
   </data>
   <data name="mode.editor.provider.assemblyai.tooltip" xml:space="preserve">
-    <value>Accurate transcription with speaker diarization</value>
+    <value>Chuyển giọng nói thành văn bản chính xác, phân biệt người nói</value>
   </data>
   <data name="mode.editor.provider.elevenlabs.tooltip" xml:space="preserve">
-    <value>High-quality multilingual transcription</value>
+    <value>Chuyển giọng nói đa ngôn ngữ thành văn bản với chất lượng cao</value>
   </data>
   <data name="mode.editor.provider.mistral.tooltip" xml:space="preserve">
-    <value>European AI provider with multilingual support</value>
+    <value>Nhà cung cấp AI châu Âu, hỗ trợ nhiều ngôn ngữ</value>
   </data>
   <data name="mode.editor.provider.grok.tooltip" xml:space="preserve">
     <value>SpaceXAI Grok chuyển giọng nói thành văn bản (HTTP theo lô)</value>
   </data>
   <data name="mode.editor.provider.hyperwhisper.tooltip" xml:space="preserve">
-    <value>Fast, accurate transcription - no API key required</value>
+    <value>Chuyển giọng nói thành văn bản nhanh, chính xác; không cần khóa API</value>
   </data>
   <!-- Mode Editor - Delete Dialogs -->
   <data name="mode.editor.delete.confirm.title" xml:space="preserve">
-    <value>Delete Mode</value>
+    <value>Xóa chế độ</value>
   </data>
   <data name="mode.editor.delete.confirm.message" xml:space="preserve">
-    <value>Are you sure you want to delete the mode "{0}"?
+    <value>Bạn có chắc muốn xóa chế độ "{0}" không?
 
-This action cannot be undone.</value>
+Hành động này không thể hoàn tác.</value>
   </data>
   <data name="mode.editor.delete.cannotDelete.title" xml:space="preserve">
-    <value>Cannot Delete</value>
+    <value>Không thể xóa</value>
   </data>
   <data name="mode.editor.delete.cannotDelete.message" xml:space="preserve">
-    <value>Cannot delete the last remaining mode.
+    <value>Không thể xóa chế độ cuối cùng.
 
-You must have at least one mode.</value>
+Bạn phải có ít nhất một chế độ.</value>
+  </data>
+  <data name="mode.editor.delete.failed.message" xml:space="preserve">
+    <value>Không thể xóa chế độ. Hãy thử lại.</value>
   </data>
   <!-- Settings - Shortcuts (additional) -->
   <data name="settings.shortcuts.toggle.label" xml:space="preserve">
@@ -1106,7 +1112,13 @@ You must have at least one mode.</value>
     <value>Đổi chế độ</value>
   </data>
   <data name="settings.shortcuts.tooltip" xml:space="preserve">
-    <value>Nhấp rồi nhấn các phím bạn muốn dùng</value>
+    <value>Nhấp vào đây rồi nhấn tổ hợp phím hoặc nút chuột 4 hoặc 5.</value>
+  </data>
+  <data name="settings.shortcuts.mouseButton" xml:space="preserve">
+    <value>Nút chuột {0}</value>
+  </data>
+  <data name="settings.models.unloadIdle" xml:space="preserve">
+    <value>Giải phóng mô hình giọng nói cục bộ khỏi bộ nhớ sau 1 phút không hoạt động</value>
   </data>
   <data name="settings.shortcuts.error.singleModifier" xml:space="preserve">
     <value>Không hỗ trợ phím tắt chỉ gồm một phím bổ trợ như Ctrl, Alt, Shift hoặc Win. Hãy dùng một phím kèm phím bổ trợ hoặc phím tắt nhiều phím bổ trợ như Ctrl+Win.</value>
@@ -1137,49 +1149,49 @@ You must have at least one mode.</value>
   </data>
   <!-- App Error Messages -->
   <data name="errors.database.initFailed" xml:space="preserve">
-    <value>Failed to initialize database: {0}</value>
+    <value>Không thể khởi tạo cơ sở dữ liệu: {0}</value>
   </data>
   <data name="errors.database.title" xml:space="preserve">
-    <value>Database Error</value>
+    <value>Lỗi cơ sở dữ liệu</value>
   </data>
   <data name="errors.unhandled.title" xml:space="preserve">
-    <value>HyperWhisper Error</value>
+    <value>Lỗi HyperWhisper</value>
   </data>
   <data name="errors.unhandled.message" xml:space="preserve">
-    <value>Error: {0}</value>
+    <value>Lỗi: {0}</value>
   </data>
   <data name="errors.applicationControl.blocked" xml:space="preserve">
     <value>Kiểm soát ứng dụng Windows đã chặn {0}, một tệp mà HyperWhisper cần. Hãy nhờ quản trị viên CNTT của bạn cho phép HyperWhisper, hoặc kiểm tra Kiểm soát ứng dụng thông minh trong Bảo mật Windows.</value>
   </data>
   <!-- Settings - General errors -->
   <data name="settings.general.startup.enableFailed" xml:space="preserve">
-    <value>Failed to enable launch at startup. Please check if you have permission to modify startup settings.</value>
+    <value>Không thể bật tính năng chạy khi đăng nhập. Hãy kiểm tra quyền thay đổi cài đặt khởi động.</value>
   </data>
   <data name="settings.general.startup.disableFailed" xml:space="preserve">
-    <value>Failed to disable launch at startup. Please check if you have permission to modify startup settings.</value>
+    <value>Không thể tắt tính năng chạy khi đăng nhập. Hãy kiểm tra quyền thay đổi cài đặt khởi động.</value>
   </data>
   <!-- Settings - Models -->
   <data name="settings.models.downloadFailed.title" xml:space="preserve">
-    <value>Download Failed</value>
+    <value>Tải xuống thất bại</value>
   </data>
   <data name="settings.models.downloadFailed.message" xml:space="preserve">
-    <value>Failed to download {0}:
+    <value>Không thể tải xuống {0}:
 
 {1}</value>
   </data>
   <data name="settings.models.delete.confirm.title" xml:space="preserve">
-    <value>Delete Model</value>
+    <value>Xóa mô hình</value>
   </data>
   <data name="settings.models.delete.confirm.message" xml:space="preserve">
-    <value>Are you sure you want to delete {0}?
+    <value>Bạn có chắc muốn xóa {0} không?
 
-You can re-download it later.</value>
+Bạn có thể tải lại sau.</value>
   </data>
   <data name="settings.models.deleteFailed.title" xml:space="preserve">
-    <value>Delete Failed</value>
+    <value>Xóa thất bại</value>
   </data>
   <data name="settings.models.deleteFailed.message" xml:space="preserve">
-    <value>Failed to delete {0}:
+    <value>Không thể xóa {0}:
 
 {1}</value>
   </data>
@@ -1191,59 +1203,59 @@ You can re-download it later.</value>
   </data>
   <!-- Settings - License -->
   <data name="settings.license.deactivate.confirm.title" xml:space="preserve">
-    <value>Deactivate License</value>
+    <value>Hủy kích hoạt giấy phép</value>
   </data>
   <data name="settings.license.deactivate.confirm.message" xml:space="preserve">
     <value>Bạn có chắc chắn muốn hủy kích hoạt thiết bị này không? Tính năng phiên âm đám mây sẽ ngừng hoạt động cho đến khi bạn nhập lại khóa tài khoản. Tín dụng của bạn vẫn còn trên khóa của bạn.</value>
   </data>
   <!-- Settings - Storage -->
   <data name="settings.storage.error.title" xml:space="preserve">
-    <value>Storage</value>
+    <value>Lưu trữ</value>
   </data>
   <data name="settings.storage.error.invalidFolder" xml:space="preserve">
-    <value>Unable to use the selected folder.</value>
+    <value>Không thể dùng thư mục đã chọn.</value>
   </data>
   <data name="settings.storage.error.openFolder" xml:space="preserve">
     <value>Không thể mở thư mục chứa bản ghi. {0}</value>
   </data>
   <data name="settings.storage.folderBrowser.description" xml:space="preserve">
-    <value>Choose a folder for new recordings</value>
+    <value>Chọn thư mục cho bản ghi âm mới</value>
   </data>
   <data name="settings.storage.autoDelete.title" xml:space="preserve">
-    <value>Automatic Cleanup</value>
+    <value>Tự động dọn dẹp</value>
   </data>
   <data name="settings.storage.autoDelete.subtitle" xml:space="preserve">
-    <value>Automatically delete old recordings to save disk space</value>
+    <value>Tự động xóa bản ghi âm cũ để tiết kiệm dung lượng</value>
   </data>
   <data name="settings.storage.autoDelete.deleteAfter" xml:space="preserve">
-    <value>Delete recordings older than</value>
+    <value>Xóa bản ghi âm cũ hơn</value>
   </data>
   <data name="settings.storage.autoDelete.days" xml:space="preserve">
-    <value>days</value>
+    <value>ngày</value>
   </data>
   <data name="settings.storage.autoDelete.deleteNow" xml:space="preserve">
-    <value>Delete Now</value>
+    <value>Xóa ngay</value>
   </data>
   <data name="settings.storage.autoDelete.deleting" xml:space="preserve">
-    <value>Deleting...</value>
+    <value>Đang xóa...</value>
   </data>
   <data name="settings.storage.autoDelete.lastCleanup" xml:space="preserve">
-    <value>Last cleanup: {0} - Deleted {1} recording(s)</value>
+    <value>Lần dọn dẹp gần nhất: {0} - Đã xóa {1} bản ghi âm</value>
   </data>
   <data name="settings.storage.autoDelete.noCleanupYet" xml:space="preserve">
-    <value>No cleanup has run yet</value>
+    <value>Chưa từng dọn dẹp</value>
   </data>
   <data name="settings.storage.autoDelete.confirmDelete.title" xml:space="preserve">
-    <value>Confirm Deletion</value>
+    <value>Xác nhận xóa</value>
   </data>
   <data name="settings.storage.autoDelete.confirmDelete.message" xml:space="preserve">
-    <value>This will permanently delete old recordings. Continue?</value>
+    <value>Thao tác này sẽ xóa vĩnh viễn các bản ghi âm cũ. Tiếp tục?</value>
   </data>
   <data name="settings.storage.autoDelete.deleteComplete.title" xml:space="preserve">
-    <value>Cleanup Complete</value>
+    <value>Dọn dẹp hoàn tất</value>
   </data>
   <data name="settings.storage.autoDelete.deleteComplete.message" xml:space="preserve">
-    <value>Deleted {0} recording(s)</value>
+    <value>Đã xóa {0} bản ghi âm</value>
   </data>
   <data name="settings.storage.autoDelete.deleteFailed.title" xml:space="preserve">
     <value>Dọn dẹp thất bại</value>
@@ -1290,10 +1302,10 @@ You can re-download it later.</value>
     <value>HyperWhisper Cloud</value>
   </data>
   <data name="provider.status.configured" xml:space="preserve">
-    <value>Configured ({0})</value>
+    <value>Đã cấu hình ({0})</value>
   </data>
   <data name="provider.status.notConfigured" xml:space="preserve">
-    <value>Not configured</value>
+    <value>Chưa cấu hình</value>
   </data>
 
   <!-- Keyboard Keys -->
@@ -1303,13 +1315,13 @@ You can re-download it later.</value>
 
   <!-- Shortcut Modes -->
   <data name="settings.shortcuts.mode.disabled" xml:space="preserve">
-    <value>Disabled</value>
+    <value>Đã tắt</value>
   </data>
   <data name="settings.shortcuts.mode.modifier" xml:space="preserve">
-    <value>Modifier</value>
+    <value>Phím bổ trợ</value>
   </data>
   <data name="settings.shortcuts.mode.custom" xml:space="preserve">
-    <value>Custom</value>
+    <value>Tùy chỉnh</value>
   </data>
 
   <!-- License Status Descriptions -->
@@ -1320,7 +1332,7 @@ You can re-download it later.</value>
     <value>Khóa cấp phép của bạn không còn hợp lệ. Nhập khóa mới bên dưới hoặc lấy tín dụng để tạo một khóa mới.</value>
   </data>
   <data name="license.error.enterKey" xml:space="preserve">
-    <value>Please enter a license key.</value>
+    <value>Vui lòng nhập khóa giấy phép.</value>
   </data>
   <data name="license.error.keyFormat" xml:space="preserve">
     <value>Đây có vẻ không phải là khóa tài khoản.</value>
@@ -1330,32 +1342,38 @@ You can re-download it later.</value>
 
   <!-- Mode Editor - Additional -->
   <data name="mode.editor.model.notDownloaded" xml:space="preserve">
-    <value> - Not Downloaded</value>
+    <value> - Chưa tải xuống</value>
   </data>
 
   <!-- Modes - ARM64 -->
   <data name="modes.arm64.notAvailable" xml:space="preserve">
-    <value>Not available (ARM64)</value>
+    <value>Không khả dụng (ARM64)</value>
   </data>
 
   <!-- File Transcription -->
   <data name="file.transcribe.dialogTitle" xml:space="preserve">
-    <value>Select Audio File to Transcribe</value>
+    <value>Chọn tệp âm thanh để chuyển thành văn bản</value>
   </data>
   <data name="errors.fileNotFound" xml:space="preserve">
-    <value>File not found</value>
+    <value>Không tìm thấy tệp</value>
   </data>
   <data name="errors.fileTranscriptionBusy" xml:space="preserve">
     <value>Đang có một bản ghi âm hoặc phiên chép lời tệp chạy. Hãy thử lại tệp khi hoàn tất.</value>
   </data>
+  <data name="errors.audioTooLong" xml:space="preserve">
+    <value>Hãy dùng đoạn âm thanh ngắn hơn. Đoạn âm thanh dài khoảng {0} giây. Giới hạn của {2} là {1} giây.</value>
+  </data>
   <data name="errors.fileTooLarge" xml:space="preserve">
-    <value>File is too large for this provider. Maximum size: {0}</value>
+    <value>Tệp quá lớn đối với nhà cung cấp này. Kích thước tối đa: {0}</value>
   </data>
   <data name="errors.fileEmpty" xml:space="preserve">
     <value>Tệp này trống nên không có âm thanh để chép lời.</value>
   </data>
   <data name="errors.fileUnreadable" xml:space="preserve">
     <value>Tệp này bị hỏng hoặc không phải là tệp âm thanh mà HyperWhisper có thể đọc.</value>
+  </data>
+  <data name="errors.videoNoAudio" xml:space="preserve">
+    <value>Tệp video này không chứa bản nhạc âm thanh. Vui lòng chọn video có âm thanh hoặc tệp âm thanh.</value>
   </data>
 
   <data name="errors.openedFilesNotTranscribed" xml:space="preserve">
@@ -1599,7 +1617,7 @@ You can re-download it later.</value>
     <value>Phím tắt tùy chỉnh</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.custom.tooltip" xml:space="preserve">
-    <value>Nhấp và nhấn các phím để push-to-talk</value>
+    <value>Nhấp vào đây rồi nhấn tổ hợp phím hoặc nút chuột 4 hoặc 5.</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.doublePress" xml:space="preserve">
     <value>Nhấn đúp để khóa ghi âm</value>
@@ -1614,7 +1632,7 @@ You can re-download it later.</value>
     <value>Giữ phím để ghi âm, thả ra khi hoàn tất</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.title" xml:space="preserve">
-    <value>Push to Talk</value>
+    <value>Bấm để nói</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.unassigned" xml:space="preserve">
     <value>Chưa gán</value>
@@ -1637,22 +1655,22 @@ You can re-download it later.</value>
 
   <!-- Local LLM Post-Processing -->
   <data name="provider.localLlm" xml:space="preserve">
-    <value>Local LLM</value>
+    <value>LLM cục bộ</value>
   </data>
   <data name="settings.api.provider.localLlm.description" xml:space="preserve">
-    <value>Runs on-device and does not need an API key.</value>
+    <value>Chạy trên thiết bị và không cần khóa API.</value>
   </data>
   <data name="settings.api.provider.localLlm.status" xml:space="preserve">
-    <value>No API key required</value>
+    <value>Không cần khóa API</value>
   </data>
   <data name="settings.api.provider.localLlm.manageModels" xml:space="preserve">
-    <value>Manage Models</value>
+    <value>Quản lý mô hình</value>
   </data>
   <data name="settings.models.localLlm.hardware.cpuFallback" xml:space="preserve">
-    <value>Runtime: CPU fallback. No GPU acceleration device was detected.</value>
+    <value>Môi trường thực thi: dự phòng bằng CPU. Không phát hiện thiết bị tăng tốc GPU.</value>
   </data>
   <data name="settings.models.localLlm.hardware.cudaFirst" xml:space="preserve">
-    <value>CUDA will be tried first, with CPU fallback if loading fails</value>
+    <value>Sẽ thử CUDA trước; nếu không tải được mô hình, dùng CPU</value>
   </data>
   <data name="settings.models.localLlm.hardware.vulkanFirst" xml:space="preserve">
     <value>Vulkan sẽ được thử trước, với CPU dự phòng nếu tải không thành công</value>
@@ -1661,145 +1679,145 @@ You can re-download it later.</value>
     <value>Dự phòng CPU. GPU này không hỗ trợ hậu xử lý cục bộ tăng tốc</value>
   </data>
   <data name="settings.models.localLlm.hardware.sharedGpu" xml:space="preserve">
-    <value>Local LLM and Whisper may share GPU memory; use a smaller model if transcription slows.</value>
+    <value>LLM cục bộ và Whisper có thể dùng chung bộ nhớ GPU; hãy dùng mô hình nhỏ hơn nếu việc chuyển đổi chậm đi.</value>
   </data>
   <data name="settings.models.localLlm.hardware.runtimeFormat" xml:space="preserve">
-    <value>Runtime: {0} ({1}). {2}.</value>
+    <value>Môi trường thực thi: {0} ({1}). {2}.</value>
   </data>
   <data name="settings.models.localLlm.notDownloadedSuffix" xml:space="preserve">
-    <value> - Not downloaded</value>
+    <value> - Chưa tải xuống</value>
   </data>
   <data name="settings.models.localLlm.missingModel" xml:space="preserve">
-    <value>Local LLM model '{0}' is not downloaded. Download it in Model Library.</value>
+    <value>Chưa tải xuống mô hình LLM cục bộ '{0}'. Hãy tải trong Thư viện mô hình.</value>
   </data>
   <data name="settings.models.localLlm.diskSpace" xml:space="preserve">
-    <value>Not enough disk space to download {0}. Need {1}, available {2}.</value>
+    <value>Không đủ dung lượng để tải {0}. Cần {1}, còn {2}.</value>
   </data>
   <data name="settings.models.localLlm.invalidModelFile" xml:space="preserve">
-    <value>Downloaded file is not a valid GGUF model.</value>
+    <value>Tệp đã tải xuống không phải mô hình GGUF hợp lệ.</value>
   </data>
   <data name="mode.editor.localLlm.openModelsSettings" xml:space="preserve">
-    <value>Open Model Library</value>
+    <value>Mở Thư viện mô hình</value>
   </data>
   <data name="mode.editor.localLlm.readyDescription" xml:space="preserve">
-    <value>{0} Ready for offline post-processing.</value>
+    <value>{0} Sẵn sàng xử lý sau ở chế độ ngoại tuyến.</value>
   </data>
   <data name="mode.editor.localLlm.downloadDescription" xml:space="preserve">
-    <value>{0} Download it in Model Library first.</value>
+    <value>{0} Trước tiên, hãy tải xuống trong Thư viện mô hình.</value>
   </data>
   <data name="app.badge.pro" xml:space="preserve">
     <value>PRO</value>
   </data>
   <data name="window.caption.minimize" xml:space="preserve">
-    <value>Minimize</value>
+    <value>Thu nhỏ</value>
   </data>
   <data name="window.caption.maximize" xml:space="preserve">
-    <value>Maximize</value>
+    <value>Phóng to</value>
   </data>
   <data name="window.caption.close" xml:space="preserve">
-    <value>Close</value>
+    <value>Đóng</value>
   </data>
   <data name="common.clear" xml:space="preserve">
-    <value>Clear</value>
+    <value>Xóa</value>
   </data>
   <data name="common.off" xml:space="preserve">
-    <value>Off</value>
+    <value>Tắt</value>
   </data>
   <data name="menu.command.contact.support" xml:space="preserve">
-    <value>Contact Support</value>
+    <value>Liên hệ hỗ trợ</value>
   </data>
   <data name="menu.history" xml:space="preserve">
-    <value>History...</value>
+    <value>Lịch sử...</value>
   </data>
   <data name="menu.settings" xml:space="preserve">
-    <value>Settings...</value>
+    <value>Cài đặt...</value>
   </data>
   <data name="menu.recording.toggle" xml:space="preserve">
-    <value>Start/Stop Recording</value>
+    <value>Bắt đầu/Dừng ghi âm</value>
   </data>
   <data name="menu.recording.stop" xml:space="preserve">
-    <value>Stop Recording</value>
+    <value>Dừng ghi âm</value>
   </data>
   <data name="menu.microphone" xml:space="preserve">
-    <value>Microphone</value>
+    <value>Micrô</value>
   </data>
   <data name="menu.microphone.none" xml:space="preserve">
-    <value>No microphones found</value>
+    <value>Không tìm thấy micrô</value>
   </data>
   <data name="menu.select.mode" xml:space="preserve">
-    <value>Select Mode</value>
+    <value>Chọn chế độ</value>
   </data>
   <data name="menu.mode.none" xml:space="preserve">
-    <value>No modes available</value>
+    <value>Không có chế độ nào</value>
   </data>
   <data name="menu.mode.unnamed" xml:space="preserve">
-    <value>Unnamed</value>
+    <value>Chưa đặt tên</value>
   </data>
   <data name="menu.mode.more" xml:space="preserve">
     <value>Thêm...</value>
   </data>
   <data name="menu.transcribe.file" xml:space="preserve">
-    <value>Transcribe File</value>
+    <value>Chuyển tệp thành văn bản</value>
   </data>
   <data name="menu.version.label" xml:space="preserve">
     <value>Phiên bản {0}</value>
   </data>
   <data name="common.quit" xml:space="preserve">
-    <value>Quit</value>
+    <value>Thoát</value>
   </data>
   <data name="vocabulary.autoLearned.badge" xml:space="preserve">
-    <value>Auto-learned</value>
+    <value>Đã tự học</value>
   </data>
   <data name="vocabulary.manual.badge" xml:space="preserve">
     <value>Thủ công</value>
   </data>
   <data name="settings.general.support.title" xml:space="preserve">
-    <value>Need help?</value>
+    <value>Cần trợ giúp?</value>
   </data>
   <data name="settings.general.support.openFailed" xml:space="preserve">
-    <value>Could not open the support page: {0}</value>
+    <value>Không thể mở trang hỗ trợ: {0}</value>
   </data>
   <data name="settings.version.detail" xml:space="preserve">
     <value>Phiên bản {0} ({1})</value>
   </data>
   <data name="settings.resources.help.center" xml:space="preserve">
-    <value>Help Center</value>
+    <value>Trung tâm trợ giúp</value>
   </data>
   <data name="settings.resources.contact.support" xml:space="preserve">
-    <value>Contact Support</value>
+    <value>Liên hệ hỗ trợ</value>
   </data>
   <data name="settings.resources.feedback" xml:space="preserve">
-    <value>Send Feedback</value>
+    <value>Gửi phản hồi</value>
   </data>
   <data name="settings.credits.subtitle" xml:space="preserve">
-    <value>Track your HyperWhisper Cloud balance and usage</value>
+    <value>Theo dõi số dư và mức sử dụng HyperWhisper Cloud</value>
   </data>
   <data name="settings.api.provider.grok.post.description" xml:space="preserve">
-    <value>SpaceXAI Grok models for text enhancement</value>
+    <value>Các mô hình SpaceXAI Grok để cải thiện văn bản</value>
   </data>
   <data name="settings.output.autocapitalizeInsert.title" xml:space="preserve">
-    <value>Autocapitalize Insert</value>
+    <value>Tự viết hoa khi chèn</value>
   </data>
   <data name="settings.output.autocapitalizeInsert.subtitle" xml:space="preserve">
-    <value>Match cursor context when inserting text</value>
+    <value>Viết hoa phù hợp với vị trí con trỏ khi chèn văn bản</value>
   </data>
   <data name="settings.output.autocapitalizeInsert.permissionMessage" xml:space="preserve">
-    <value>Some applications (like web browsers and Electron apps) may not expose the focused text field. Autocapitalize Insert will pass through unchanged in those cases — the feature still works in most native editors and Office applications.</value>
+    <value>Một số ứng dụng (như trình duyệt web và ứng dụng Electron) có thể không cung cấp thông tin về ô văn bản đang chọn. Khi đó, tính năng tự viết hoa khi chèn sẽ giữ nguyên văn bản; tính năng này vẫn hoạt động trong hầu hết trình soạn thảo gốc và ứng dụng Office.</value>
   </data>
   <data name="settings.output.hideClipboardHistory.title" xml:space="preserve">
-    <value>Hide from clipboard history</value>
+    <value>Ẩn khỏi lịch sử bảng nhớ tạm</value>
   </data>
   <data name="settings.output.hideClipboardHistory.subtitle" xml:space="preserve">
-    <value>Prevent transcriptions from appearing in Windows clipboard history</value>
+    <value>Ngăn bản chép lời xuất hiện trong lịch sử bảng nhớ tạm của Windows</value>
   </data>
   <data name="settings.storage.showFolder.title" xml:space="preserve">
-    <value>Show recordings folder</value>
+    <value>Hiển thị thư mục bản ghi âm</value>
   </data>
   <data name="settings.storage.storeAsM4A.title" xml:space="preserve">
-    <value>Compress recordings to M4A</value>
+    <value>Nén bản ghi âm thành M4A</value>
   </data>
   <data name="settings.storage.storeAsM4A.subtitle" xml:space="preserve">
-    <value>Converts WAV recordings to smaller files after transcription. Turn off to keep original WAV files.</value>
+    <value>Chuyển bản ghi âm WAV thành tệp nhỏ hơn sau khi chuyển thành văn bản. Tắt để giữ tệp WAV gốc.</value>
   </data>
   <data name="settings.storage.maxRecordingDuration.title" xml:space="preserve">
     <value>Thời lượng ghi âm tối đa</value>
@@ -1814,82 +1832,82 @@ You can re-download it later.</value>
     <value>{0} phút</value>
   </data>
   <data name="settings.about.checkUpdates.description" xml:space="preserve">
-    <value>Look for the latest release.</value>
+    <value>Tìm bản phát hành mới nhất.</value>
   </data>
   <data name="settings.about.openLogFolder.description" xml:space="preserve">
-    <value>View local diagnostic files.</value>
+    <value>Xem tệp chẩn đoán trên thiết bị.</value>
   </data>
   <data name="settings.about.openLogFolder.failed.title" xml:space="preserve">
-    <value>Could Not Open Log Folder</value>
+    <value>Không thể mở thư mục nhật ký</value>
   </data>
   <data name="settings.about.openLogFolder.failed.message" xml:space="preserve">
-    <value>HyperWhisper could not open the log folder. Please try again or export diagnostics instead. Details: {0}</value>
+    <value>HyperWhisper không thể mở thư mục nhật ký. Hãy thử lại hoặc xuất dữ liệu chẩn đoán. Chi tiết: {0}</value>
   </data>
   <data name="settings.about.exportDiagnostics" xml:space="preserve">
-    <value>Export Diagnostics</value>
+    <value>Xuất dữ liệu chẩn đoán</value>
   </data>
   <data name="settings.about.exportDiagnostics.description" xml:space="preserve">
-    <value>Create a support bundle.</value>
+    <value>Tạo gói dữ liệu hỗ trợ.</value>
   </data>
   <data name="settings.about.exportDiagnostics.dialogTitle" xml:space="preserve">
-    <value>Export HyperWhisper Diagnostics</value>
+    <value>Xuất dữ liệu chẩn đoán HyperWhisper</value>
   </data>
   <data name="settings.about.exportDiagnostics.fileFilter" xml:space="preserve">
-    <value>ZIP Archive (*.zip)|*.zip</value>
+    <value>Tệp ZIP (*.zip)|*.zip</value>
   </data>
   <data name="settings.about.exportDiagnostics.exporting" xml:space="preserve">
-    <value>Exporting...</value>
+    <value>Đang xuất...</value>
   </data>
   <data name="settings.about.exportDiagnostics.success.title" xml:space="preserve">
-    <value>Diagnostics Exported</value>
+    <value>Đã xuất dữ liệu chẩn đoán</value>
   </data>
   <data name="settings.about.exportDiagnostics.success.message" xml:space="preserve">
-    <value>Diagnostics were exported successfully.</value>
+    <value>Đã xuất dữ liệu chẩn đoán thành công.</value>
   </data>
   <data name="settings.about.exportDiagnostics.failed.title" xml:space="preserve">
-    <value>Diagnostics Export Failed</value>
+    <value>Xuất dữ liệu chẩn đoán thất bại</value>
   </data>
   <data name="settings.about.exportDiagnostics.failed.message" xml:space="preserve">
-    <value>Failed to export diagnostics: {0}</value>
+    <value>Không thể xuất dữ liệu chẩn đoán: {0}</value>
   </data>
   <data name="settings.models.directory.show" xml:space="preserve">
-    <value>Show in Explorer</value>
+    <value>Hiển thị trong File Explorer</value>
   </data>
   <data name="settings.models.clearFilters" xml:space="preserve">
-    <value>Clear filters</value>
+    <value>Xóa bộ lọc</value>
   </data>
   <data name="settings.models.empty.noMatches" xml:space="preserve">
-    <value>No models match your filters.</value>
+    <value>Không có mô hình nào khớp với bộ lọc.</value>
   </data>
   <data name="settings.models.empty.filtered" xml:space="preserve">
-    <value>No models match: {0}.</value>
+    <value>Không có mô hình nào khớp với: {0}.</value>
   </data>
   <data name="settings.models.empty.noneAvailable" xml:space="preserve">
-    <value>No models are available.</value>
+    <value>Không có mô hình nào khả dụng.</value>
   </data>
   <data name="settings.models.empty.filter.search" xml:space="preserve">
-    <value>search &quot;{0}&quot;</value>
+    <value>tìm kiếm "{0}"</value>
   </data>
   <data name="settings.models.feature.vocabulary" xml:space="preserve">
-    <value>custom vocabulary</value>
+    <value>từ vựng tùy chỉnh</value>
   </data>
   <data name="statusbar.postProcessing" xml:space="preserve">
-    <value>Post: </value>
+    <value>Xử lý sau: </value>
   </data>
   <data name="mode.editor.cloudModel.showAll" xml:space="preserve">
-    <value>Show all models</value>
+    <value>Hiển thị tất cả mô hình</value>
   </data>
   <data name="mode.editor.cloudModel.popularLabel" xml:space="preserve">
-    <value>{0} (Popular)</value>
+    <value>{0} (Phổ biến)</value>
   </data>
   <data name="modes.cloudAccuracy.azureMaiTranscribe.description" xml:space="preserve">
-    <value>Microsoft MAI-Transcribe - up to 60 languages with phrase biasing</value>
+    <value>Microsoft MAI-Transcribe - tối đa 60 ngôn ngữ, ưu tiên cụm từ</value>
   </data>
   <data name="modes.cloudAccuracy.geminiTranscribe.description" xml:space="preserve">
-    <value>Google Gemini 3.5 Transcribe - dedicated speech model, 85+ languages, custom vocabulary</value>
+    <value>Google Gemini 3.5 Transcribe - mô hình giọng nói chuyên dụng, hơn 85 ngôn ngữ, từ vựng tùy chỉnh</value>
   </data>
   <data name="modes.cloudAccuracy.creditsPerMinute" xml:space="preserve">
-    <value>~{0} credits/min</value>
+    <value>~{0} tín dụng/phút</value>
   </data>
   <data name="modes.cloudAccuracy.soniox.description" xml:space="preserve">
     <value>Soniox - 60 ngôn ngữ, điều chỉnh theo ngữ cảnh</value>
@@ -1922,10 +1940,10 @@ You can re-download it later.</value>
     <value>Từ vựng y khoa (tiện ích bổ sung Chế độ Y khoa)</value>
   </data>
   <data name="mode.editor.postProcessing.appAwareHint" xml:space="preserve">
-    <value>AI post-processing can adapt formatting to the active app, such as email, chat, documents, code, or terminal windows. Local API callers can pass applicationContext explicitly; it is not captured automatically for API requests.</value>
+    <value>AI có thể điều chỉnh định dạng bản chép lời theo ứng dụng đang hoạt động, như email, trò chuyện, tài liệu, mã hoặc cửa sổ dòng lệnh. Ứng dụng gọi API cục bộ có thể truyền applicationContext trực tiếp; ngữ cảnh này không được tự động thu thập cho các yêu cầu API.</value>
   </data>
   <data name="provider.none" xml:space="preserve">
-    <value>None</value>
+    <value>Không có</value>
   </data>
   <data name="provider.microsoftAzureSpeech" xml:space="preserve">
     <value>Microsoft Azure Speech</value>
@@ -1934,25 +1952,25 @@ You can re-download it later.</value>
     <value>Google Cloud Speech</value>
   </data>
   <data name="settings.sound.mediaControl.title" xml:space="preserve">
-    <value>Media control</value>
+    <value>Điều khiển âm thanh</value>
   </data>
   <data name="settings.sound.mediaControl.subtitle" xml:space="preserve">
-    <value>Control other audio while HyperWhisper is recording.</value>
+    <value>Điều khiển âm thanh khác khi HyperWhisper đang ghi âm.</value>
   </data>
   <data name="settings.sound.mediaControl.off" xml:space="preserve">
-    <value>Off</value>
+    <value>Tắt</value>
   </data>
   <data name="settings.sound.mediaControl.muteAudio" xml:space="preserve">
-    <value>Mute audio</value>
+    <value>Tắt âm thanh</value>
   </data>
   <data name="settings.sound.mediaControl.muffleAudio" xml:space="preserve">
     <value>Làm nghẹt âm thanh</value>
   </data>
   <data name="settings.sound.keepMicrophoneWarm.title" xml:space="preserve">
-    <value>Keep microphone warm</value>
+    <value>Giữ micrô sẵn sàng</value>
   </data>
   <data name="settings.sound.keepMicrophoneWarm.subtitle" xml:space="preserve">
-    <value>Keep a quiet idle input stream open between recordings to reduce startup delay, especially with Bluetooth microphones.</value>
+    <value>Giữ luồng micrô đầu vào ở trạng thái chờ giữa các lần ghi để giảm độ trễ khi bắt đầu, đặc biệt với micrô Bluetooth.</value>
   </data>
   <data name="settings.sound.microphone.subtitle" xml:space="preserve">
     <value>Chỉ HyperWhisper sử dụng. Được ghi nhớ sau khi khởi động lại.</value>
@@ -1976,106 +1994,106 @@ You can re-download it later.</value>
     <value>Dừng</value>
   </data>
   <data name="home.stats.averageSpeed" xml:space="preserve">
-    <value>Average speed</value>
+    <value>Tốc độ trung bình</value>
   </data>
   <data name="home.stats.wordsThisWeek" xml:space="preserve">
-    <value>Words this week</value>
+    <value>Số từ trong tuần này</value>
   </data>
   <data name="home.stats.wordsThisMonth" xml:space="preserve">
-    <value>Words this month</value>
+    <value>Số từ trong tháng này</value>
   </data>
   <data name="home.stats.savedThisWeek" xml:space="preserve">
-    <value>Saved this week</value>
+    <value>Thời gian tiết kiệm tuần này</value>
   </data>
   <data name="home.stats.minutesValue" xml:space="preserve">
-    <value>{0} minutes</value>
+    <value>{0} phút</value>
   </data>
   <data name="home.stats.typingSpeedHelp" xml:space="preserve">
-    <value>Adjust your assumed typing speed</value>
+    <value>Điều chỉnh tốc độ gõ giả định</value>
   </data>
   <data name="providerApiKey.title" xml:space="preserve">
-    <value>Connect {0}</value>
+    <value>Kết nối {0}</value>
   </data>
   <data name="providerApiKey.subtitle" xml:space="preserve">
-    <value>Add your {0} API key to unlock this provider in Model Library.</value>
+    <value>Thêm khóa API {0} của bạn để dùng nhà cung cấp này trong Thư viện mô hình.</value>
   </data>
   <data name="providerApiKey.currentStatus.none" xml:space="preserve">
-    <value>No API key configured</value>
+    <value>Chưa cấu hình khóa API</value>
   </data>
   <data name="providerApiKey.currentStatus.configured" xml:space="preserve">
-    <value>Configured as {0}</value>
+    <value>Đã cấu hình là {0}</value>
   </data>
   <data name="providerApiKey.getKey" xml:space="preserve">
-    <value>Get key</value>
+    <value>Lấy khóa</value>
   </data>
   <data name="providerApiKey.apiKeyLabel" xml:space="preserve">
-    <value>API key</value>
+    <value>Khóa API</value>
   </data>
   <data name="providerApiKey.secureStorage" xml:space="preserve">
-    <value>Stored securely in Windows Credential Manager.</value>
+    <value>Được lưu an toàn trong Windows Credential Manager.</value>
   </data>
   <data name="settings.nav.localApi" xml:space="preserve">
-    <value>Local API</value>
+    <value>API cục bộ</value>
   </data>
   <data name="settings.localApi.title" xml:space="preserve">
-    <value>Local API</value>
+    <value>API cục bộ</value>
   </data>
   <data name="settings.localApi.blurb" xml:space="preserve">
-    <value>Localhost-only HTTP API for MCP clients, benchmark scripts, and shell automation. Off by default. When on, HyperWhisper listens on 127.0.0.1 and writes the port + bearer token to %LOCALAPPDATA%\HyperWhisper\local-api.json with restricted file permissions.</value>
+    <value>API HTTP chỉ hoạt động trên máy này, dành cho ứng dụng MCP, tập lệnh đo hiệu năng và tự động hóa qua dòng lệnh. Mặc định tắt. Khi bật, HyperWhisper lắng nghe tại 127.0.0.1 và ghi cổng cùng mã thông báo Bearer vào %LOCALAPPDATA%\HyperWhisper\local-api.json với quyền truy cập tệp hạn chế.</value>
   </data>
   <data name="settings.localApi.toggle.enabled" xml:space="preserve">
-    <value>Server enabled</value>
+    <value>Máy chủ đã bật</value>
   </data>
   <data name="settings.localApi.toggle.disabled" xml:space="preserve">
-    <value>Server disabled</value>
+    <value>Máy chủ đã tắt</value>
   </data>
   <data name="settings.localApi.docs" xml:space="preserve">
-    <value>Docs</value>
+    <value>Tài liệu</value>
   </data>
   <data name="settings.localApi.tab.connection" xml:space="preserve">
-    <value>Connection</value>
+    <value>Kết nối</value>
   </data>
   <data name="settings.localApi.tab.mcp" xml:space="preserve">
-    <value>MCP setup</value>
+    <value>Thiết lập MCP</value>
   </data>
   <data name="settings.localApi.tab.curl" xml:space="preserve">
     <value>cURL</value>
   </data>
   <data name="settings.localApi.row.port" xml:space="preserve">
-    <value>Port</value>
+    <value>Cổng</value>
   </data>
   <data name="settings.localApi.row.token" xml:space="preserve">
-    <value>Bearer token</value>
+    <value>Mã thông báo Bearer</value>
   </data>
   <data name="settings.localApi.row.portFile" xml:space="preserve">
-    <value>Port file</value>
+    <value>Tệp cổng</value>
   </data>
   <data name="settings.localApi.copy" xml:space="preserve">
-    <value>Copy</value>
+    <value>Sao chép</value>
   </data>
   <data name="settings.localApi.reveal" xml:space="preserve">
-    <value>Reveal</value>
+    <value>Hiển thị</value>
   </data>
   <data name="settings.localApi.hide" xml:space="preserve">
-    <value>Hide</value>
+    <value>Ẩn</value>
   </data>
   <data name="settings.localApi.regenerate" xml:space="preserve">
-    <value>Regenerate</value>
+    <value>Tạo lại</value>
   </data>
   <data name="settings.localApi.show" xml:space="preserve">
-    <value>Show</value>
+    <value>Hiển thị</value>
   </data>
   <data name="settings.localApi.helperAuth" xml:space="preserve">
-    <value>Sent as Authorization: Bearer &lt;token&gt;. Required on every endpoint except /health.</value>
+    <value>Gửi dưới dạng Authorization: Bearer &lt;token&gt;. Bắt buộc với mọi điểm cuối trừ /health.</value>
   </data>
   <data name="settings.localApi.mcp.caption" xml:space="preserve">
-    <value>Drop into Cursor, Claude Code, or Claude Desktop's mcpServers block. The wrapper auto-reads the port and token from the discovery file at startup — no secrets in client config.</value>
+    <value>Dán vào phần mcpServers của Cursor, Claude Code hoặc Claude Desktop. Trình bao tự đọc cổng và mã thông báo từ tệp thông tin kết nối khi khởi động — không cần lưu thông tin bí mật trong cấu hình ứng dụng.</value>
   </data>
   <data name="settings.localApi.mcp.guide" xml:space="preserve">
-    <value>MCP setup guide</value>
+    <value>Hướng dẫn thiết lập MCP</value>
   </data>
   <data name="settings.localApi.curl.caption" xml:space="preserve">
-    <value>Pre-filled with your port and token.</value>
+    <value>Đã điền sẵn cổng và mã thông báo của bạn.</value>
   </data>
   <data name="settings.localApi.action.tokenUnavailable" xml:space="preserve">
     <value>Token chưa sẵn sàng.</value>
@@ -2105,13 +2123,13 @@ You can re-download it later.</value>
     <value>Đã sao chép vào bảng nhớ tạm.</value>
   </data>
   <data name="settings.localApi.status.idle" xml:space="preserve">
-    <value>No network sockets bound.</value>
+    <value>Không có cổng mạng nào đang mở.</value>
   </data>
   <data name="settings.localApi.status.starting" xml:space="preserve">
-    <value>Starting…</value>
+    <value>Đang khởi động…</value>
   </data>
   <data name="settings.localApi.status.running" xml:space="preserve">
-    <value>127.0.0.1:{0} · token ••••{1}</value>
+    <value>127.0.0.1:{0} · mã ••••{1}</value>
   </data>
   <data name="settings.backup.export.section.modes" xml:space="preserve">
     <value>Chế độ</value>
@@ -2198,10 +2216,10 @@ You can re-download it later.</value>
     <value>Meta</value>
   </data>
   <data name="settings.api.provider.meta.description" xml:space="preserve">
-    <value>Meta Muse Voice Transcribe 1.0 - batch transcription with your own Meta Model API key</value>
+    <value>Meta Muse Voice Transcribe 1.0 - chuyển giọng nói thành văn bản hàng loạt bằng khóa API Meta Model của bạn</value>
   </data>
   <data name="mode.editor.provider.meta.tooltip" xml:space="preserve">
-    <value>Use your own Meta Model API key for Muse batch transcription</value>
+    <value>Dùng khóa API Meta Model của bạn để chuyển giọng nói thành văn bản hàng loạt bằng Muse</value>
   </data>
   <data name="onboarding.window.title" xml:space="preserve">
     <value>Thiết lập HyperWhisper</value>
@@ -2738,7 +2756,7 @@ You can re-download it later.</value>
     <value>Đã lưu API key. Nhà cung cấp này không có cách nào kiểm tra key mà không chuyển đổi, nên key sẽ được xác minh trong lần đọc chính tả đầu tiên của bạn.</value>
   </data>
   <data name="errors.textNotDelivered" xml:space="preserve">
-    <value>HyperWhisper could not deliver the transcript: it was neither pasted nor copied to the clipboard. It is saved in History.</value>
+    <value>HyperWhisper không thể gửi bản chép lời: nội dung không được dán hoặc sao chép vào bảng nhớ tạm. Bản chép lời đã được lưu trong Lịch sử.</value>
   </data>
   <data name="app.unknown.error" xml:space="preserve">
     <value>Đã xảy ra lỗi không xác định</value>

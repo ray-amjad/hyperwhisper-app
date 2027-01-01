@@ -272,6 +272,10 @@ static async Task ModeChangeResumesRecording()
 static async Task ErrorsAreNormalized()
 {
     using var fixture = OverlayFixture.Create();
+    fixture.Controller.ShowError(LinuxRecordingOverlayError.NoSpeechDetected, 9.1);
+    Assert(fixture.ViewModel.StatusText == $"No speech detected · {9.1} credits", "silent charge was hidden");
+    fixture.Controller.ShowError(LinuxRecordingOverlayError.NoSpeechDetected, 0);
+    Assert(fixture.ViewModel.StatusText == TestText.Get("linux.overlay.error.no_speech"), "free silence showed a charge");
     fixture.Controller.ShowError(LinuxRecordingOverlayError.ProviderUnavailable);
     Assert(fixture.ViewModel.State == LinuxRecordingOverlayState.Error, "error was not shown");
     Assert(fixture.ViewModel.StatusText == TestText.Get("linux.overlay.error.provider"), "error text was not normalized");
@@ -309,6 +313,9 @@ static async Task CancelTransitionsToHidden()
     fixture.Controller.ShowRecording(LinuxOverlayModeLabel.Create("Default"));
     fixture.Controller.Cancel();
     Assert(fixture.ViewModel.State == LinuxRecordingOverlayState.Cancelled, "cancel feedback was not shown");
+    Assert(fixture.ViewModel.StatusText == "Recording cancelled", "recording cancellation text changed");
+    fixture.Controller.Cancel(fileTranscription: true);
+    Assert(fixture.ViewModel.StatusText == "File transcription cancelled", "file cancellation named a recording");
     fixture.Delay.CompleteLatest();
     await WaitUntil(() => fixture.ViewModel.State == LinuxRecordingOverlayState.Hidden);
 }

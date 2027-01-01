@@ -307,16 +307,18 @@ struct CloudAudioFormatRecoveryTests {
                     throw Self.unsupportedFormat
                 }
             )
-            Issue.record("Expected the original 415")
+            Issue.record("Expected a size refusal")
         } catch let error as TranscriptionError {
-            // The server checks its byte cap BEFORE its format gate, so uploading
-            // this would swap the 415 for a 413. Keep the 415.
-            guard case .serverError(let status, _) = error, status == 415 else {
-                Issue.record("Expected serverError(415), got \(error)")
+            guard case .audioFileTooLarge(let size, let limit, let provider) = error else {
+                Issue.record("Expected audioFileTooLarge, got \(error)")
                 return
             }
+            #expect(size == overCap)
+            #expect(limit == 128 * 1024 * 1024)
+            #expect(provider == CloudProvider.hyperwhisper.displayName)
+            #expect(error.localizedDescription.contains("128 MB"))
         } catch {
-            Issue.record("Expected TranscriptionError.serverError(415), got \(error)")
+            Issue.record("Unexpected error: \(error)")
         }
 
         #expect(recorder.uploads.count == 1)
@@ -579,8 +581,7 @@ struct CloudAudioFormatRecoveryTests {
 
     @Test func retryContentTypeIsPinnedToAudioWav() {
         #expect(CloudAudioFormatRecovery.wavContentType == "audio/wav")
-        // Mirrors AZURE_MAI_MAX_BYTES (300 MB) on the server.
-        #expect(CloudAudioFormatRecovery.maxReencodedUploadBytes == 300 * 1024 * 1024)
+        #expect(CloudAudioFormatRecovery.maxReencodedUploadBytes == 128 * 1024 * 1024)
         #expect(CloudAudioFormatRecovery.metaMuseMaxReencodedUploadBytes == 32 * 1024 * 1024)
     }
 

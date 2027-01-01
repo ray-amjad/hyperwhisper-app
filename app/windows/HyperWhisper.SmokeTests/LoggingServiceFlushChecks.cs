@@ -101,6 +101,11 @@ internal static class LoggingServiceFlushChecks
             AssertTwoProcessesKeepEveryLine();
         });
 
+        run("Sentry receives one unobserved task and one flushed fatal AppDomain event", () =>
+        {
+            AssertCrashChildLeavesLastLine("sentry");
+        });
+
         run("logging: a crash by unhandled exception still leaves its last log line on disk (#985)", () =>
         {
             AssertCrashChildLeavesLastLine("plain");
@@ -171,6 +176,10 @@ internal static class LoggingServiceFlushChecks
                 { IsBackground = true }.Start();
                 held.Wait();
             }
+            else if (mode == "sentry")
+            {
+                CheckCrashReporting();
+            }
             else if (mode != "plain")
             {
                 throw new InvalidOperationException($"unknown crash child mode '{mode}'");
@@ -194,6 +203,73 @@ internal static class LoggingServiceFlushChecks
 
         Console.Error.WriteLine("crash child: the process outlived its unhandled exception");
         Environment.Exit(ChildSurvivedCrash);
+    }
+
+    // Runs only in the isolated crash child. Delay the transport so an unflushed
+    // event cannot usually beat the handler back to the caller.
+    private static void CheckCrashReporting()
+    {
+        var transport = new Program.CapturingSentryTransport(delayDelivery: true);
+        bool Delivered(int count, string type)
+        {
+            var events = transport.Payloads().Where(p => p["exception"] != null).ToList();
+            if (events.Count != count) return false;
+            var report = events[^1];
+            if (report["server_name"] != null || report["debug_meta"]?["images"] != null
+                || report.ToJsonString().Contains("task-marker") || report.ToJsonString().Contains(CrashMessage))
+                return false;
+            var outer = report["exception"]?["values"]?.AsArray().LastOrDefault();
+            return outer?["mechanism"]?["type"]?.GetValue<string>() == type
+                && outer?["mechanism"]?["handled"]?.GetValue<bool>() == false;
+        }
+
+        AppDomain.CurrentDomain.UnhandledException += HyperWhisper.App.OnAppDomainUnhandledException;
+        AppDomain.CurrentDomain.UnhandledException += (_, _) =>
+        {
+            if (Delivered(2, "AppDomain.UnhandledException"))
+                Console.WriteLine("fatal delivered before return");
+            Console.Out.Flush();
+        };
+        TaskScheduler.UnobservedTaskException += HyperWhisper.App.OnUnobservedTaskException;
+        SentryService.Initialize("https://public@example.invalid/1", "smoketest", transport);
+        // Registered last so any SDK handler would also have run by now.
+        AppDomain.CurrentDomain.UnhandledException += (_, _) =>
+        {
+            Sentry.SentrySdk.Flush(TimeSpan.FromSeconds(5));
+            if (Delivered(2, "AppDomain.UnhandledException"))
+                Console.WriteLine("two reports total");
+            Console.Out.Flush();
+        };
+
+        using var observed = new ManualResetEventSlim();
+        void Probe(object? sender, UnobservedTaskExceptionEventArgs args)
+        {
+            if (args.Observed && args.Exception.InnerException?.Message == "task-marker") observed.Set();
+        }
+        TaskScheduler.UnobservedTaskException += Probe;
+        try
+        {
+            AbandonFaultedTask();
+            for (var i = 0; i < 50 && !observed.IsSet; i++)
+            {
+                GC.Collect();
+                GC.WaitForPendingFinalizers();
+                observed.Wait(100);
+            }
+            Sentry.SentrySdk.Flush(TimeSpan.FromSeconds(5));
+            if (observed.IsSet && Delivered(1, "UnobservedTaskException"))
+                Console.WriteLine("task delivered once");
+        }
+        finally
+        {
+            TaskScheduler.UnobservedTaskException -= Probe;
+        }
+    }
+
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+    private static void AbandonFaultedTask()
+    {
+        _ = Task.FromException(new InvalidOperationException("task-marker"));
     }
 
     private static void AssertCrashChildLeavesLastLine(string mode)
@@ -231,6 +307,14 @@ internal static class LoggingServiceFlushChecks
             Assert(output.Contains("crash child: crashing"), $"the crash child never reached its crash: {output}");
             Assert(errors.Contains(CrashMessage),
                 $"the child died, but not of the unhandled exception (exit {child.ExitCode}): {errors}");
+
+            if (mode == "sentry")
+            {
+                Assert(output.Contains("task delivered once"), "expected one unobserved task report");
+                Assert(output.Contains("fatal delivered before return"), "the terminating handler did not flush a crash");
+                Assert(output.Contains("two reports total"), "a second handler also reported the fault");
+                return;
+            }
 
             var logs = Path.Combine(root, "Logs");
             var lines = Directory.Exists(logs)

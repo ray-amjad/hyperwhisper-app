@@ -378,7 +378,7 @@ final class LocalAPIServer: ObservableObject {
             address = try .inet(ip4: "127.0.0.1", port: preferredPort)
         } catch {
             self.lastError = "Failed to construct loopback address: \(error.localizedDescription)"
-            AppLogger.network.error("LocalAPI server: bind address error · \(error.localizedDescription, privacy: .public)")
+            AppLogger.network.error("LocalAPI server: bind address error · \(AppLogger.errorSummary(error), privacy: .public)")
             return
         }
         // The 10-minute handler timeout and the request-head limits (issue
@@ -410,7 +410,7 @@ final class LocalAPIServer: ObservableObject {
                     // is not the current server's error.
                     guard let self, self.server === httpServer else { return }
                     self.lastError = error.localizedDescription
-                    AppLogger.network.error("LocalAPI server has not started listening · \(error.localizedDescription, privacy: .public)")
+                    AppLogger.network.error("LocalAPI server has not started listening · \(AppLogger.errorSummary(error), privacy: .public)")
                 }
             }
             let port = await Self.extractPort(from: httpServer)
@@ -798,7 +798,7 @@ final class LocalAPIServer: ObservableObject {
         guard server === httpServer else { return }
         if preferredPort != 0, Self.isBindFailure(error) {
             defaults.removeObject(forKey: LocalAPIServerPersistedPortKey)
-            AppLogger.network.info("LocalAPI server: persisted port \(preferredPort, privacy: .public) refused (\(error.localizedDescription, privacy: .public)); clearing preference and retrying with ephemeral port")
+            AppLogger.network.info("LocalAPI server: persisted port \(preferredPort, privacy: .public) refused (\(AppLogger.errorSummary(error), privacy: .public)); clearing preference and retrying with ephemeral port")
             // Re-enter the bind step so the next bind uses port 0. Deliberately
             // NOT start(): the token is already in hand, so a second Keychain
             // read would be wasted, and that read is the one issue #655 is about.
@@ -827,7 +827,7 @@ final class LocalAPIServer: ObservableObject {
         listenWaitTask?.cancel()
         listenWaitTask = nil
         deletePortFile()
-        AppLogger.network.error("LocalAPI server stopped with error · \(error.localizedDescription, privacy: .public)")
+        AppLogger.network.error("LocalAPI server stopped with error · \(AppLogger.errorSummary(error), privacy: .public)")
     }
 
     /// Whether a run task's error is the kernel refusing the bind to the asked
@@ -869,7 +869,7 @@ final class LocalAPIServer: ObservableObject {
         do {
             try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         } catch {
-            AppLogger.network.error("LocalAPI portfile: failed to create directory · \(error.localizedDescription, privacy: .public)")
+            AppLogger.network.error("LocalAPI portfile: failed to create directory · \(AppLogger.errorSummary(error), privacy: .public)")
             return
         }
 
@@ -886,7 +886,7 @@ final class LocalAPIServer: ObservableObject {
         do {
             data = try LocalAPIResponder.encoder.encode(payload)
         } catch {
-            AppLogger.network.error("LocalAPI portfile: failed to encode payload · \(error.localizedDescription, privacy: .public)")
+            AppLogger.network.error("LocalAPI portfile: failed to encode payload · \(AppLogger.errorSummary(error), privacy: .public)")
             return
         }
 
@@ -898,7 +898,7 @@ final class LocalAPIServer: ObservableObject {
         do {
             try data.write(to: url, options: .atomic)
         } catch {
-            AppLogger.network.error("LocalAPI portfile: failed to write · \(error.localizedDescription, privacy: .public)")
+            AppLogger.network.error("LocalAPI portfile: failed to write · \(AppLogger.errorSummary(error), privacy: .public)")
             deleteExistingPortFileIfStale(expectedPort: port, expectedToken: bearerToken)
             return
         }
@@ -910,7 +910,7 @@ final class LocalAPIServer: ObservableObject {
                 ofItemAtPath: url.path
             )
         } catch {
-            AppLogger.network.warning("LocalAPI portfile: failed to restrict permissions · \(error.localizedDescription, privacy: .public)")
+            AppLogger.network.warning("LocalAPI portfile: failed to restrict permissions · \(AppLogger.errorSummary(error), privacy: .public)")
         }
     }
 
@@ -930,7 +930,7 @@ final class LocalAPIServer: ObservableObject {
             )
             return true
         } catch {
-            AppLogger.network.error("LocalAPI portfile: failed to clear immutable flag · \(error.localizedDescription, privacy: .public)")
+            AppLogger.network.error("LocalAPI portfile: failed to clear immutable flag · \(AppLogger.errorSummary(error), privacy: .public)")
             return false
         }
     }
@@ -962,11 +962,10 @@ final class LocalAPIServer: ObservableObject {
                 || existing.pid != ProcessInfo.processInfo.processIdentifier
                 || existing.token != expectedToken
         } catch let decodingError as DecodingError {
-            let errorDescription = String(describing: decodingError)
-            AppLogger.network.warning("LocalAPI portfile: existing discovery file is invalid; treating it as stale · \(errorDescription, privacy: .public)")
+            AppLogger.network.warning("LocalAPI portfile: existing discovery file is invalid; treating it as stale · \(AppLogger.errorSummary(decodingError), privacy: .public)")
             return true
         } catch {
-            AppLogger.network.warning("LocalAPI portfile: could not inspect existing discovery file; leaving it in place · \(error.localizedDescription, privacy: .public)")
+            AppLogger.network.warning("LocalAPI portfile: could not inspect existing discovery file; leaving it in place · \(AppLogger.errorSummary(error), privacy: .public)")
             return false
         }
     }
@@ -997,28 +996,18 @@ final class LocalAPIServer: ObservableObject {
         do {
             data = try Data(contentsOf: url)
         } catch {
-            AppLogger.network.warning("LocalAPI portfile: not deleting a discovery file this process cannot read · \(error.localizedDescription, privacy: .public)")
+            AppLogger.network.warning("LocalAPI portfile: not deleting a discovery file this process cannot read · \(AppLogger.errorSummary(error), privacy: .public)")
             return false
         }
         guard let namedPID = try? LocalAPIResponder.decoder.decode(LocalAPIPortFile.self, from: data).pid else {
             AppLogger.network.warning("LocalAPI portfile: deleting a discovery file that is not valid JSON")
             return removePortFile(at: url)
         }
-        guard namedPID == ownerPID || !isProcessAlive(namedPID) else {
+        guard namedPID == ownerPID || !DarwinProcess.isAlive(namedPID) else {
             AppLogger.network.info("LocalAPI portfile: leaving the discovery file in place — it names live pid \(namedPID, privacy: .public), not this process")
             return false
         }
         return removePortFile(at: url)
-    }
-
-    /// True when `pid` names a running process. `kill(pid, 0)` sends nothing;
-    /// EPERM means the process exists but belongs to someone else, so it counts
-    /// as alive. A pid of 0 or below is no process (and `kill(0, …)` would
-    /// address this process group), so it counts as dead.
-    nonisolated static func isProcessAlive(_ pid: Int32) -> Bool {
-        guard pid > 0 else { return false }
-        if kill(pid, 0) == 0 { return true }
-        return errno != ESRCH
     }
 
     /// Unconditionally remove the discovery file. Callers decide whose it is.
@@ -1031,7 +1020,7 @@ final class LocalAPIServer: ObservableObject {
             try FileManager.default.removeItem(at: url)
             return true
         } catch {
-            AppLogger.network.error("LocalAPI portfile: failed to delete · \(error.localizedDescription, privacy: .public)")
+            AppLogger.network.error("LocalAPI portfile: failed to delete · \(AppLogger.errorSummary(error), privacy: .public)")
             return false
         }
     }

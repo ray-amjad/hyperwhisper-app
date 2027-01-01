@@ -178,7 +178,7 @@ private final class FailedWriterFetchPersistenceController: PersistenceControlle
 /// (#2505). A loaded `macos-26` runner can freeze the whole test process for
 /// 20-90 s, so both bounds sit above that. `releasedByTest` makes the ordering
 /// itself the assertion.
-private final class AutoDeleteWriterGate: @unchecked Sendable {
+final class AutoDeleteWriterGate: @unchecked Sendable {
     static let enterSeconds: Double = 120
     static let selfReleaseSeconds: Double = 300
 
@@ -308,6 +308,60 @@ struct AutoDeleteCleanupServiceTests {
         // generated `Transcript` subclass.
         let request: NSFetchRequest<Transcript> = Transcript.fetchRequest()
         return try context.count(for: request)
+    }
+
+    @Test(arguments: [true, false])
+    func cleanupDismissesOnlyTheExpiredPendingRetry(matches: Bool) async throws {
+        let directory = try makeTemporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let expired = try makeFile(in: directory, byteCount: 128)
+        let other = try makeFile(in: directory, byteCount: 128)
+        let pending = matches ? expired : other
+        let persistence = PersistenceController(inMemory: true)
+        let context = persistence.container.viewContext
+        let row = insertTranscript(into: context, date: Date().addingTimeInterval(-120), audioFilePath: expired)
+        row.status = "failed"
+        try context.save()
+
+        let state = AppState()
+        state.pendingRetryAudioPath = pending
+        state.pendingRetryNeedsModePick = true
+        state.showRecordingDialog = true
+        let service = AutoDeleteCleanupService(
+            settingsManager: FixedAutoDeleteSettings(enabled: true), persistenceController: persistence, appState: state
+        )
+        let stats = await service.performCleanup()
+        #expect(stats?.transcriptsDeleted == 1)
+        #expect(state.pendingRetryAudioPath == (matches ? nil : pending))
+        #expect(state.pendingRetryNeedsModePick == !matches)
+        #expect(state.showRecordingDialog == !matches)
+    }
+
+    @Test(arguments: [true, false])
+    func cleanupMatchesTheFailedRowWhenAudioIsShared(expiredIsPending: Bool) async throws {
+        let directory = try makeTemporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let path = try makeFile(in: directory, byteCount: 128)
+        let persistence = PersistenceController(inMemory: true)
+        let context = persistence.container.viewContext
+        let expired = insertTranscript(into: context, date: Date().addingTimeInterval(-120), audioFilePath: path)
+        let recent = insertTranscript(into: context, date: Date(), audioFilePath: path)
+        expired.status = "failed"
+        recent.status = "failed"
+        try context.save()
+        let id = (expiredIsPending ? expired : recent).objectID
+        let state = AppState()
+        state.pendingRetryAudioPath = path
+        state.pendingRetryFailedRowWrite = Task { id }
+        state.showRecordingDialog = true
+        let service = AutoDeleteCleanupService(
+            settingsManager: FixedAutoDeleteSettings(enabled: true), persistenceController: persistence, appState: state
+        )
+        let stats = await service.performCleanup()
+        #expect(stats?.transcriptsDeleted == 1)
+        #expect(FileManager.default.fileExists(atPath: path))
+        #expect(state.pendingRetryAudioPath == (expiredIsPending ? nil : path))
+        #expect(state.showRecordingDialog == !expiredIsPending)
     }
 
     /// The production persistence operation must return only the ordered value

@@ -352,6 +352,8 @@
 "settings.shortcuts.pushToTalk.mode.disabled" = "Disabilitato";
 "settings.shortcuts.pushToTalk.mode.fn" = "Tasto FN";
 "settings.shortcuts.pushToTalk.mode.control" = "Tasto Control";
+"settings.shortcuts.pushToTalk.mode.rightCommand" = "Tasto Comando destro";
+"settings.shortcuts.pushToTalk.holdRightCommand" = "Tieni premuto Comando destro";
 "settings.shortcuts.pushToTalk.mode.custom" = "Scorciatoia Personalizzata";
 
 "settings.shortcuts.pushToTalk.doublePress.title" = "Doppia pressione per bloccare la registrazione";
@@ -509,7 +511,7 @@
 "onboarding.tryIt.note" = "Attiva Accessibilità in seguito e il testo arriverà direttamente al cursore.";
 "onboarding.tryIt.listening" = "In ascolto";
 "onboarding.tryIt.empty" = "Ancora niente. Avvia una registrazione per vedere il testo comparire qui.";
-"onboarding.tryIt.transcriptMeta" = "%1$d parole · %2$@";
+"onboarding.tryIt.transcriptMeta" = "Parole: %1$d · %2$@";
 "onboarding.tryIt.trySaying" = "Prova a dire";
 "onboarding.tryIt.sampleLine" = "«HyperWhisper trasforma ciò che dico in testo, esattamente dove sto scrivendo.»";
 "onboarding.tryIt.detail" = "Premi la scorciatoia, pronuncia la frase, premila di nuovo.";
@@ -902,6 +904,8 @@ Aggiorna queste modalità per usare un modello diverso prima di eliminarlo.";
 "transcription.error.providerNotAvailable" = "Il provider di trascrizione non è disponibile. Controlla le impostazioni e riprova.";
 "transcription.error.providerNotAvailable.provider" = "%@ non è disponibile. Controlla le impostazioni e riprova.";
 "transcription.error.providerNotAvailable.detail" = "%@ non è disponibile: %@";
+"transcription.error.speechAsset.unsupported" = "Questa lingua non è supportata. Scegli un’altra lingua.";
+"transcription.error.speechAsset.installation" = "Impossibile installare le risorse per il riconoscimento vocale. Riprova.";
 "transcription.error.modelNotDownloaded" = "Scarica prima un modello";
 "transcription.error.modelNotDownloaded.modelAndMode" = "La modalità %1$@ usa %2$@, che non è scaricato. Scaricalo in Libreria modelli.";
 "transcription.error.modelNotDownloaded.model" = "%1$@ non è scaricato. Scaricalo in Libreria modelli.";

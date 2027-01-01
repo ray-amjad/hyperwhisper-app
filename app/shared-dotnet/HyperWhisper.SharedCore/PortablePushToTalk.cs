@@ -241,24 +241,22 @@ public static class PortablePushToTalkCore
     /// A monotonic reading — <c>Environment.TickCount64</c>, never a wall clock.
     /// </param>
     /// <param name="keyPhysicallyHeld">
-    /// Only read for <see cref="PortablePttEvent.KeyUpDebounceTimeout"/>: the
-    /// head's hardware cross-check, taken after the key event has been fully
-    /// delivered. Windows passes <c>GetAsyncKeyState</c>; a head with no such
-    /// probe passes <c>false</c> and the machine falls back to its own
-    /// <see cref="PortablePttMachineState.KeyDown"/>.
+    /// Omit on every event if the caller has no hardware probe. Windows passes
+    /// a value on every step and samples GetAsyncKeyState only when the
+    /// key-up debounce timer fires, after the hook has returned.
     /// </param>
     public static PortablePttStepResult Step(
         PortablePttMachineState state,
         PortablePttEvent @event,
         ulong nowMs,
         PortablePttConfig config,
-        bool keyPhysicallyHeld = false)
+        bool? keyPhysicallyHeld = null)
     {
         var result = HyperwhisperCoreMethods.PttStep(
             ToCore(state),
-            ToCore(@event, keyPhysicallyHeld),
+            ToCore(@event, keyPhysicallyHeld.GetValueOrDefault()),
             nowMs,
-            ToCore(config));
+            ToCore(config, keyPhysicallyHeld.HasValue));
 
         var timers = new List<PortablePttTimerCommand>(result.@timers.Count);
         foreach (var command in result.@timers)
@@ -285,13 +283,14 @@ public static class PortablePushToTalkCore
     private static HwPttMachineState ToCore(PortablePttMachineState state) =>
         new(ToCore(state.State), state.KeyDown, state.EnteredViaHold, state.FirstTapMs, state.LastLockMs);
 
-    private static HwPttConfig ToCore(PortablePttConfig config) =>
+    private static HwPttConfig ToCore(PortablePttConfig config, bool hasHardwareProbe) =>
         new(
             config.ActivationDelayMs,
             config.DoublePressWindowMs,
             config.MinimumLockMs,
             config.KeyUpDebounceMs,
-            config.DoublePressLock);
+            config.DoublePressLock,
+            hasHardwareProbe);
 
     private static HwPttEvent ToCore(PortablePttEvent @event, bool keyPhysicallyHeld) => @event switch
     {

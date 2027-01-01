@@ -164,6 +164,20 @@ internal static class RecordingIdChecks
             Assert(rig.Cloud.Ids.Count == 5, "a local mode sent a request");
         }));
 
+        run("hosted cleanup: rejected markers keep the transcript after one request", () => WithRig(rig =>
+        {
+            var mode = HostedMode(cleanUp: true);
+            foreach (var corrected in new[] { "<<", "--transcript--hello world--endtranscript--", "<screen_context>sample</screen_context>" })
+            {
+                rig.Cloud.Corrected = corrected;
+                rig.Cloud.Reply(200);
+                var before = rig.Cloud.Paths.Count;
+                var result = Await(rig.PostProcessing.ProcessAsync("hello world", mode, new ApplicationContext()));
+                Assert(rig.Cloud.Paths.Count == before + 1 && rig.Cloud.Paths[^1] == "/post-process", "expected one cleanup request");
+                Assert(!result.WasApplied && result.Text == "hello world", $"accepted hosted markers: {corrected}");
+            }
+        }));
+
         run("recording id: the routed Azure and Google requests carry it", () => WithRig(rig =>
         {
             foreach (var provider in new[] { "azure-mai", "google-chirp" })
@@ -269,6 +283,7 @@ internal static class RecordingIdChecks
         public List<string?> Ids { get; } = new();
         public List<string> Paths { get; } = new();
         public Action? OnSend { get; set; }
+        public string Corrected { get; set; } = "clean words";
 
         public void Reply(params int[] statuses)
         {
@@ -287,7 +302,7 @@ internal static class RecordingIdChecks
             var response = new HttpResponseMessage((HttpStatusCode)status)
             {
                 Content = new StringContent(status == 200
-                    ? "{\"text\":\"cloud words\",\"corrected\":\"clean words\"}"
+                    ? System.Text.Json.JsonSerializer.Serialize(new { text = "cloud words", corrected = Corrected })
                     : "{\"error\":\"refused\"}"),
             };
             if (status == 503) response.Headers.TryAddWithoutValidation("Retry-After", "0");

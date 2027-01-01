@@ -63,6 +63,9 @@ import CoreMedia
 /// - Log processing statistics
 struct VADProcessingResult {
 
+    /// Scoped to the provider call so overlapping passes cannot share a trim decision.
+    @TaskLocal static var currentAudioWasTrimmed: Bool = false
+
     /// The final audio URL to use for transcription.
     ///
     /// This may be:

@@ -118,7 +118,7 @@
 
   <!-- Home Page -->
   <data name="home.welcome.title" xml:space="preserve">
-    <value>Welcome to HyperWhisper</value>
+    <value>ยินดีต้อนรับสู่ HyperWhisper</value>
   </data>
 
   <!-- History Page -->
@@ -165,28 +165,28 @@
     <value>แสดงต้นฉบับ</value>
   </data>
   <data name="history.action.deleteSelected" xml:space="preserve">
-    <value>Delete Selected</value>
+    <value>ลบรายการที่เลือก</value>
   </data>
   <data name="history.selection.count" xml:space="preserve">
     <value>เลือกการบันทึกแล้ว {0} รายการ</value>
   </data>
   <data name="history.audio.notAvailable" xml:space="preserve">
-    <value>Audio file not available</value>
+    <value>ไฟล์เสียงไม่พร้อมใช้งาน</value>
   </data>
   <data name="history.audio.loadFailed" xml:space="preserve">
     <value>ไม่สามารถโหลดไฟล์เสียงได้</value>
   </data>
   <data name="history.badge.originalTranscript" xml:space="preserve">
-    <value>Original</value>
+    <value>ต้นฉบับ</value>
   </data>
   <data name="history.context.retryWith" xml:space="preserve">
     <value>ลองใหม่ด้วย...</value>
   </data>
   <data name="history.empty.noRecordings" xml:space="preserve">
-    <value>No recordings yet</value>
+    <value>ยังไม่มีการบันทึก</value>
   </data>
   <data name="history.status.retrying" xml:space="preserve">
-    <value>Retrying...</value>
+    <value>กำลังลองใหม่...</value>
   </data>
   <data name="history.savedLater.databaseLocked" xml:space="preserve">
     <value>มีโปรแกรมอื่นล็อกฐานข้อมูลประวัติอยู่ เราเก็บการบันทึกไว้แล้วและจะบันทึกลงในประวัติเมื่อฐานข้อมูลว่าง</value>
@@ -223,13 +223,13 @@
 
   <!-- Mode Editor -->
   <data name="mode.editor.title.create" xml:space="preserve">
-    <value>Create New Mode</value>
+    <value>สร้างโหมดใหม่</value>
   </data>
   <data name="mode.editor.title.edit" xml:space="preserve">
-    <value>Edit Mode</value>
+    <value>แก้ไขโหมด</value>
   </data>
   <data name="mode.editor.field.name" xml:space="preserve">
-    <value>Name</value>
+    <value>ชื่อ</value>
   </data>
   <data name="mode.editor.field.name.defaultLocked" xml:space="preserve">
     <value>นี่คือโหมดเริ่มต้น จึงไม่สามารถเปลี่ยนชื่อได้ คุณสามารถเปลี่ยนชื่อโหมดอื่นได้</value>
@@ -238,10 +238,10 @@
     <value>มีโหมดที่ใช้ชื่อนี้อยู่แล้ว</value>
   </data>
   <data name="mode.editor.field.provider" xml:space="preserve">
-    <value>Provider</value>
+    <value>ผู้ให้บริการ</value>
   </data>
   <data name="mode.editor.field.language" xml:space="preserve">
-    <value>Language</value>
+    <value>ภาษา</value>
   </data>
   <data name="mode.editor.field.source" xml:space="preserve">
     <value>แหล่งที่มา</value>
@@ -259,13 +259,13 @@
     <value>{0} (แนะนำ)</value>
   </data>
   <data name="mode.editor.section.basic" xml:space="preserve">
-    <value>Basic Settings</value>
+    <value>การตั้งค่าพื้นฐาน</value>
   </data>
   <data name="mode.editor.section.transcription" xml:space="preserve">
-    <value>Transcription Model</value>
+    <value>โมเดลถอดเสียง</value>
   </data>
   <data name="mode.editor.section.postProcessing" xml:space="preserve">
-    <value>Post Processing</value>
+    <value>การประมวลผลภายหลัง</value>
   </data>
   <data name="mode.editor.section.punctuation" xml:space="preserve">
     <value>ภาษา</value>
@@ -279,7 +279,7 @@
     <value>สิ่งนี้ช่วยให้ซอฟต์แวร์รู้จักชื่อ ตัวย่อ คำสแลง หรือคำจากภาษาอื่นเมื่อผสมภาษา</value>
   </data>
   <data name="common.update" xml:space="preserve">
-    <value>Update</value>
+    <value>อัปเดต</value>
   </data>
   <data name="vocabulary.word.column" xml:space="preserve">
     <value>คำศัพท์/วลี</value>
@@ -353,35 +353,35 @@
 
   <!-- Settings Page -->
   <data name="settings.title" xml:space="preserve">
-    <value>Settings</value>
+    <value>การตั้งค่า</value>
   </data>
   <!-- Settings Navigation -->
   <data name="settings.nav.general" xml:space="preserve">
-    <value>General</value>
+    <value>ทั่วไป</value>
   </data>
   <data name="settings.nav.appearance" xml:space="preserve">
-    <value>Appearance</value>
+    <value>รูปลักษณ์</value>
   </data>
   <data name="settings.nav.cloud" xml:space="preserve">
     <value>HyperWhisper Cloud</value>
   </data>
   <data name="settings.nav.storage" xml:space="preserve">
-    <value>Storage</value>
+    <value>ที่เก็บข้อมูล</value>
   </data>
   <data name="settings.nav.models" xml:space="preserve">
     <value>คลังโมเดล</value>
   </data>
   <data name="settings.nav.apiKeys" xml:space="preserve">
-    <value>API Keys</value>
+    <value>คีย์ API</value>
   </data>
   <data name="settings.nav.output" xml:space="preserve">
-    <value>Text Output</value>
+    <value>ผลลัพธ์ข้อความ</value>
   </data>
   <data name="settings.nav.shortcuts" xml:space="preserve">
-    <value>Shortcuts</value>
+    <value>ปุ่มลัด</value>
   </data>
   <data name="settings.nav.about" xml:space="preserve">
-    <value>About</value>
+    <value>เกี่ยวกับ</value>
   </data>
   <data name="settings.section.storage" xml:space="preserve">
     <value>ที่เก็บข้อมูล</value>
@@ -399,18 +399,18 @@
     <value>ผลลัพธ์ข้อความ</value>
   </data>
   <data name="settings.section.about" xml:space="preserve">
-    <value>About</value>
+    <value>เกี่ยวกับ</value>
   </data>
 
   <!-- Settings - General -->
   <data name="settings.general.title" xml:space="preserve">
-    <value>General</value>
+    <value>ทั่วไป</value>
   </data>
   <data name="settings.general.launchAtLogin.title" xml:space="preserve">
     <value>เปิดตัวเมื่อเข้าสู่ระบบ</value>
   </data>
   <data name="settings.general.launchAtLogin.subtitle" xml:space="preserve">
-    <value>Start HyperWhisper automatically when you log in.</value>
+    <value>เริ่ม HyperWhisper โดยอัตโนมัติเมื่อคุณเข้าสู่ระบบ</value>
   </data>
   <data name="settings.general.launchAtLogin.isolatedProfileNote" xml:space="preserve">
     <value>ไม่พร้อมใช้งานในโปรไฟล์ทดสอบ บิลด์นี้ใช้โฟลเดอร์ข้อมูลแอปแยกต่างหาก จึงไม่เปลี่ยนรายการเข้าสู่ระบบของแอปที่ติดตั้งไว้</value>
@@ -419,25 +419,25 @@
     <value>เปิดตัวแบบย่อขนาด</value>
   </data>
   <data name="settings.general.launchMinimized.subtitle" xml:space="preserve">
-    <value>Start HyperWhisper hidden in the system tray.</value>
+    <value>เริ่ม HyperWhisper โดยซ่อนไว้ในถาดระบบ</value>
   </data>
   <data name="settings.general.minimizeToTray.title" xml:space="preserve">
-    <value>Minimize to system tray</value>
+    <value>ย่อลงถาดระบบ</value>
   </data>
   <data name="settings.general.minimizeToTray.subtitle" xml:space="preserve">
-    <value>Closing the window minimizes to tray instead of quitting</value>
+    <value>เมื่อปิดหน้าต่าง ให้ย่อลงถาดระบบแทนการออกจากแอป</value>
   </data>
   <data name="settings.general.showRecordingWindow.title" xml:space="preserve">
     <value>แสดงหน้าต่างการบันทึก</value>
   </data>
   <data name="settings.general.showRecordingWindow.subtitle" xml:space="preserve">
-    <value>Display the recording overlay with audio visualization</value>
+    <value>แสดงหน้าต่างการบันทึกพร้อมภาพระดับเสียง</value>
   </data>
   <data name="settings.general.errorLogging.title" xml:space="preserve">
     <value>บันทึกข้อผิดพลาด</value>
   </data>
   <data name="settings.general.errorLogging.subtitle" xml:space="preserve">
-    <value>Automatically send crash reports to help us fix issues. Your transcriptions are never sent.</value>
+    <value>ส่งรายงานข้อขัดข้องโดยอัตโนมัติเพื่อช่วยเราแก้ปัญหา โดยจะไม่ส่งบทถอดเสียงของคุณ</value>
   </data>
   <data name="settings.general.shareSpeedData.title" xml:space="preserve">
     <value>แชร์ข้อมูลความเร็วแบบไม่ระบุตัวตน</value>
@@ -452,36 +452,36 @@
     <value>อัปเดตอัตโนมัติ</value>
   </data>
   <data name="settings.general.autoUpdate.subtitle" xml:space="preserve">
-    <value>Silently check for new versions on startup</value>
+    <value>ตรวจหาเวอร์ชันใหม่เมื่อเปิดแอปโดยไม่รบกวนคุณ</value>
   </data>
 
   <!-- Settings - Appearance -->
   <data name="settings.appearance.title" xml:space="preserve">
-    <value>Appearance</value>
+    <value>รูปลักษณ์</value>
   </data>
   <data name="settings.appearance.theme.title" xml:space="preserve">
-    <value>Theme</value>
+    <value>ธีม</value>
   </data>
   <data name="settings.appearance.theme.subtitle" xml:space="preserve">
-    <value>Choose your preferred color scheme</value>
+    <value>เลือกชุดสีที่ต้องการ</value>
   </data>
   <data name="settings.appearance.theme.system" xml:space="preserve">
-    <value>System default</value>
+    <value>ตามค่าเริ่มต้นของระบบ</value>
   </data>
   <data name="settings.appearance.theme.system.subtitle" xml:space="preserve">
-    <value>Automatically switch between light and dark based on Windows settings</value>
+    <value>สลับระหว่างธีมสว่างและมืดตามการตั้งค่า Windows โดยอัตโนมัติ</value>
   </data>
   <data name="settings.appearance.theme.light" xml:space="preserve">
-    <value>Light</value>
+    <value>สว่าง</value>
   </data>
   <data name="settings.appearance.theme.light.subtitle" xml:space="preserve">
-    <value>Always use light theme with bright backgrounds</value>
+    <value>ใช้ธีมสว่างที่มีพื้นหลังสีอ่อนเสมอ</value>
   </data>
   <data name="settings.appearance.theme.dark" xml:space="preserve">
-    <value>Dark</value>
+    <value>มืด</value>
   </data>
   <data name="settings.appearance.theme.dark.subtitle" xml:space="preserve">
-    <value>Always use dark theme for reduced eye strain</value>
+    <value>ใช้ธีมมืดเสมอเพื่อลดอาการล้าตา</value>
   </data>
   <data name="settings.appearance.theme.restart.title" xml:space="preserve">
     <value>ต้องเริ่มแอปใหม่</value>
@@ -512,34 +512,34 @@
     <value>รีเฟรช</value>
   </data>
   <data name="settings.credits.minutesRemaining" xml:space="preserve">
-    <value>minutes remaining</value>
+    <value>นาทีที่เหลือ</value>
   </data>
   <data name="settings.credits.loading" xml:space="preserve">
     <value>กำลังโหลดยอดคงเหลือเครดิต...</value>
   </data>
   <data name="settings.credits.lowWarning" xml:space="preserve">
-    <value>Your credits are running low. Consider adding more credits to continue using HyperWhisper Cloud.</value>
+    <value>เครดิตของคุณใกล้หมดแล้ว โปรดเติมเครดิตเพื่อใช้ HyperWhisper Cloud ต่อ</value>
   </data>
   <data name="settings.credits.exhaustedWarning" xml:space="preserve">
-    <value>Your credits are exhausted. Add credits to continue using HyperWhisper Cloud transcription.</value>
+    <value>เครดิตของคุณหมดแล้ว เติมเครดิตเพื่อใช้การถอดเสียงผ่าน HyperWhisper Cloud ต่อ</value>
   </data>
   <data name="settings.credits.accountInfo.title" xml:space="preserve">
-    <value>Account Information</value>
+    <value>ข้อมูลบัญชี</value>
   </data>
   <data name="settings.credits.accountInfo.credits" xml:space="preserve">
-    <value>Credits</value>
+    <value>เครดิต</value>
   </data>
   <data name="settings.credits.accountInfo.costPerMinute" xml:space="preserve">
-    <value>Cost per Minute</value>
+    <value>ค่าใช้จ่ายต่อนาที</value>
   </data>
   <data name="settings.credits.accountInfo.accountType" xml:space="preserve">
-    <value>Account Type</value>
+    <value>ประเภทบัญชี</value>
   </data>
   <data name="settings.credits.accountInfo.customerId" xml:space="preserve">
-    <value>Customer ID</value>
+    <value>รหัสลูกค้า</value>
   </data>
   <data name="settings.credits.accountInfo.dailyReset" xml:space="preserve">
-    <value>Daily Reset</value>
+    <value>รีเซ็ตรายวัน</value>
   </data>
   <data name="settings.credits.error.title" xml:space="preserve">
     <value>ไม่สามารถโหลดยอดคงเหลือเครดิต</value>
@@ -599,45 +599,45 @@
     <value>คีย์ API สำหรับการปรับปรุงข้อความและการจัดรูปแบบที่ขับเคลื่อนด้วย AI</value>
   </data>
   <data name="settings.api.show" xml:space="preserve">
-    <value>Show</value>
+    <value>แสดง</value>
   </data>
   <data name="settings.api.hide" xml:space="preserve">
-    <value>Hide</value>
+    <value>ซ่อน</value>
   </data>
   <!-- API Provider Descriptions - Transcription -->
   <data name="settings.api.provider.openai.description" xml:space="preserve">
-    <value>OpenAI's Whisper API for cloud-based transcription</value>
+    <value>API Whisper ของ OpenAI สำหรับถอดเสียงบนคลาวด์</value>
   </data>
   <data name="settings.api.provider.groq.description" xml:space="preserve">
-    <value>Groq Cloud's fast Whisper API with low latency</value>
+    <value>API ของ Groq Cloud สำหรับ Whisper ที่ตอบสนองรวดเร็ว</value>
   </data>
   <data name="settings.api.provider.deepgram.description" xml:space="preserve">
-    <value>Deepgram Nova family models with domain-specific tuning</value>
+    <value>โมเดลตระกูล Deepgram Nova ที่ปรับแต่งตามสาขาเฉพาะ</value>
   </data>
   <data name="settings.api.provider.assemblyai.description" xml:space="preserve">
     <value>โมเดลแปลงเสียงเป็นข้อความ Universal-2 และ Universal-3 Pro ของ AssemblyAI</value>
   </data>
   <data name="settings.api.provider.elevenlabs.description" xml:space="preserve">
-    <value>ElevenLabs Scribe transcription with rich timestamps and diarization</value>
+    <value>ElevenLabs Scribe ถอดเสียงพร้อมเวลาแต่ละช่วงและแยกผู้พูดอย่างละเอียด</value>
   </data>
   <data name="settings.api.provider.mistral.description" xml:space="preserve">
     <value>การถอดเสียงด้วย Voxtral ของ Mistral และโมเดล Mistral สำหรับการปรับปรุงข้อความ</value>
   </data>
   <!-- API Provider Descriptions - Post-Processing -->
   <data name="settings.api.provider.openai.post.description" xml:space="preserve">
-    <value>OpenAI's GPT models for text enhancement</value>
+    <value>โมเดล GPT ของ OpenAI สำหรับปรับปรุงข้อความ</value>
   </data>
   <data name="settings.api.provider.anthropic.description" xml:space="preserve">
-    <value>Anthropic's Claude models for advanced text processing</value>
+    <value>โมเดล Claude ของ Anthropic สำหรับประมวลผลข้อความขั้นสูง</value>
   </data>
   <data name="settings.api.provider.gemini.description" xml:space="preserve">
     <value>โมเดล Gemini ของ Google สำหรับการถอดเสียงและการปรับปรุงข้อความ</value>
   </data>
   <data name="settings.api.provider.groq.post.description" xml:space="preserve">
-    <value>Groq's ultra-fast LLM inference for text enhancement</value>
+    <value>Groq ประมวลผลLLMได้รวดเร็วมากเพื่อปรับปรุงข้อความ</value>
   </data>
   <data name="settings.api.provider.cerebras.description" xml:space="preserve">
-    <value>Cerebras ultra-fast inference for text enhancement</value>
+    <value>Cerebras ประมวลผลอย่างรวดเร็วมากเพื่อปรับปรุงข้อความ</value>
   </data>
   <data name="settings.api.provider.grok.description" xml:space="preserve">
     <value>SpaceXAI Grok API แปลงเสียงพูดเป็นข้อความ</value>
@@ -663,13 +663,13 @@
     <value>คืนค่าเนื้อหาคลิปบอร์ดก่อนหน้าหลังการวาง</value>
   </data>
   <data name="settings.output.clipboard.section" xml:space="preserve">
-    <value>Clipboard</value>
+    <value>คลิปบอร์ด</value>
   </data>
   <data name="settings.output.restoreDelay.subtitle" xml:space="preserve">
-    <value>Delay before restoring clipboard contents</value>
+    <value>เวลาหน่วงก่อนคืนค่าเนื้อหาในคลิปบอร์ด</value>
   </data>
   <data name="settings.output.restoreDelay.title" xml:space="preserve">
-    <value>Restore Delay</value>
+    <value>เวลาหน่วงก่อนคืนค่า</value>
   </data>
 
   <!-- Settings - Shortcuts -->
@@ -693,22 +693,22 @@
 
   <!-- Settings - About -->
   <data name="settings.about.checkUpdates" xml:space="preserve">
-    <value>Check for Updates</value>
+    <value>ตรวจหาการอัปเดต</value>
   </data>
   <data name="settings.about.checkingForUpdates" xml:space="preserve">
-    <value>Checking...</value>
+    <value>กำลังตรวจสอบ...</value>
   </data>
   <data name="settings.about.updateCheckFailed.title" xml:space="preserve">
-    <value>Update Check Failed</value>
+    <value>ตรวจหาการอัปเดตไม่สำเร็จ</value>
   </data>
   <data name="settings.about.updateCheckFailed.message" xml:space="preserve">
-    <value>Failed to check for updates: {0}</value>
+    <value>ตรวจหาการอัปเดตไม่สำเร็จ: {0}</value>
   </data>
   <data name="settings.about.appTitle" xml:space="preserve">
     <value>HyperWhisper</value>
   </data>
   <data name="settings.about.openLogFolder" xml:space="preserve">
-    <value>Open Log Folder</value>
+    <value>เปิดโฟลเดอร์ไฟล์บันทึก</value>
   </data>
 
   <!-- Recording Overlay -->
@@ -729,8 +729,11 @@
   </data>
 
   <!-- Error Messages -->
+  <data name="errors.insufficientCredits" xml:space="preserve">
+    <value>เครดิตไม่เพียงพอ เพิ่มเครดิตในการตั้งค่า</value>
+  </data>
   <data name="errors.noSpeechDetected" xml:space="preserve">
-    <value>No speech detected in the recording.</value>
+    <value>ไม่พบเสียงพูดในการบันทึก</value>
   </data>
   <data name="errors.microphoneSentNoAudio" xml:space="preserve">
     <value>ไมโครโฟนที่เลือกไม่ได้ส่งเสียงใดๆ มา ตรวจสอบอุปกรณ์อินพุตแล้วลองอีกครั้ง</value>
@@ -761,16 +764,16 @@
 
   <!-- Audio Errors -->
   <data name="audio.error.notRecording" xml:space="preserve">
-    <value>Not currently recording</value>
+    <value>ขณะนี้ไม่ได้บันทึกเสียง</value>
   </data>
   <data name="audio.error.recordingPathNotSet" xml:space="preserve">
-    <value>Internal error: recording path not set</value>
+    <value>ข้อผิดพลาดภายใน: ไม่ได้กำหนดเส้นทางการบันทึก</value>
   </data>
   <data name="audio.error.stopRecordingFailed" xml:space="preserve">
-    <value>Failed to stop recording</value>
+    <value>ไม่สามารถหยุดการบันทึกได้</value>
   </data>
   <data name="audio.error.enumerationFailed" xml:space="preserve">
-    <value>Failed to enumerate audio devices</value>
+    <value>ไม่สามารถแสดงรายการอุปกรณ์เสียงได้</value>
   </data>
 
   <!-- Settings - Models -->
@@ -778,32 +781,32 @@
     <value>ดาวน์โหลด</value>
   </data>
   <data name="settings.models.download.cancelled" xml:space="preserve">
-    <value>Download was cancelled by the user</value>
+    <value>ผู้ใช้ยกเลิกการดาวน์โหลด</value>
   </data>
   <data name="settings.models.download.failed" xml:space="preserve">
-    <value>Download failed: {0}</value>
+    <value>ดาวน์โหลดไม่สำเร็จ: {0}</value>
   </data>
 
   <!-- Post-Processing -->
   <data name="postprocessing.error.apiKeyNotSet" xml:space="preserve">
-    <value>Post-processing disabled - API key not set</value>
+    <value>ปิดการประมวลผลภายหลังแล้ว - ยังไม่ได้ตั้งค่าคีย์ API</value>
   </data>
   <data name="postprocessing.error.failed" xml:space="preserve">
-    <value>Post-processing failed, using original text</value>
+    <value>ประมวลผลภายหลังไม่สำเร็จ จึงใช้ข้อความต้นฉบับ</value>
   </data>
 
   <!-- Status Messages -->
   <data name="status.ready.withHotkey" xml:space="preserve">
-    <value>Ready - Press {0} to record</value>
+    <value>พร้อมใช้งาน - กด {0} เพื่อบันทึก</value>
   </data>
   <data name="status.audio.enumerationFailed" xml:space="preserve">
-    <value>Failed to enumerate audio devices</value>
+    <value>ไม่สามารถแสดงรายการอุปกรณ์เสียงได้</value>
   </data>
   <data name="status.model.loading" xml:space="preserve">
-    <value>Loading {0}...</value>
+    <value>กำลังโหลด {0}...</value>
   </data>
   <data name="status.model.ready" xml:space="preserve">
-    <value>{0} (Ready)</value>
+    <value>{0} (พร้อมใช้งาน)</value>
   </data>
   <data name="status.model.notActivated" xml:space="preserve">
     <value>{0} (ยังไม่ได้เปิดใช้งาน)</value>
@@ -827,31 +830,31 @@
     <value>บนคอมพิวเตอร์เครื่องนี้</value>
   </data>
   <data name="status.model.loadFailed" xml:space="preserve">
-    <value>Load failed</value>
+    <value>โหลดไม่สำเร็จ</value>
   </data>
   <data name="status.failed" xml:space="preserve">
-    <value>Failed: {0}</value>
+    <value>ล้มเหลว: {0}</value>
   </data>
   <data name="status.mode.none" xml:space="preserve">
-    <value>No mode</value>
+    <value>ไม่มีโหมด</value>
   </data>
   <data name="status.model.localReady" xml:space="preserve">
-    <value>Local: {0} ({1} Ready)</value>
+    <value>ในเครื่อง: {0} ({1} พร้อมใช้งาน)</value>
   </data>
   <data name="status.model.unknown" xml:space="preserve">
-    <value>Unknown</value>
+    <value>ไม่ทราบ</value>
   </data>
   <data name="status.model.computeReady" xml:space="preserve">
-    <value>{0} ({1} Ready)</value>
+    <value>{0} ({1} พร้อมใช้งาน)</value>
   </data>
   <data name="status.model.downloaded" xml:space="preserve">
-    <value>{0} (Downloaded)</value>
+    <value>{0} (ดาวน์โหลดแล้ว)</value>
   </data>
   <data name="status.model.notDownloaded" xml:space="preserve">
-    <value>{0} (Not downloaded)</value>
+    <value>{0} (ยังไม่ได้ดาวน์โหลด)</value>
   </data>
   <data name="status.recordingCancelled" xml:space="preserve">
-    <value>Recording cancelled</value>
+    <value>ยกเลิกการบันทึกแล้ว</value>
   </data>
   <data name="status.fileTranscriptionCancelled" xml:space="preserve">
     <value>ยกเลิกการถอดเสียงไฟล์แล้ว</value>
@@ -860,30 +863,30 @@
     <value>กำลังถอดเสียงไฟล์...</value>
   </data>
   <data name="status.unknown" xml:space="preserve">
-    <value>Unknown</value>
+    <value>ไม่ทราบ</value>
   </data>
 
   <!-- Error Messages - ViewModel -->
   <data name="errors.noMicrophone" xml:space="preserve">
-    <value>No microphone available</value>
+    <value>ไม่มีไมโครโฟนที่ใช้ได้</value>
   </data>
   <data name="errors.noModeSelected" xml:space="preserve">
-    <value>No mode selected</value>
+    <value>ยังไม่ได้เลือกโหมด</value>
   </data>
   <data name="errors.modelNotDownloaded" xml:space="preserve">
-    <value>Model '{0}' not downloaded</value>
+    <value>ยังไม่ได้ดาวน์โหลดโมเดล '{0}'</value>
   </data>
   <data name="errors.modelLoadFailed" xml:space="preserve">
-    <value>Failed to load transcription model</value>
+    <value>ไม่สามารถโหลดโมเดลถอดเสียงได้</value>
   </data>
   <data name="errors.recordingStartFailed" xml:space="preserve">
-    <value>Failed to start recording</value>
+    <value>ไม่สามารถเริ่มการบันทึกได้</value>
   </data>
   <data name="errors.transcriptionFailed" xml:space="preserve">
-    <value>Transcription failed: {0}</value>
+    <value>ถอดเสียงไม่สำเร็จ: {0}</value>
   </data>
   <data name="errors.retryFailed" xml:space="preserve">
-    <value>Retry failed: {0}</value>
+    <value>ลองใหม่ไม่สำเร็จ: {0}</value>
   </data>
   <data name="errors.retryModeDeleted" xml:space="preserve">
     <value>โหมดที่สร้างการบันทึกนี้ถูกลบไปแล้ว จึงไม่ได้ลองใหม่ ในประวัติ ให้คลิกขวาที่การบันทึกแล้วเลือก "ลองใหม่ด้วย..." เพื่อเลือกโหมดอื่น</value>
@@ -894,37 +897,37 @@
 
   <!-- Recording States -->
   <data name="recording.state.enhancing" xml:space="preserve">
-    <value>Enhancing...</value>
+    <value>กำลังปรับปรุงข้อความ...</value>
   </data>
 
   <!-- History - Status -->
 
   <!-- History - Retry -->
   <data name="history.context.retryAgain" xml:space="preserve">
-    <value>Retry again</value>
+    <value>ลองอีกครั้ง</value>
   </data>
 
   <!-- Modes -->
   <data name="modes.subtitle.local" xml:space="preserve">
-    <value>Local - {0}</value>
+    <value>ในเครื่อง - {0}</value>
   </data>
 
   <!-- Language -->
   <data name="language.automatic" xml:space="preserve">
-    <value>Automatic</value>
+    <value>อัตโนมัติ</value>
   </data>
 
   <!-- Status Bar -->
   <data name="statusbar.mode" xml:space="preserve">
-    <value>Mode: </value>
+    <value>โหมด: </value>
   </data>
   <data name="statusbar.model" xml:space="preserve">
-    <value>Model: </value>
+    <value>โมเดล: </value>
   </data>
 
   <!-- Recording Overlay - Extended -->
   <data name="recording.cancel.prompt" xml:space="preserve">
-    <value>Cancel?</value>
+    <value>ยกเลิกการบันทึก?</value>
   </data>
   <data name="recording.warning.micSilent" xml:space="preserve">
     <value>ไม่มีเสียงจาก {0}</value>
@@ -932,115 +935,115 @@
 
   <!-- Mode Editor - Extended -->
   <data name="mode.editor.section.settings" xml:space="preserve">
-    <value>Mode Settings</value>
+    <value>การตั้งค่าโหมด</value>
   </data>
   <data name="mode.editor.arm64.info" xml:space="preserve">
-    <value>Local transcription is not available on ARM64 Windows. Please use a cloud provider.</value>
+    <value>การถอดเสียงในเครื่องไม่พร้อมใช้งานบน Windows ARM64 โปรดใช้ผู้ให้บริการคลาวด์</value>
   </data>
   <data name="mode.editor.field.preset" xml:space="preserve">
-    <value>Preset</value>
+    <value>พรีเซ็ต</value>
   </data>
   <data name="mode.editor.preset.hyper" xml:space="preserve">
-    <value>Hyper (Recommended)</value>
+    <value>Hyper (แนะนำ)</value>
   </data>
   <data name="mode.editor.preset.message" xml:space="preserve">
-    <value>Message</value>
+    <value>ข้อความ</value>
   </data>
   <data name="mode.editor.preset.mail" xml:space="preserve">
-    <value>Mail</value>
+    <value>อีเมล</value>
   </data>
   <data name="mode.editor.preset.note" xml:space="preserve">
-    <value>Note</value>
+    <value>บันทึกย่อ</value>
   </data>
   <data name="mode.editor.preset.meeting" xml:space="preserve">
-    <value>Meeting</value>
+    <value>การประชุม</value>
   </data>
   <data name="mode.editor.preset.code" xml:space="preserve">
-    <value>Code</value>
+    <value>โค้ด</value>
   </data>
   <data name="mode.editor.preset.custom" xml:space="preserve">
-    <value>Custom</value>
+    <value>กำหนดเอง</value>
   </data>
   <data name="mode.editor.field.customInstructions" xml:space="preserve">
-    <value>Custom Instructions</value>
+    <value>คำสั่งกำหนดเอง</value>
   </data>
   <data name="mode.editor.field.customInstructions.hint" xml:space="preserve">
-    <value>Define how the AI should process your transcription</value>
+    <value>กำหนดวิธีที่ AI ประมวลผลบทถอดเสียงของคุณ</value>
   </data>
   <data name="mode.editor.field.localModel" xml:space="preserve">
-    <value>Local Model</value>
+    <value>โมเดลในเครื่อง</value>
   </data>
   <data name="mode.editor.field.cloudProvider" xml:space="preserve">
-    <value>Cloud Provider</value>
+    <value>ผู้ให้บริการคลาวด์</value>
   </data>
   <data name="mode.editor.field.cloudModel" xml:space="preserve">
-    <value>Cloud Model</value>
+    <value>โมเดลคลาวด์</value>
   </data>
   <data name="modes.cloudAccuracy.title" xml:space="preserve">
-    <value>Cloud Accuracy</value>
+    <value>ความแม่นยำบนคลาวด์</value>
   </data>
   <data name="modes.cloudAccuracy.groqWhisper.description" xml:space="preserve">
-    <value>Groq Whisper - fastest transcription, lowest cost</value>
+    <value>Groq Whisper - ถอดเสียงเร็วที่สุด ค่าใช้จ่ายต่ำที่สุด</value>
   </data>
   <data name="modes.cloudAccuracy.deepgramNova3.description" xml:space="preserve">
-    <value>Deepgram Nova-3 - balanced speed and accuracy</value>
+    <value>Deepgram Nova-3 - สมดุลระหว่างความเร็วและความแม่นยำ</value>
   </data>
   <data name="modes.cloudAccuracy.elevenLabsScribeV2.description" xml:space="preserve">
-    <value>ElevenLabs Scribe v2 - highest accuracy, slower</value>
+    <value>ElevenLabs Scribe v2 - แม่นยำที่สุด แต่ช้ากว่า</value>
   </data>
   <data name="modes.cloudAccuracy.grokStt.description" xml:space="preserve">
     <value>SpaceXAI Grok STT - ความแม่นยำสูง คำศัพท์เฉพาะเป็นคำสำคัญ</value>
   </data>
   <data name="mode.editor.warning.vocabularyUnsupported" xml:space="preserve">
-    <value>Custom vocabulary is not supported with this provider.</value>
+    <value>ผู้ให้บริการรายนี้ไม่รองรับคำศัพท์กำหนดเอง</value>
   </data>
   <data name="mode.editor.warning.vocabularyUnsupported.parakeet" xml:space="preserve">
-    <value>Custom vocabulary is not supported with Parakeet models.</value>
+    <value>โมเดล Parakeet ไม่รองรับคำศัพท์กำหนดเอง</value>
   </data>
   <data name="mode.editor.warning.nova3AutoDetect" xml:space="preserve">
-    <value>Custom vocabulary is disabled when using auto-detect with Nova models. Set a specific language to enable vocabulary boosting.</value>
+    <value>ใช้คำศัพท์กำหนดเองไม่ได้เมื่อเลือกตรวจจับภาษาอัตโนมัติกับโมเดล Nova โปรดระบุภาษาเพื่อเปิดใช้คำศัพท์กำหนดเอง</value>
   </data>
   <data name="mode.editor.postProcessing.enable" xml:space="preserve">
-    <value>Enable AI Post-Processing</value>
+    <value>เปิดใช้การประมวลผลภายหลังด้วย AI</value>
   </data>
   <data name="mode.editor.postProcessing.provider" xml:space="preserve">
-    <value>Provider</value>
+    <value>ผู้ให้บริการ</value>
   </data>
   <data name="mode.editor.postProcessing.model" xml:space="preserve">
-    <value>AI Model</value>
+    <value>โมเดล AI</value>
   </data>
   <data name="mode.editor.postProcessing.englishSpelling" xml:space="preserve">
-    <value>English Spelling</value>
+    <value>รูปแบบการสะกดภาษาอังกฤษ</value>
   </data>
   <data name="mode.editor.spelling.american" xml:space="preserve">
-    <value>American English</value>
+    <value>อังกฤษแบบอเมริกัน</value>
   </data>
   <data name="mode.editor.spelling.british" xml:space="preserve">
-    <value>British English</value>
+    <value>อังกฤษแบบบริติช</value>
   </data>
   <data name="mode.editor.spelling.australian" xml:space="preserve">
-    <value>Australian English</value>
+    <value>อังกฤษแบบออสเตรเลีย</value>
   </data>
   <data name="mode.editor.spelling.canadian" xml:space="preserve">
-    <value>Canadian English</value>
+    <value>อังกฤษแบบแคนาดา</value>
   </data>
   <data name="mode.editor.spelling.hint" xml:space="preserve">
-    <value>Choose spelling variant for English text</value>
+    <value>เลือกรูปแบบการสะกดข้อความภาษาอังกฤษ</value>
   </data>
   <data name="mode.editor.postProcessing.punctuation" xml:space="preserve">
-    <value>Add punctuation</value>
+    <value>เพิ่มเครื่องหมายวรรคตอน</value>
   </data>
   <data name="mode.editor.postProcessing.capitalization" xml:space="preserve">
-    <value>Capitalize text</value>
+    <value>ใช้ตัวพิมพ์ใหญ่ตามความเหมาะสม</value>
   </data>
   <data name="mode.editor.postProcessing.profanityFilter" xml:space="preserve">
-    <value>Filter profanity</value>
+    <value>กรองคำหยาบ</value>
   </data>
   <data name="mode.editor.postProcessing.screenText" xml:space="preserve">
-    <value>Screen Text</value>
+    <value>ข้อความบนหน้าจอ</value>
   </data>
   <data name="mode.editor.postProcessing.screenText.hint" xml:space="preserve">
-    <value>Capture visible screen text to improve accuracy of names and terms</value>
+    <value>อ่านข้อความที่มองเห็นบนหน้าจอเพื่อช่วยให้รู้จำชื่อและคำศัพท์ได้แม่นยำขึ้น</value>
   </data>  <data name="mode.editor.postProcessing.removeTrailingPeriod" xml:space="preserve">
     <value>ลบจุดท้ายประโยค</value>
   </data>
@@ -1051,49 +1054,52 @@
     <value>เพิ่มคำสั่งที่จะใช้เสมอเพิ่มเติมจากพรีเซ็ตที่เลือก</value>
   </data>
   <data name="mode.editor.warning.apiKeyRequired" xml:space="preserve">
-    <value>API Key Required</value>
+    <value>ต้องใช้คีย์ API</value>
   </data>
   <!-- Mode Editor - Provider Tooltips -->
   <data name="mode.editor.provider.openai.tooltip" xml:space="preserve">
-    <value>Industry-standard Whisper model with excellent accuracy</value>
+    <value>โมเดล Whisper มาตรฐานอุตสาหกรรมที่มีความแม่นยำสูง</value>
   </data>
   <data name="mode.editor.provider.groq.tooltip" xml:space="preserve">
-    <value>Ultra-fast inference on Whisper models</value>
+    <value>ประมวลผลโมเดล Whisper ได้รวดเร็วมาก</value>
   </data>
   <data name="mode.editor.provider.deepgram.tooltip" xml:space="preserve">
-    <value>Real-time transcription with custom vocabulary boosting</value>
+    <value>ถอดเสียงแบบเรียลไทม์โดยให้ความสำคัญกับคำศัพท์กำหนดเองเป็นพิเศษ</value>
   </data>
   <data name="mode.editor.provider.assemblyai.tooltip" xml:space="preserve">
-    <value>Accurate transcription with speaker diarization</value>
+    <value>ถอดเสียงแม่นยำพร้อมแยกผู้พูด</value>
   </data>
   <data name="mode.editor.provider.elevenlabs.tooltip" xml:space="preserve">
-    <value>High-quality multilingual transcription</value>
+    <value>ถอดเสียงหลายภาษาได้คุณภาพสูง</value>
   </data>
   <data name="mode.editor.provider.mistral.tooltip" xml:space="preserve">
-    <value>European AI provider with multilingual support</value>
+    <value>ผู้ให้บริการ AI จากยุโรปที่รองรับหลายภาษา</value>
   </data>
   <data name="mode.editor.provider.grok.tooltip" xml:space="preserve">
     <value>SpaceXAI Grok แปลงเสียงพูดเป็นข้อความ (HTTP แบบกลุ่ม)</value>
   </data>
   <data name="mode.editor.provider.hyperwhisper.tooltip" xml:space="preserve">
-    <value>Fast, accurate transcription - no API key required</value>
+    <value>ถอดเสียงรวดเร็ว แม่นยำ ไม่ต้องใช้คีย์ API</value>
   </data>
   <!-- Mode Editor - Delete Dialogs -->
   <data name="mode.editor.delete.confirm.title" xml:space="preserve">
-    <value>Delete Mode</value>
+    <value>ลบโหมด</value>
   </data>
   <data name="mode.editor.delete.confirm.message" xml:space="preserve">
-    <value>Are you sure you want to delete the mode "{0}"?
+    <value>คุณแน่ใจหรือไม่ว่าต้องการลบโหมด "{0}"?
 
-This action cannot be undone.</value>
+การดำเนินการนี้ไม่สามารถย้อนกลับได้</value>
   </data>
   <data name="mode.editor.delete.cannotDelete.title" xml:space="preserve">
-    <value>Cannot Delete</value>
+    <value>ลบไม่ได้</value>
   </data>
   <data name="mode.editor.delete.cannotDelete.message" xml:space="preserve">
-    <value>Cannot delete the last remaining mode.
+    <value>ไม่สามารถลบโหมดสุดท้ายได้
 
-You must have at least one mode.</value>
+ต้องมีโหมดอย่างน้อยหนึ่งโหมด</value>
+  </data>
+  <data name="mode.editor.delete.failed.message" xml:space="preserve">
+    <value>ลบโหมดไม่ได้ โปรดลองอีกครั้ง</value>
   </data>
   <!-- Settings - Shortcuts (additional) -->
   <data name="settings.shortcuts.toggle.label" xml:space="preserve">
@@ -1106,7 +1112,13 @@ You must have at least one mode.</value>
     <value>เปลี่ยนโหมด</value>
   </data>
   <data name="settings.shortcuts.tooltip" xml:space="preserve">
-    <value>คลิกแล้วกดปุ่มที่ต้องการใช้</value>
+    <value>คลิกที่นี่ แล้วกดคีย์ลัดหรือปุ่มเมาส์ 4 หรือ 5</value>
+  </data>
+  <data name="settings.shortcuts.mouseButton" xml:space="preserve">
+    <value>ปุ่มเมาส์ {0}</value>
+  </data>
+  <data name="settings.models.unloadIdle" xml:space="preserve">
+    <value>นำโมเดลเสียงพูดในเครื่องออกจากหน่วยความจำเมื่อไม่ได้ใช้งาน 1 นาที</value>
   </data>
   <data name="settings.shortcuts.error.singleModifier" xml:space="preserve">
     <value>ไม่รองรับทางลัดที่ใช้ปุ่มปรับแต่งเพียงปุ่มเดียว เช่น Ctrl, Alt, Shift หรือ Win กรุณาใช้ปุ่มร่วมกับปุ่มปรับแต่ง หรือทางลัดที่มีปุ่มปรับแต่งหลายปุ่ม เช่น Ctrl+Win</value>
@@ -1137,49 +1149,49 @@ You must have at least one mode.</value>
   </data>
   <!-- App Error Messages -->
   <data name="errors.database.initFailed" xml:space="preserve">
-    <value>Failed to initialize database: {0}</value>
+    <value>ไม่สามารถเริ่มต้นฐานข้อมูลได้: {0}</value>
   </data>
   <data name="errors.database.title" xml:space="preserve">
-    <value>Database Error</value>
+    <value>ข้อผิดพลาดฐานข้อมูล</value>
   </data>
   <data name="errors.unhandled.title" xml:space="preserve">
-    <value>HyperWhisper Error</value>
+    <value>ข้อผิดพลาดของ HyperWhisper</value>
   </data>
   <data name="errors.unhandled.message" xml:space="preserve">
-    <value>Error: {0}</value>
+    <value>ข้อผิดพลาด: {0}</value>
   </data>
   <data name="errors.applicationControl.blocked" xml:space="preserve">
     <value>การควบคุมแอปพลิเคชันของ Windows บล็อก {0} ซึ่งเป็นไฟล์ที่ HyperWhisper ต้องใช้ ขอให้ผู้ดูแลระบบไอทีของคุณอนุญาต HyperWhisper หรือตรวจสอบการควบคุมแอปอัจฉริยะในความปลอดภัยของ Windows</value>
   </data>
   <!-- Settings - General errors -->
   <data name="settings.general.startup.enableFailed" xml:space="preserve">
-    <value>Failed to enable launch at startup. Please check if you have permission to modify startup settings.</value>
+    <value>ไม่สามารถเปิดการเริ่มแอปเมื่อเข้าสู่ระบบได้ โปรดตรวจสอบสิทธิ์ในการเปลี่ยนการตั้งค่าการเริ่มแอป</value>
   </data>
   <data name="settings.general.startup.disableFailed" xml:space="preserve">
-    <value>Failed to disable launch at startup. Please check if you have permission to modify startup settings.</value>
+    <value>ไม่สามารถปิดการเริ่มแอปเมื่อเข้าสู่ระบบได้ โปรดตรวจสอบสิทธิ์ในการเปลี่ยนการตั้งค่าการเริ่มแอป</value>
   </data>
   <!-- Settings - Models -->
   <data name="settings.models.downloadFailed.title" xml:space="preserve">
-    <value>Download Failed</value>
+    <value>ดาวน์โหลดไม่สำเร็จ</value>
   </data>
   <data name="settings.models.downloadFailed.message" xml:space="preserve">
-    <value>Failed to download {0}:
+    <value>ไม่สามารถดาวน์โหลด {0} ได้:
 
 {1}</value>
   </data>
   <data name="settings.models.delete.confirm.title" xml:space="preserve">
-    <value>Delete Model</value>
+    <value>ลบโมเดล</value>
   </data>
   <data name="settings.models.delete.confirm.message" xml:space="preserve">
-    <value>Are you sure you want to delete {0}?
+    <value>คุณแน่ใจหรือไม่ว่าต้องการลบ {0}?
 
-You can re-download it later.</value>
+คุณสามารถดาวน์โหลดใหม่ได้ภายหลัง</value>
   </data>
   <data name="settings.models.deleteFailed.title" xml:space="preserve">
-    <value>Delete Failed</value>
+    <value>ลบไม่สำเร็จ</value>
   </data>
   <data name="settings.models.deleteFailed.message" xml:space="preserve">
-    <value>Failed to delete {0}:
+    <value>ไม่สามารถลบ {0} ได้:
 
 {1}</value>
   </data>
@@ -1191,59 +1203,59 @@ You can re-download it later.</value>
   </data>
   <!-- Settings - License -->
   <data name="settings.license.deactivate.confirm.title" xml:space="preserve">
-    <value>Deactivate License</value>
+    <value>ปิดใช้งานใบอนุญาต</value>
   </data>
   <data name="settings.license.deactivate.confirm.message" xml:space="preserve">
     <value>คุณแน่ใจหรือไม่ว่าต้องการปิดใช้งานอุปกรณ์นี้? การถอดเสียงผ่านคลาวด์จะหยุดทำงานจนกว่าคุณจะป้อนรหัสบัญชีอีกครั้ง เครดิตของคุณยังคงอยู่บนรหัสของคุณ</value>
   </data>
   <!-- Settings - Storage -->
   <data name="settings.storage.error.title" xml:space="preserve">
-    <value>Storage</value>
+    <value>ที่เก็บข้อมูล</value>
   </data>
   <data name="settings.storage.error.invalidFolder" xml:space="preserve">
-    <value>Unable to use the selected folder.</value>
+    <value>ไม่สามารถใช้โฟลเดอร์ที่เลือกได้</value>
   </data>
   <data name="settings.storage.error.openFolder" xml:space="preserve">
     <value>ไม่สามารถเปิดโฟลเดอร์การบันทึกเสียงได้ {0}</value>
   </data>
   <data name="settings.storage.folderBrowser.description" xml:space="preserve">
-    <value>Choose a folder for new recordings</value>
+    <value>เลือกโฟลเดอร์สำหรับการบันทึกใหม่</value>
   </data>
   <data name="settings.storage.autoDelete.title" xml:space="preserve">
-    <value>Automatic Cleanup</value>
+    <value>ล้างข้อมูลอัตโนมัติ</value>
   </data>
   <data name="settings.storage.autoDelete.subtitle" xml:space="preserve">
-    <value>Automatically delete old recordings to save disk space</value>
+    <value>ลบการบันทึกเก่าโดยอัตโนมัติเพื่อประหยัดพื้นที่ดิสก์</value>
   </data>
   <data name="settings.storage.autoDelete.deleteAfter" xml:space="preserve">
-    <value>Delete recordings older than</value>
+    <value>ลบการบันทึกที่เก่ากว่า</value>
   </data>
   <data name="settings.storage.autoDelete.days" xml:space="preserve">
-    <value>days</value>
+    <value>วัน</value>
   </data>
   <data name="settings.storage.autoDelete.deleteNow" xml:space="preserve">
-    <value>Delete Now</value>
+    <value>ลบตอนนี้</value>
   </data>
   <data name="settings.storage.autoDelete.deleting" xml:space="preserve">
-    <value>Deleting...</value>
+    <value>กำลังลบ...</value>
   </data>
   <data name="settings.storage.autoDelete.lastCleanup" xml:space="preserve">
-    <value>Last cleanup: {0} - Deleted {1} recording(s)</value>
+    <value>ล้างข้อมูลล่าสุด: {0} - ลบการบันทึก {1} รายการ</value>
   </data>
   <data name="settings.storage.autoDelete.noCleanupYet" xml:space="preserve">
-    <value>No cleanup has run yet</value>
+    <value>ยังไม่เคยล้างข้อมูล</value>
   </data>
   <data name="settings.storage.autoDelete.confirmDelete.title" xml:space="preserve">
-    <value>Confirm Deletion</value>
+    <value>ยืนยันการลบ</value>
   </data>
   <data name="settings.storage.autoDelete.confirmDelete.message" xml:space="preserve">
-    <value>This will permanently delete old recordings. Continue?</value>
+    <value>การดำเนินการนี้จะลบการบันทึกเก่าอย่างถาวร ดำเนินการต่อหรือไม่?</value>
   </data>
   <data name="settings.storage.autoDelete.deleteComplete.title" xml:space="preserve">
-    <value>Cleanup Complete</value>
+    <value>ล้างข้อมูลเสร็จแล้ว</value>
   </data>
   <data name="settings.storage.autoDelete.deleteComplete.message" xml:space="preserve">
-    <value>Deleted {0} recording(s)</value>
+    <value>ลบการบันทึกแล้ว {0} รายการ</value>
   </data>
   <data name="settings.storage.autoDelete.deleteFailed.title" xml:space="preserve">
     <value>การล้างข้อมูลล้มเหลว</value>
@@ -1290,10 +1302,10 @@ You can re-download it later.</value>
     <value>HyperWhisper Cloud</value>
   </data>
   <data name="provider.status.configured" xml:space="preserve">
-    <value>Configured ({0})</value>
+    <value>ตั้งค่าแล้ว ({0})</value>
   </data>
   <data name="provider.status.notConfigured" xml:space="preserve">
-    <value>Not configured</value>
+    <value>ยังไม่ได้ตั้งค่า</value>
   </data>
 
   <!-- Keyboard Keys -->
@@ -1303,13 +1315,13 @@ You can re-download it later.</value>
 
   <!-- Shortcut Modes -->
   <data name="settings.shortcuts.mode.disabled" xml:space="preserve">
-    <value>Disabled</value>
+    <value>ปิดใช้งาน</value>
   </data>
   <data name="settings.shortcuts.mode.modifier" xml:space="preserve">
-    <value>Modifier</value>
+    <value>ปุ่มปรับแต่ง</value>
   </data>
   <data name="settings.shortcuts.mode.custom" xml:space="preserve">
-    <value>Custom</value>
+    <value>กำหนดเอง</value>
   </data>
 
   <!-- License Status Descriptions -->
@@ -1320,7 +1332,7 @@ You can re-download it later.</value>
     <value>คีย์ใบอนุญาตของคุณไม่ถูกต้องอีกต่อไป กรอกคีย์ใหม่ด้านล่าง หรือรับเครดิตเพื่อสร้างคีย์ใหม่</value>
   </data>
   <data name="license.error.enterKey" xml:space="preserve">
-    <value>Please enter a license key.</value>
+    <value>โปรดป้อนคีย์ใบอนุญาต</value>
   </data>
   <data name="license.error.keyFormat" xml:space="preserve">
     <value>ข้อความนี้ดูไม่เหมือนคีย์บัญชี</value>
@@ -1330,32 +1342,38 @@ You can re-download it later.</value>
 
   <!-- Mode Editor - Additional -->
   <data name="mode.editor.model.notDownloaded" xml:space="preserve">
-    <value> - Not Downloaded</value>
+    <value> - ยังไม่ได้ดาวน์โหลด</value>
   </data>
 
   <!-- Modes - ARM64 -->
   <data name="modes.arm64.notAvailable" xml:space="preserve">
-    <value>Not available (ARM64)</value>
+    <value>ไม่พร้อมใช้งาน (ARM64)</value>
   </data>
 
   <!-- File Transcription -->
   <data name="file.transcribe.dialogTitle" xml:space="preserve">
-    <value>Select Audio File to Transcribe</value>
+    <value>เลือกไฟล์เสียงเพื่อถอดเสียง</value>
   </data>
   <data name="errors.fileNotFound" xml:space="preserve">
-    <value>File not found</value>
+    <value>ไม่พบไฟล์</value>
   </data>
   <data name="errors.fileTranscriptionBusy" xml:space="preserve">
     <value>มีการบันทึกเสียงหรือการถอดความไฟล์กำลังทำงานอยู่แล้ว ลองไฟล์อีกครั้งเมื่อเสร็จสิ้น</value>
   </data>
+  <data name="errors.audioTooLong" xml:space="preserve">
+    <value>ใช้คลิปที่สั้นลง เสียงนี้ยาวประมาณ {0} วินาที {2} รองรับความยาวสูงสุด {1} วินาที</value>
+  </data>
   <data name="errors.fileTooLarge" xml:space="preserve">
-    <value>File is too large for this provider. Maximum size: {0}</value>
+    <value>ไฟล์ใหญ่เกินไปสำหรับผู้ให้บริการรายนี้ ขนาดสูงสุด: {0}</value>
   </data>
   <data name="errors.fileEmpty" xml:space="preserve">
     <value>ไฟล์นี้ว่างเปล่า จึงไม่มีเสียงให้ถอดความ</value>
   </data>
   <data name="errors.fileUnreadable" xml:space="preserve">
     <value>ไฟล์นี้เสียหายหรือไม่ใช่ไฟล์เสียงที่ HyperWhisper อ่านได้</value>
+  </data>
+  <data name="errors.videoNoAudio" xml:space="preserve">
+    <value>ไฟล์วิดีโอนี้ไม่มีเทร็กเสียง โปรดเลือกวิดีโอที่มีเสียงหรือไฟล์เสียง</value>
   </data>
 
   <data name="errors.openedFilesNotTranscribed" xml:space="preserve">
@@ -1600,7 +1618,7 @@ You can re-download it later.</value>
     <value>ทางลัดแบบกำหนดเอง</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.custom.tooltip" xml:space="preserve">
-    <value>คลิกและกดปุ่มสำหรับ push-to-talk</value>
+    <value>คลิกที่นี่ แล้วกดคีย์ลัดหรือปุ่มเมาส์ 4 หรือ 5</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.doublePress" xml:space="preserve">
     <value>กดสองครั้งเพื่อล็อคการบันทึก</value>
@@ -1615,7 +1633,7 @@ You can re-download it later.</value>
     <value>กดค้างปุ่มเพื่อบันทึก ปล่อยเมื่อเสร็จสิ้น</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.title" xml:space="preserve">
-    <value>Push to Talk</value>
+    <value>กดค้างเพื่อพูด</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.unassigned" xml:space="preserve">
     <value>ไม่ได้กำหนด</value>
@@ -1638,22 +1656,22 @@ You can re-download it later.</value>
 
   <!-- Local LLM Post-Processing -->
   <data name="provider.localLlm" xml:space="preserve">
-    <value>Local LLM</value>
+    <value>LLM ในเครื่อง</value>
   </data>
   <data name="settings.api.provider.localLlm.description" xml:space="preserve">
-    <value>Runs on-device and does not need an API key.</value>
+    <value>ทำงานบนอุปกรณ์และไม่ต้องใช้คีย์ API</value>
   </data>
   <data name="settings.api.provider.localLlm.status" xml:space="preserve">
-    <value>No API key required</value>
+    <value>ไม่ต้องใช้คีย์ API</value>
   </data>
   <data name="settings.api.provider.localLlm.manageModels" xml:space="preserve">
-    <value>Manage Models</value>
+    <value>จัดการโมเดล</value>
   </data>
   <data name="settings.models.localLlm.hardware.cpuFallback" xml:space="preserve">
-    <value>Runtime: CPU fallback. No GPU acceleration device was detected.</value>
+    <value>รันไทม์: ใช้ CPU แทน ไม่พบอุปกรณ์ GPU สำหรับเร่งความเร็ว</value>
   </data>
   <data name="settings.models.localLlm.hardware.cudaFirst" xml:space="preserve">
-    <value>CUDA will be tried first, with CPU fallback if loading fails</value>
+    <value>จะลองใช้ CUDA ก่อน และใช้ CPU แทนหากโหลดไม่สำเร็จ</value>
   </data>
   <data name="settings.models.localLlm.hardware.vulkanFirst" xml:space="preserve">
     <value>จะลองใช้ Vulkan ก่อน โดยจะย้อนกลับไปใช้ CPU หากโหลดไม่สำเร็จ</value>
@@ -1662,145 +1680,145 @@ You can re-download it later.</value>
     <value>สำรองด้วย CPU การ์ดจอนี้ไม่รองรับการประมวลผลภายหลังในเครื่องแบบเร่งความเร็ว</value>
   </data>
   <data name="settings.models.localLlm.hardware.sharedGpu" xml:space="preserve">
-    <value>Local LLM and Whisper may share GPU memory; use a smaller model if transcription slows.</value>
+    <value>LLM ในเครื่องและ Whisper อาจใช้หน่วยความจำ GPU ร่วมกัน หากถอดเสียงช้าลงให้ใช้โมเดลขนาดเล็กกว่า</value>
   </data>
   <data name="settings.models.localLlm.hardware.runtimeFormat" xml:space="preserve">
-    <value>Runtime: {0} ({1}). {2}.</value>
+    <value>รันไทม์: {0} ({1}) {2}</value>
   </data>
   <data name="settings.models.localLlm.notDownloadedSuffix" xml:space="preserve">
-    <value> - Not downloaded</value>
+    <value> - ยังไม่ได้ดาวน์โหลด</value>
   </data>
   <data name="settings.models.localLlm.missingModel" xml:space="preserve">
-    <value>Local LLM model '{0}' is not downloaded. Download it in Model Library.</value>
+    <value>ยังไม่ได้ดาวน์โหลดโมเดล LLM ในเครื่อง '{0}' ดาวน์โหลดจากคลังโมเดล</value>
   </data>
   <data name="settings.models.localLlm.diskSpace" xml:space="preserve">
-    <value>Not enough disk space to download {0}. Need {1}, available {2}.</value>
+    <value>พื้นที่ดิสก์ไม่พอสำหรับดาวน์โหลด {0} ต้องใช้ {1} แต่มี {2}</value>
   </data>
   <data name="settings.models.localLlm.invalidModelFile" xml:space="preserve">
-    <value>Downloaded file is not a valid GGUF model.</value>
+    <value>ไฟล์ที่ดาวน์โหลดไม่ใช่โมเดล GGUF ที่ถูกต้อง</value>
   </data>
   <data name="mode.editor.localLlm.openModelsSettings" xml:space="preserve">
-    <value>Open Model Library</value>
+    <value>เปิดคลังโมเดล</value>
   </data>
   <data name="mode.editor.localLlm.readyDescription" xml:space="preserve">
-    <value>{0} Ready for offline post-processing.</value>
+    <value>{0} พร้อมสำหรับการประมวลผลภายหลังแบบออฟไลน์</value>
   </data>
   <data name="mode.editor.localLlm.downloadDescription" xml:space="preserve">
-    <value>{0} Download it in Model Library first.</value>
+    <value>{0} ดาวน์โหลดจากคลังโมเดลก่อน</value>
   </data>
   <data name="app.badge.pro" xml:space="preserve">
     <value>PRO</value>
   </data>
   <data name="window.caption.minimize" xml:space="preserve">
-    <value>Minimize</value>
+    <value>ย่อหน้าต่าง</value>
   </data>
   <data name="window.caption.maximize" xml:space="preserve">
-    <value>Maximize</value>
+    <value>ขยายใหญ่สุด</value>
   </data>
   <data name="window.caption.close" xml:space="preserve">
-    <value>Close</value>
+    <value>ปิด</value>
   </data>
   <data name="common.clear" xml:space="preserve">
-    <value>Clear</value>
+    <value>ล้าง</value>
   </data>
   <data name="common.off" xml:space="preserve">
-    <value>Off</value>
+    <value>ปิด</value>
   </data>
   <data name="menu.command.contact.support" xml:space="preserve">
-    <value>Contact Support</value>
+    <value>ติดต่อฝ่ายสนับสนุน</value>
   </data>
   <data name="menu.history" xml:space="preserve">
-    <value>History...</value>
+    <value>ประวัติ...</value>
   </data>
   <data name="menu.settings" xml:space="preserve">
-    <value>Settings...</value>
+    <value>การตั้งค่า...</value>
   </data>
   <data name="menu.recording.toggle" xml:space="preserve">
-    <value>Start/Stop Recording</value>
+    <value>เริ่ม/หยุดการบันทึก</value>
   </data>
   <data name="menu.recording.stop" xml:space="preserve">
-    <value>Stop Recording</value>
+    <value>หยุดการบันทึก</value>
   </data>
   <data name="menu.microphone" xml:space="preserve">
-    <value>Microphone</value>
+    <value>ไมโครโฟน</value>
   </data>
   <data name="menu.microphone.none" xml:space="preserve">
-    <value>No microphones found</value>
+    <value>ไม่พบไมโครโฟน</value>
   </data>
   <data name="menu.select.mode" xml:space="preserve">
-    <value>Select Mode</value>
+    <value>เลือกโหมด</value>
   </data>
   <data name="menu.mode.none" xml:space="preserve">
-    <value>No modes available</value>
+    <value>ไม่มีโหมดที่ใช้ได้</value>
   </data>
   <data name="menu.mode.unnamed" xml:space="preserve">
-    <value>Unnamed</value>
+    <value>ไม่มีชื่อ</value>
   </data>
   <data name="menu.mode.more" xml:space="preserve">
     <value>เพิ่มเติม...</value>
   </data>
   <data name="menu.transcribe.file" xml:space="preserve">
-    <value>Transcribe File</value>
+    <value>ถอดเสียงไฟล์</value>
   </data>
   <data name="menu.version.label" xml:space="preserve">
     <value>เวอร์ชัน {0}</value>
   </data>
   <data name="common.quit" xml:space="preserve">
-    <value>Quit</value>
+    <value>ออกจากแอป</value>
   </data>
   <data name="vocabulary.autoLearned.badge" xml:space="preserve">
-    <value>Auto-learned</value>
+    <value>เรียนรู้อัตโนมัติ</value>
   </data>
   <data name="vocabulary.manual.badge" xml:space="preserve">
     <value>เพิ่มเอง</value>
   </data>
   <data name="settings.general.support.title" xml:space="preserve">
-    <value>Need help?</value>
+    <value>ต้องการความช่วยเหลือ?</value>
   </data>
   <data name="settings.general.support.openFailed" xml:space="preserve">
-    <value>Could not open the support page: {0}</value>
+    <value>ไม่สามารถเปิดหน้าฝ่ายสนับสนุนได้: {0}</value>
   </data>
   <data name="settings.version.detail" xml:space="preserve">
     <value>เวอร์ชัน {0} ({1})</value>
   </data>
   <data name="settings.resources.help.center" xml:space="preserve">
-    <value>Help Center</value>
+    <value>ศูนย์ช่วยเหลือ</value>
   </data>
   <data name="settings.resources.contact.support" xml:space="preserve">
-    <value>Contact Support</value>
+    <value>ติดต่อฝ่ายสนับสนุน</value>
   </data>
   <data name="settings.resources.feedback" xml:space="preserve">
-    <value>Send Feedback</value>
+    <value>ส่งความคิดเห็น</value>
   </data>
   <data name="settings.credits.subtitle" xml:space="preserve">
-    <value>Track your HyperWhisper Cloud balance and usage</value>
+    <value>ติดตามยอดเครดิตและการใช้งาน HyperWhisper Cloud ของคุณ</value>
   </data>
   <data name="settings.api.provider.grok.post.description" xml:space="preserve">
-    <value>SpaceXAI Grok models for text enhancement</value>
+    <value>โมเดล Grok ของ SpaceXAI สำหรับปรับปรุงข้อความ</value>
   </data>
   <data name="settings.output.autocapitalizeInsert.title" xml:space="preserve">
-    <value>Autocapitalize Insert</value>
+    <value>ปรับตัวพิมพ์ใหญ่เมื่อแทรก</value>
   </data>
   <data name="settings.output.autocapitalizeInsert.subtitle" xml:space="preserve">
-    <value>Match cursor context when inserting text</value>
+    <value>ปรับตัวพิมพ์ใหญ่ตามข้อความตรงเคอร์เซอร์เมื่อแทรก</value>
   </data>
   <data name="settings.output.autocapitalizeInsert.permissionMessage" xml:space="preserve">
-    <value>Some applications (like web browsers and Electron apps) may not expose the focused text field. Autocapitalize Insert will pass through unchanged in those cases — the feature still works in most native editors and Office applications.</value>
+    <value>บางแอป เช่น เว็บเบราว์เซอร์และแอป Electron อาจไม่เปิดให้เข้าถึงช่องข้อความที่กำลังพิมพ์ ในกรณีนี้ ระบบจะแทรกข้อความโดยไม่ปรับตัวพิมพ์ใหญ่ตามบริบท ฟีเจอร์นี้ยังใช้ได้ในโปรแกรมแก้ไขข้อความแบบเนทีฟและแอป Office ส่วนใหญ่</value>
   </data>
   <data name="settings.output.hideClipboardHistory.title" xml:space="preserve">
-    <value>Hide from clipboard history</value>
+    <value>ซ่อนจากประวัติคลิปบอร์ด</value>
   </data>
   <data name="settings.output.hideClipboardHistory.subtitle" xml:space="preserve">
-    <value>Prevent transcriptions from appearing in Windows clipboard history</value>
+    <value>ไม่ให้บทถอดเสียงปรากฏในประวัติคลิปบอร์ดของ Windows</value>
   </data>
   <data name="settings.storage.showFolder.title" xml:space="preserve">
-    <value>Show recordings folder</value>
+    <value>แสดงโฟลเดอร์การบันทึก</value>
   </data>
   <data name="settings.storage.storeAsM4A.title" xml:space="preserve">
-    <value>Compress recordings to M4A</value>
+    <value>บีบอัดการบันทึกเป็น M4A</value>
   </data>
   <data name="settings.storage.storeAsM4A.subtitle" xml:space="preserve">
-    <value>Converts WAV recordings to smaller files after transcription. Turn off to keep original WAV files.</value>
+    <value>แปลงการบันทึก WAV เป็นไฟล์ที่เล็กลงหลังถอดเสียง ปิดเพื่อเก็บไฟล์ WAV ต้นฉบับ</value>
   </data>
   <data name="settings.storage.maxRecordingDuration.title" xml:space="preserve">
     <value>ระยะเวลาบันทึกสูงสุด</value>
@@ -1815,82 +1833,82 @@ You can re-download it later.</value>
     <value>{0} นาที</value>
   </data>
   <data name="settings.about.checkUpdates.description" xml:space="preserve">
-    <value>Look for the latest release.</value>
+    <value>ตรวจหาเวอร์ชันล่าสุด</value>
   </data>
   <data name="settings.about.openLogFolder.description" xml:space="preserve">
-    <value>View local diagnostic files.</value>
+    <value>ดูไฟล์วินิจฉัยในเครื่อง</value>
   </data>
   <data name="settings.about.openLogFolder.failed.title" xml:space="preserve">
-    <value>Could Not Open Log Folder</value>
+    <value>ไม่สามารถเปิดโฟลเดอร์ไฟล์บันทึกได้</value>
   </data>
   <data name="settings.about.openLogFolder.failed.message" xml:space="preserve">
-    <value>HyperWhisper could not open the log folder. Please try again or export diagnostics instead. Details: {0}</value>
+    <value>HyperWhisper ไม่สามารถเปิดโฟลเดอร์ไฟล์บันทึกได้ โปรดลองอีกครั้งหรือส่งออกข้อมูลวินิจฉัยแทน รายละเอียด: {0}</value>
   </data>
   <data name="settings.about.exportDiagnostics" xml:space="preserve">
-    <value>Export Diagnostics</value>
+    <value>ส่งออกข้อมูลวินิจฉัย</value>
   </data>
   <data name="settings.about.exportDiagnostics.description" xml:space="preserve">
-    <value>Create a support bundle.</value>
+    <value>สร้างชุดข้อมูลสำหรับฝ่ายสนับสนุน</value>
   </data>
   <data name="settings.about.exportDiagnostics.dialogTitle" xml:space="preserve">
-    <value>Export HyperWhisper Diagnostics</value>
+    <value>ส่งออกข้อมูลวินิจฉัยของ HyperWhisper</value>
   </data>
   <data name="settings.about.exportDiagnostics.fileFilter" xml:space="preserve">
-    <value>ZIP Archive (*.zip)|*.zip</value>
+    <value>ไฟล์ ZIP (*.zip)|*.zip</value>
   </data>
   <data name="settings.about.exportDiagnostics.exporting" xml:space="preserve">
-    <value>Exporting...</value>
+    <value>กำลังส่งออก...</value>
   </data>
   <data name="settings.about.exportDiagnostics.success.title" xml:space="preserve">
-    <value>Diagnostics Exported</value>
+    <value>ส่งออกข้อมูลวินิจฉัยแล้ว</value>
   </data>
   <data name="settings.about.exportDiagnostics.success.message" xml:space="preserve">
-    <value>Diagnostics were exported successfully.</value>
+    <value>ส่งออกข้อมูลวินิจฉัยสำเร็จแล้ว</value>
   </data>
   <data name="settings.about.exportDiagnostics.failed.title" xml:space="preserve">
-    <value>Diagnostics Export Failed</value>
+    <value>ส่งออกข้อมูลวินิจฉัยไม่สำเร็จ</value>
   </data>
   <data name="settings.about.exportDiagnostics.failed.message" xml:space="preserve">
-    <value>Failed to export diagnostics: {0}</value>
+    <value>ส่งออกข้อมูลวินิจฉัยไม่สำเร็จ: {0}</value>
   </data>
   <data name="settings.models.directory.show" xml:space="preserve">
-    <value>Show in Explorer</value>
+    <value>แสดงใน File Explorer</value>
   </data>
   <data name="settings.models.clearFilters" xml:space="preserve">
-    <value>Clear filters</value>
+    <value>ล้างตัวกรอง</value>
   </data>
   <data name="settings.models.empty.noMatches" xml:space="preserve">
-    <value>No models match your filters.</value>
+    <value>ไม่พบโมเดลที่ตรงกับตัวกรอง</value>
   </data>
   <data name="settings.models.empty.filtered" xml:space="preserve">
-    <value>No models match: {0}.</value>
+    <value>ไม่พบโมเดลที่ตรงกับ: {0}</value>
   </data>
   <data name="settings.models.empty.noneAvailable" xml:space="preserve">
-    <value>No models are available.</value>
+    <value>ไม่มีโมเดลที่พร้อมใช้งาน</value>
   </data>
   <data name="settings.models.empty.filter.search" xml:space="preserve">
-    <value>search &quot;{0}&quot;</value>
+    <value>การค้นหา "{0}"</value>
   </data>
   <data name="settings.models.feature.vocabulary" xml:space="preserve">
-    <value>custom vocabulary</value>
+    <value>คำศัพท์กำหนดเอง</value>
   </data>
   <data name="statusbar.postProcessing" xml:space="preserve">
-    <value>Post: </value>
+    <value>ประมวลผล: </value>
   </data>
   <data name="mode.editor.cloudModel.showAll" xml:space="preserve">
-    <value>Show all models</value>
+    <value>แสดงโมเดลทั้งหมด</value>
   </data>
   <data name="mode.editor.cloudModel.popularLabel" xml:space="preserve">
-    <value>{0} (Popular)</value>
+    <value>{0} (ยอดนิยม)</value>
   </data>
   <data name="modes.cloudAccuracy.azureMaiTranscribe.description" xml:space="preserve">
-    <value>Microsoft MAI-Transcribe - up to 60 languages with phrase biasing</value>
+    <value>Microsoft MAI-Transcribe - รองรับสูงสุด 60 ภาษา พร้อมปรับให้รู้จำวลีเฉพาะ</value>
   </data>
   <data name="modes.cloudAccuracy.geminiTranscribe.description" xml:space="preserve">
-    <value>Google Gemini 3.5 Transcribe - dedicated speech model, 85+ languages, custom vocabulary</value>
+    <value>Google Gemini 3.5 Transcribe - โมเดลเสียงพูดเฉพาะทาง รองรับมากกว่า 85 ภาษาและคำศัพท์เฉพาะที่กำหนดเอง</value>
   </data>
   <data name="modes.cloudAccuracy.creditsPerMinute" xml:space="preserve">
-    <value>~{0} credits/min</value>
+    <value>~{0} เครดิต/นาที</value>
   </data>
   <data name="modes.cloudAccuracy.soniox.description" xml:space="preserve">
     <value>Soniox - 60 ภาษา, การปรับตามบริบท</value>
@@ -1923,10 +1941,10 @@ You can re-download it later.</value>
     <value>คำศัพท์ทางการแพทย์ (ส่วนเสริมโหมดการแพทย์)</value>
   </data>
   <data name="mode.editor.postProcessing.appAwareHint" xml:space="preserve">
-    <value>AI post-processing can adapt formatting to the active app, such as email, chat, documents, code, or terminal windows. Local API callers can pass applicationContext explicitly; it is not captured automatically for API requests.</value>
+    <value>การประมวลผลภายหลังด้วย AI สามารถปรับรูปแบบข้อความตามแอปที่ใช้งานอยู่ เช่น อีเมล แชต เอกสาร โค้ด หรือหน้าต่างเทอร์มินัล ผู้เรียกใช้ API ในเครื่องสามารถส่ง applicationContext ได้โดยตรง ระบบจะไม่ตรวจจับบริบทแอปโดยอัตโนมัติสำหรับคำขอ API</value>
   </data>
   <data name="provider.none" xml:space="preserve">
-    <value>None</value>
+    <value>ไม่มี</value>
   </data>
   <data name="provider.microsoftAzureSpeech" xml:space="preserve">
     <value>Microsoft Azure Speech</value>
@@ -1935,25 +1953,25 @@ You can re-download it later.</value>
     <value>Google Cloud Speech</value>
   </data>
   <data name="settings.sound.mediaControl.title" xml:space="preserve">
-    <value>Media control</value>
+    <value>การควบคุมสื่อ</value>
   </data>
   <data name="settings.sound.mediaControl.subtitle" xml:space="preserve">
-    <value>Control other audio while HyperWhisper is recording.</value>
+    <value>ควบคุมเสียงอื่นขณะที่ HyperWhisper กำลังบันทึก</value>
   </data>
   <data name="settings.sound.mediaControl.off" xml:space="preserve">
-    <value>Off</value>
+    <value>ปิด</value>
   </data>
   <data name="settings.sound.mediaControl.muteAudio" xml:space="preserve">
-    <value>Mute audio</value>
+    <value>ปิดเสียง</value>
   </data>
   <data name="settings.sound.mediaControl.muffleAudio" xml:space="preserve">
     <value>ทำให้เสียงอู้อี้</value>
   </data>
   <data name="settings.sound.keepMicrophoneWarm.title" xml:space="preserve">
-    <value>Keep microphone warm</value>
+    <value>เตรียมไมโครโฟนให้พร้อม</value>
   </data>
   <data name="settings.sound.keepMicrophoneWarm.subtitle" xml:space="preserve">
-    <value>Keep a quiet idle input stream open between recordings to reduce startup delay, especially with Bluetooth microphones.</value>
+    <value>เปิดสัญญาณรับเสียงจากไมโครโฟนแบบเงียบไว้ระหว่างการบันทึก เพื่อลดเวลารอเริ่มต้น โดยเฉพาะไมโครโฟน Bluetooth</value>
   </data>
   <data name="settings.sound.microphone.subtitle" xml:space="preserve">
     <value>ใช้โดย HyperWhisper เท่านั้น จดจำไว้แม้รีสตาร์ท</value>
@@ -1977,106 +1995,106 @@ You can re-download it later.</value>
     <value>หยุด</value>
   </data>
   <data name="home.stats.averageSpeed" xml:space="preserve">
-    <value>Average speed</value>
+    <value>ความเร็วเฉลี่ย</value>
   </data>
   <data name="home.stats.wordsThisWeek" xml:space="preserve">
-    <value>Words this week</value>
+    <value>จำนวนคำในสัปดาห์นี้</value>
   </data>
   <data name="home.stats.wordsThisMonth" xml:space="preserve">
-    <value>Words this month</value>
+    <value>จำนวนคำในเดือนนี้</value>
   </data>
   <data name="home.stats.savedThisWeek" xml:space="preserve">
-    <value>Saved this week</value>
+    <value>ประหยัดเวลาในสัปดาห์นี้</value>
   </data>
   <data name="home.stats.minutesValue" xml:space="preserve">
-    <value>{0} minutes</value>
+    <value>{0} นาที</value>
   </data>
   <data name="home.stats.typingSpeedHelp" xml:space="preserve">
-    <value>Adjust your assumed typing speed</value>
+    <value>ปรับความเร็วการพิมพ์ที่ใช้คำนวณ</value>
   </data>
   <data name="providerApiKey.title" xml:space="preserve">
-    <value>Connect {0}</value>
+    <value>เชื่อมต่อ {0}</value>
   </data>
   <data name="providerApiKey.subtitle" xml:space="preserve">
-    <value>Add your {0} API key to unlock this provider in Model Library.</value>
+    <value>เพิ่มคีย์ API ของ {0} เพื่อใช้ผู้ให้บริการรายนี้ในคลังโมเดล</value>
   </data>
   <data name="providerApiKey.currentStatus.none" xml:space="preserve">
-    <value>No API key configured</value>
+    <value>ยังไม่ได้ตั้งค่าคีย์ API</value>
   </data>
   <data name="providerApiKey.currentStatus.configured" xml:space="preserve">
-    <value>Configured as {0}</value>
+    <value>ตั้งค่าเป็น {0} แล้ว</value>
   </data>
   <data name="providerApiKey.getKey" xml:space="preserve">
-    <value>Get key</value>
+    <value>รับคีย์</value>
   </data>
   <data name="providerApiKey.apiKeyLabel" xml:space="preserve">
-    <value>API key</value>
+    <value>คีย์ API</value>
   </data>
   <data name="providerApiKey.secureStorage" xml:space="preserve">
-    <value>Stored securely in Windows Credential Manager.</value>
+    <value>จัดเก็บอย่างปลอดภัยใน Windows Credential Manager</value>
   </data>
   <data name="settings.nav.localApi" xml:space="preserve">
-    <value>Local API</value>
+    <value>API ในเครื่อง</value>
   </data>
   <data name="settings.localApi.title" xml:space="preserve">
-    <value>Local API</value>
+    <value>API ในเครื่อง</value>
   </data>
   <data name="settings.localApi.blurb" xml:space="preserve">
-    <value>Localhost-only HTTP API for MCP clients, benchmark scripts, and shell automation. Off by default. When on, HyperWhisper listens on 127.0.0.1 and writes the port + bearer token to %LOCALAPPDATA%\HyperWhisper\local-api.json with restricted file permissions.</value>
+    <value>HTTP API ที่รับการเชื่อมต่อจากเครื่องนี้เท่านั้น สำหรับไคลเอนต์ MCP สคริปต์ทดสอบประสิทธิภาพ และคำสั่งอัตโนมัติในเชลล์ ค่าเริ่มต้นคือปิด เมื่อเปิด HyperWhisper จะรับการเชื่อมต่อที่ 127.0.0.1 และบันทึกพอร์ตกับโทเค็น Bearer ลงใน %LOCALAPPDATA%\HyperWhisper\local-api.json โดยจำกัดสิทธิ์เข้าถึงไฟล์</value>
   </data>
   <data name="settings.localApi.toggle.enabled" xml:space="preserve">
-    <value>Server enabled</value>
+    <value>เปิดเซิร์ฟเวอร์แล้ว</value>
   </data>
   <data name="settings.localApi.toggle.disabled" xml:space="preserve">
-    <value>Server disabled</value>
+    <value>ปิดเซิร์ฟเวอร์แล้ว</value>
   </data>
   <data name="settings.localApi.docs" xml:space="preserve">
-    <value>Docs</value>
+    <value>เอกสารประกอบ</value>
   </data>
   <data name="settings.localApi.tab.connection" xml:space="preserve">
-    <value>Connection</value>
+    <value>การเชื่อมต่อ</value>
   </data>
   <data name="settings.localApi.tab.mcp" xml:space="preserve">
-    <value>MCP setup</value>
+    <value>ตั้งค่า MCP</value>
   </data>
   <data name="settings.localApi.tab.curl" xml:space="preserve">
     <value>cURL</value>
   </data>
   <data name="settings.localApi.row.port" xml:space="preserve">
-    <value>Port</value>
+    <value>พอร์ต</value>
   </data>
   <data name="settings.localApi.row.token" xml:space="preserve">
-    <value>Bearer token</value>
+    <value>โทเค็น Bearer</value>
   </data>
   <data name="settings.localApi.row.portFile" xml:space="preserve">
-    <value>Port file</value>
+    <value>ไฟล์พอร์ต</value>
   </data>
   <data name="settings.localApi.copy" xml:space="preserve">
-    <value>Copy</value>
+    <value>คัดลอก</value>
   </data>
   <data name="settings.localApi.reveal" xml:space="preserve">
-    <value>Reveal</value>
+    <value>แสดง</value>
   </data>
   <data name="settings.localApi.hide" xml:space="preserve">
-    <value>Hide</value>
+    <value>ซ่อน</value>
   </data>
   <data name="settings.localApi.regenerate" xml:space="preserve">
-    <value>Regenerate</value>
+    <value>สร้างใหม่</value>
   </data>
   <data name="settings.localApi.show" xml:space="preserve">
-    <value>Show</value>
+    <value>แสดง</value>
   </data>
   <data name="settings.localApi.helperAuth" xml:space="preserve">
-    <value>Sent as Authorization: Bearer &lt;token&gt;. Required on every endpoint except /health.</value>
+    <value>ส่งในรูปแบบ Authorization: Bearer &lt;token&gt; ต้องใช้กับทุกปลายทางยกเว้น /health</value>
   </data>
   <data name="settings.localApi.mcp.caption" xml:space="preserve">
-    <value>Drop into Cursor, Claude Code, or Claude Desktop's mcpServers block. The wrapper auto-reads the port and token from the discovery file at startup — no secrets in client config.</value>
+    <value>นำไปใส่ในส่วน mcpServers ของ Cursor, Claude Code หรือ Claude Desktop ตัวช่วยจะอ่านพอร์ตและโทเค็นจากไฟล์ discovery โดยอัตโนมัติเมื่อเริ่มทำงาน จึงไม่ต้องใส่ข้อมูลลับในการตั้งค่าไคลเอนต์</value>
   </data>
   <data name="settings.localApi.mcp.guide" xml:space="preserve">
-    <value>MCP setup guide</value>
+    <value>คู่มือตั้งค่า MCP</value>
   </data>
   <data name="settings.localApi.curl.caption" xml:space="preserve">
-    <value>Pre-filled with your port and token.</value>
+    <value>กรอกพอร์ตและโทเค็นของคุณไว้แล้ว</value>
   </data>
   <data name="settings.localApi.action.tokenUnavailable" xml:space="preserve">
     <value>ยังไม่มีโทเค็นให้ใช้งาน</value>
@@ -2106,13 +2124,13 @@ You can re-download it later.</value>
     <value>คัดลอกไปยังคลิปบอร์ดแล้ว</value>
   </data>
   <data name="settings.localApi.status.idle" xml:space="preserve">
-    <value>No network sockets bound.</value>
+    <value>ไม่มีซ็อกเก็ตเครือข่ายที่เปิดอยู่</value>
   </data>
   <data name="settings.localApi.status.starting" xml:space="preserve">
-    <value>Starting…</value>
+    <value>กำลังเริ่ม...</value>
   </data>
   <data name="settings.localApi.status.running" xml:space="preserve">
-    <value>127.0.0.1:{0} · token ••••{1}</value>
+    <value>127.0.0.1:{0} · โทเค็น ••••{1}</value>
   </data>
   <data name="settings.backup.export.section.modes" xml:space="preserve">
     <value>โหมด</value>
@@ -2199,10 +2217,10 @@ You can re-download it later.</value>
     <value>Meta</value>
   </data>
   <data name="settings.api.provider.meta.description" xml:space="preserve">
-    <value>Meta Muse Voice Transcribe 1.0 - batch transcription with your own Meta Model API key</value>
+    <value>Meta Muse Voice Transcribe 1.0 - ถอดเสียงแบบชุดด้วยคีย์ Meta Model API ของคุณเอง</value>
   </data>
   <data name="mode.editor.provider.meta.tooltip" xml:space="preserve">
-    <value>Use your own Meta Model API key for Muse batch transcription</value>
+    <value>ใช้คีย์ Meta Model API ของคุณเองเพื่อถอดเสียงแบบชุดด้วย Muse</value>
   </data>
   <data name="onboarding.window.title" xml:space="preserve">
     <value>ตั้งค่า HyperWhisper</value>
@@ -2739,7 +2757,7 @@ You can re-download it later.</value>
     <value>บันทึก API Key แล้ว ผู้ให้บริการรายนี้ไม่มีวิธีตรวจสอบคีย์โดยไม่ถอดเสียง ระบบจึงจะตรวจสอบในครั้งแรกที่คุณพิมพ์ด้วยเสียง</value>
   </data>
   <data name="errors.textNotDelivered" xml:space="preserve">
-    <value>HyperWhisper could not deliver the transcript: it was neither pasted nor copied to the clipboard. It is saved in History.</value>
+    <value>HyperWhisper ไม่สามารถส่งบทถอดเสียงได้ ทั้งไม่ได้วางข้อความและไม่ได้คัดลอกไปยังคลิปบอร์ด แต่บันทึกไว้ในประวัติแล้ว</value>
   </data>
   <data name="app.unknown.error" xml:space="preserve">
     <value>เกิดข้อผิดพลาดที่ไม่รู้จัก</value>

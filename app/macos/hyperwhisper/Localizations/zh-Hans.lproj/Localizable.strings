@@ -352,6 +352,8 @@
 "settings.shortcuts.pushToTalk.mode.disabled" = "已禁用";
 "settings.shortcuts.pushToTalk.mode.fn" = "Fn 键";
 "settings.shortcuts.pushToTalk.mode.control" = "Control 键";
+"settings.shortcuts.pushToTalk.mode.rightCommand" = "右侧 Command 键";
+"settings.shortcuts.pushToTalk.holdRightCommand" = "按住右侧 Command 键";
 "settings.shortcuts.pushToTalk.mode.custom" = "自定义快捷键";
 
 "settings.shortcuts.pushToTalk.doublePress.title" = "双击锁定录音";
@@ -509,7 +511,7 @@
 "onboarding.tryIt.note" = "之后开启辅助功能，文字会直接出现在光标处。";
 "onboarding.tryIt.listening" = "正在聆听";
 "onboarding.tryIt.empty" = "暂无内容。开始录音即可在此看到文字出现。";
-"onboarding.tryIt.transcriptMeta" = "%1$d 个字 · %2$@";
+"onboarding.tryIt.transcriptMeta" = "词数：%1$d · %2$@";
 "onboarding.tryIt.trySaying" = "试着说";
 "onboarding.tryIt.sampleLine" = "「HyperWhisper 会把我说的话变成文字，就在我正在输入的地方。」";
 "onboarding.tryIt.detail" = "按下快捷键，说出这句话，再按一次。";
@@ -903,6 +905,8 @@
 "transcription.error.providerNotAvailable" = "转写提供商不可用。请检查设置并重试。";
 "transcription.error.providerNotAvailable.provider" = "%@ 不可用。请检查设置并重试。";
 "transcription.error.providerNotAvailable.detail" = "%@ 不可用：%@";
+"transcription.error.speechAsset.unsupported" = "不支持此语言。请选择其他语言。";
+"transcription.error.speechAsset.installation" = "无法安装语音识别所需的资源。请重试。";
 "transcription.error.modelNotDownloaded" = "请先下载模型";
 "transcription.error.modelNotDownloaded.modelAndMode" = "模式“%1$@”使用的 %2$@ 尚未下载。请在模型库中下载。";
 "transcription.error.modelNotDownloaded.model" = "%1$@ 尚未下载。请在模型库中下载。";

@@ -84,6 +84,38 @@ public partial class ParakeetTranscriptionService
     }
 
     /// <summary>
+    /// A load nobody waits for, such as a mode switch's preload: loads the model only when
+    /// nobody is using the daemon, and never waits for or ends a job (#3184). Idle is decided
+    /// in the same step that reserves the reload (<see cref="TryReserveIdleReload"/>), so a
+    /// job cannot slip in between the two.
+    /// </summary>
+    /// <param name="language">The init form: null for auto-detect, as for InitializeAsync.</param>
+    /// <returns>False if busy or if the sample never decoded. An aligned
+    /// daemon is still usable for the next real request.</returns>
+    public async Task<bool> TryLoadIfIdleAsync(string modelDirectory, string? language)
+    {
+        if (!_transcriptionLock.Wait(0))
+        {
+            return false;
+        }
+
+        try
+        {
+            if (TryReserveIdleReload() is not { } reloadTeardownCts)
+            {
+                return false;
+            }
+
+            using var lease = await RunIdleReloadAsync(modelDirectory, language, reloadTeardownCts, preload: true).ConfigureAwait(false);
+            return _isQwen3 || _isOnline || LastWarmUpDecoded;
+        }
+        finally
+        {
+            _transcriptionLock.Release();
+        }
+    }
+
+    /// <summary>
     /// The reserved reload, with the transcription lock held and the caller already counted
     /// in. On success the count passes to the returned lease; on any failure it is dropped.
     /// The caller's own token is not linked in: like the GUI's load, a load once started is
@@ -92,7 +124,8 @@ public partial class ParakeetTranscriptionService
     private async Task<ModelLease> RunIdleReloadAsync(
         string modelDirectory,
         string? language,
-        CancellationTokenSource reloadTeardownCts)
+        CancellationTokenSource reloadTeardownCts,
+        bool preload = false)
     {
         var leased = false;
         try
@@ -105,6 +138,14 @@ public partial class ParakeetTranscriptionService
                     advanceTeardownGeneration: false,
                     transcriptionLockHeld: true,
                     idleReloadCancellation: reloadTeardownCts.Token).ConfigureAwait(false);
+
+                // Startup and mode selection have time for a throwaway decode. A
+                // request that triggered its own load already has real audio ready.
+                if (preload && !_isQwen3 && !_isOnline)
+                {
+                    await Task.Run(() => WarmUpParakeetAsync(reloadTeardownCts.Token), reloadTeardownCts.Token)
+                        .ConfigureAwait(false);
+                }
             }
             catch (OperationCanceledException ex) when (reloadTeardownCts.IsCancellationRequested)
             {
@@ -177,6 +218,18 @@ public partial class ParakeetTranscriptionService
         return new ModelLease(this, reloaded: false);
     }
 
+    /// <summary>A load, a transcription or a lease is counted in on the daemon now.</summary>
+    public bool IsInUse
+    {
+        get
+        {
+            lock (_drainSync)
+            {
+                return _pendingRequests > 0;
+            }
+        }
+    }
+
     /// <summary>
     /// A lease without the lock when the warm daemon fits and no idle reload is running.
     /// Checked and counted in one step under <see cref="_drainSync"/>, where an idle reload
@@ -210,12 +263,82 @@ public partial class ParakeetTranscriptionService
         }
     }
 
+    // Guarded by _drainSync. The timeout starts at the last release, including
+    // recording/file leases, preloads and any outstanding cancelled read.
+    private TimeSpan? _idleTimeout;
+    private CancellationTokenSource? _idleDelay;
+    internal Action? IdleUnloaded { get; set; }
+
+    internal void SetIdleTimeout(TimeSpan? timeout)
+    {
+        lock (_drainSync)
+        {
+            if (_idleTimeout == timeout) return;
+            _idleTimeout = timeout;
+            RestartIdleTimerLocked();
+        }
+    }
+
+    private void CancelIdleTimerLocked()
+    {
+        _idleDelay?.Cancel();
+        _idleDelay?.Dispose();
+        _idleDelay = null;
+    }
+
+    private void RestartIdleTimerLocked()
+    {
+        CancelIdleTimerLocked();
+        if (_idleTimeout is not { } timeout || !_isReady || _pendingRequests != 0 || _inFlightDrainCts != null)
+            return;
+
+        _idleDelay = new CancellationTokenSource();
+        _ = UnloadAfterIdleAsync(timeout, _idleDelay.Token);
+    }
+
+    private async Task UnloadAfterIdleAsync(TimeSpan timeout, CancellationToken token)
+    {
+        try
+        {
+            await Task.Delay(timeout, token).ConfigureAwait(false);
+            await _transcriptionLock.WaitAsync(token).ConfigureAwait(false);
+            try
+            {
+                lock (_drainSync)
+                {
+                    // A job that started and finished while we waited replaced this
+                    // timer. A job still running will start a fresh one on release.
+                    if (token.IsCancellationRequested || !_isReady || _pendingRequests != 0 || _inFlightDrainCts != null)
+                        return;
+
+                    // Publish cold before another caller can lease the warm daemon.
+                    _isReady = false;
+                    Interlocked.Increment(ref _teardownGeneration);
+                    CancelIdleTimerLocked();
+                }
+
+                DisposeModelCore(advanceTeardownGeneration: false, transcriptionLockHeld: true);
+            }
+            finally
+            {
+                _transcriptionLock.Release();
+            }
+            IdleUnloaded?.Invoke();
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested) { }
+        catch (Exception ex)
+        {
+            LoggingService.Warn("ParakeetTranscriptionService: Idle unload failed", ex);
+        }
+    }
+
     private void ExitRequest()
     {
         bool unloadNow;
         lock (_drainSync)
         {
             _pendingRequests--;
+            if (_pendingRequests == 0) RestartIdleTimerLocked();
             unloadNow = _pendingRequests == 0 && _unloadWhenDrained;
         }
 

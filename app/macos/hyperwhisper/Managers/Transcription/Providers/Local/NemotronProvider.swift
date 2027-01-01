@@ -46,12 +46,12 @@ final class NemotronProvider: TranscriptionProvider {
             if let cached = sharedByVariant[variant] { return cached }
             if let inFlight = loadTasks[variant] { return try await inFlight.value }
 
-            // The one load point for batch (`prepareIfNeeded` / `transcribe`) and
-            // live streaming (`sharedModels(for:)`), so the Sentry capture lives
-            // here (#1980): it fires once per failed load, inside the task, not
-            // once per caller awaiting it.
+            // Capture a failed load once inside the task, even when both
+            // prepareIfNeeded and transcribe are awaiting it (#1980).
             let task = Task<SharedNemotronMultilingualModels, Error> {
                 do {
+                    SentryService.localEngine(.nemotron, starting: true)
+                    defer { SentryService.localEngine(.nemotron, starting: false) }
                     // AN INSTALLED VARIANT LOADS WHAT IS ON DISK (FluidAudio 0.18.x).
                     // Since 0.18.4 `downloadAndPreloadShared` also fetches
                     // `encoder_v2.mlmodelc` (566 MB, FluidAudio #1141) for a 2240 ms
@@ -115,8 +115,7 @@ final class NemotronProvider: TranscriptionProvider {
 
         /// Drop the cached shared bundle for a single variant and cancel any
         /// in-flight load task for it. Used after `deleteModel` so the next
-        /// `transcribe` / streaming session re-downloads and re-preloads from
-        /// disk instead of returning the stale in-memory bundle.
+        /// transcription reloads the model from disk.
         func invalidate(variant: NemotronModelManager.Variant) async {
             if let task = loadTasks.removeValue(forKey: variant) {
                 task.cancel()
@@ -164,7 +163,11 @@ final class NemotronProvider: TranscriptionProvider {
     /// reads to show "Re-download" instead of leaving the user guessing.
     weak var modelManager: NemotronModelManager?
 
-    init() {}
+    private let capability: SystemCapability
+
+    init(capability: SystemCapability = .current) {
+        self.capability = capability
+    }
 
     var isAvailable: Bool {
         // Either variant counts as "available" for the generic provider check;
@@ -178,10 +181,12 @@ final class NemotronProvider: TranscriptionProvider {
     }
 
     func prepareIfNeeded(language: String?, modelId: String? = nil) async throws {
+        try capability.requireNativeSpeechRuntime(provider: name)
         guard let modelId, let variant = NemotronModelManager.variant(forModelId: modelId) else {
             logger.error("prepareIfNeeded called without a Nemotron modelId")
             throw TranscriptionError.providerNotAvailable(provider: "Nemotron", reason: "Missing Nemotron model id")
         }
+        try AppleSiliconSpeechEngine.requireSupported(provider: "Nemotron", capability: capability)
         guard isAvailable(for: modelId) else {
             logger.error("Nemotron \(variant.rawValue, privacy: .public) not downloaded")
             throw TranscriptionError.modelNotDownloaded(model: Self.modelDisplayName(for: variant))
@@ -258,14 +263,6 @@ final class NemotronProvider: TranscriptionProvider {
         ]
     }
 
-    /// Public, cache-reusing access to the preloaded `SharedNemotronMultilingualModels`
-    /// for a given variant. Streaming sessions share the Runtime actor's cache so
-    /// the first PTT after a batch transcribe (or another streaming session) skips
-    /// the ~1–3 s CoreML compile+load.
-    func sharedModels(for variant: NemotronModelManager.Variant) async throws -> SharedNemotronMultilingualModels {
-        try await runtime.currentShared(for: variant)
-    }
-
     /// Drop a variant from the Runtime cache. Call after the on-disk install
     /// changes (delete, redownload) so the next session re-reads from disk
     /// instead of returning a stale bundle.
@@ -286,12 +283,14 @@ final class NemotronProvider: TranscriptionProvider {
     }
 
     func transcribe(audioURL: URL, language: String?, mode: Mode?, vocabulary: [Vocabulary]) async throws -> String {
+        try capability.requireNativeSpeechRuntime(provider: name)
         guard let modelId = mode?.model,
               let variant = NemotronModelManager.variant(forModelId: modelId)
         else {
             logger.error("transcribe called without a Nemotron modelId")
             throw TranscriptionError.providerNotAvailable(provider: "Nemotron", reason: "Mode is missing a Nemotron model")
         }
+        try AppleSiliconSpeechEngine.requireSupported(provider: "Nemotron", capability: capability)
 
         // PRE-FLIGHT FILE VALIDATION (matches Parakeet path):
         let fm = FileManager.default
@@ -337,6 +336,8 @@ final class NemotronProvider: TranscriptionProvider {
         // has its own slot. Cleanup at end-of-call frees the per-stream buffers.
         let manager = StreamingNemotronMultilingualAsrManager()
         do {
+            SentryService.localEngine(.nemotron, starting: true)
+            defer { SentryService.localEngine(.nemotron, starting: false) }
             try await manager.loadFromShared(shared)
         } catch {
             let nsError = error as NSError
@@ -365,6 +366,8 @@ final class NemotronProvider: TranscriptionProvider {
         }
 
         do {
+            SentryService.localEngine(.nemotron, starting: true)
+            defer { SentryService.localEngine(.nemotron, starting: false) }
             // FluidAudio's `process(samples:)` runs every chunk it is given
             // without checking for cancellation, so a whole file in one call
             // cannot be cancelled (issue #1507). The manager streams, so feeding
@@ -415,7 +418,7 @@ final class NemotronProvider: TranscriptionProvider {
                     "errorCode": nsError.code,
                     "variant": variant.rawValue,
                     "modelId": modelId,
-                    "audioFileExtension": audioURL.pathExtension,
+                    "audioFileExtension": AudioConstants.diagnosticAudioFormat(audioURL.pathExtension),
                 ]
                 if let attrs = try? fm.attributesOfItem(atPath: audioURL.path),
                    let size = attrs[.size] as? Int64 {

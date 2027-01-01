@@ -28,17 +28,17 @@ struct LocalAPIContractTests {
 
     // MARK: - The closed error-code enum
 
-    /// The Swift `Codable` enum and the shared closed set must be the same 14
+    /// The Swift `Codable` enum and the shared closed set must be the same 15
     /// codes, with the same wire strings.
     ///
     /// This is the property the whole envelope half of #289 rests on. A
     /// `Codable` enum is closed: a client sharing this decoder fails to decode
-    /// the ENTIRE envelope when it meets a fifteenth code — it does not get an
+    /// the ENTIRE envelope when it meets an unknown code — it does not get an
     /// unknown code, it gets nothing. Linux emitted four codes outside the set
     /// and every one of those responses was undecodable here.
     @Test func theErrorCodeEnumMatchesTheSharedClosedSet() {
         let shared = localApiAllErrorCodes().map { localApiErrorCodeWireValue(code: $0) }
-        #expect(shared.count == 14)
+        #expect(shared.count == 15)
 
         // Every shared code decodes into the Swift enum...
         for wire in shared {
@@ -50,7 +50,7 @@ struct LocalAPIContractTests {
             LocalAPIErrorCode.modelNotInstalled, .modelNotFound, .engineUnavailable,
             .missingAPIKey, .fileNotFound, .fileAccessDenied, .fileNotAllowed,
             .audioDecodeFailed, .transcriptionFailed, .modeNotFound, .modeNameTaken,
-            .invalidRequest, .rateLimited, .timeout
+            .invalidRequest, .rateLimited, .timeout, .writeFailed
         ].map(\.rawValue))
         #expect(swiftCodes == Set(shared))
     }
@@ -395,6 +395,8 @@ struct LocalAPIContractTests {
         #expect(label(provider: CloudProvider.openai.rawValue, storedModel: nil) == openAIDefault)
         #expect(label(provider: CloudProvider.openai.rawValue, storedModel: "gpt-4o-transcribe")
                 == "gpt-4o-transcribe")
+        #expect(label(provider: CloudProvider.soniox.rawValue, storedModel: "STT-ASYNC-V5")
+                == "stt-async-v6")
 
         // An unrecognised provider string can reach the column through a Local
         // API mode write or a backup restore. There is no send path to consult,
@@ -493,7 +495,7 @@ struct LocalAPIContractTests {
     @Test func resolveAsksRequiredEngineForTheEngineOnlyForm() throws {
         let resolveBody = try ProductionSource.slice(
             of: "app/macos/hyperwhisper/Managers/LocalAPI/Endpoints/TranscribeEndpoint.swift",
-            from: "private static func resolve(",
+            from: "static func resolve(",
             to: "static func requiredEngine("
         )
         #expect(resolveBody.contains("let engine = try requiredEngine(req.engine)"))

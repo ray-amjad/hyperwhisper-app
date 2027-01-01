@@ -35,6 +35,12 @@ public sealed record HomeStatisticsSnapshot(
     int SavedThisWeekMinutes)
 {
     public int AverageWordsPerMinute => AllTime.AverageWordsPerMinute;
+    internal int TimedWordsThisWeek { get; init; }
+
+    public int SavedThisWeekMinutesAtSpeed(int wpm) =>
+        wpm == TypingSpeedWordsPerMinute
+            ? SavedThisWeekMinutes
+            : HomeStatisticsCalculator.DisplayedSavedMinutes(TimedWordsThisWeek, ThisWeek.DictatedDurationSeconds, wpm);
 }
 
 public interface IStatisticsTranscriptProvider
@@ -44,7 +50,7 @@ public interface IStatisticsTranscriptProvider
 }
 
 /// <summary>
-/// Loads a stable transcript projection and calculates the home statistics in one pass.
+/// Loads a stable transcript projection and calculates the home statistics.
 /// </summary>
 public sealed class HomeStatisticsService(IStatisticsTranscriptProvider provider)
 {
@@ -109,8 +115,15 @@ public static class HomeStatisticsCalculator
                 }))
             .ToList();
 
-        var snapshot = SharedCoreBridge.CalculateHomeStatistics(
-            rows, typingSpeedWordsPerMinute, LocalEpochSeconds(now, calendarTimeZone));
+        var localNow = LocalEpochSeconds(now, calendarTimeZone);
+        var snapshot = SharedCoreBridge.CalculateHomeStatistics(rows, typingSpeedWordsPerMinute, localNow);
+
+        // The core returns total words, including untimed imports. For speed changes,
+        // keep just the timed count, using the same week boundaries and status filter.
+        var timedWords = snapshot.ThisWeek.WordCount;
+        if (rows.RemoveAll(row => !double.IsFinite(row.DurationSeconds) || row.DurationSeconds <= 0) > 0)
+            timedWords = SharedCoreBridge.CalculateHomeStatistics(rows, typingSpeedWordsPerMinute, localNow)
+                .ThisWeek.WordCount;
 
         return new(
             ToPeriod(snapshot.ThisWeek),
@@ -118,12 +131,15 @@ public static class HomeStatisticsCalculator
             ToPeriod(snapshot.ThisYear),
             ToPeriod(snapshot.AllTime),
             snapshot.TypingSpeedWordsPerMinute,
-            snapshot.SavedThisWeekMinutes);
+            snapshot.SavedThisWeekMinutes)
+        {
+            TimedWordsThisWeek = timedWords,
+        };
     }
 
     /// <summary>
-    /// The displayed "saved this week" figure for totals a caller already holds,
-    /// without re-reading the store.
+    /// The displayed "saved this week" figure for words and seconds from the
+    /// same timed rows, without re-reading the store.
     ///
     /// <para>This is the home strip's typing-speed menu: the user picks a new
     /// speed and the number has to move immediately, but the week's words and

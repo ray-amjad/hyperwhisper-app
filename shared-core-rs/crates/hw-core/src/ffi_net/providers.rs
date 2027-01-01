@@ -38,11 +38,6 @@ single_shot!(
     hw_net::providers::groq
 );
 single_shot!(
-    mistral_build_transcribe_request,
-    mistral_parse_transcribe_response,
-    hw_net::providers::mistral
-);
-single_shot!(
     grok_build_transcribe_request,
     grok_parse_transcribe_response,
     hw_net::providers::grok
@@ -82,6 +77,26 @@ single_shot!(
     hw_net::providers::meta
 );
 
+// Mistral also needs the request vocabulary to undo echoed context_bias joins.
+#[uniffi::export]
+pub fn mistral_build_transcribe_request(
+    params: TranscribeParams,
+) -> Result<HttpRequest, HwTranscriptionError> {
+    hw_net::providers::mistral::build_transcribe_request(&params.into())
+        .map(Into::into)
+        .map_err(Into::into)
+}
+
+#[uniffi::export]
+pub fn mistral_parse_transcribe_response(
+    resp: HttpResponse,
+    vocabulary: Vec<String>,
+) -> Result<HwTranscript, HwTranscriptionError> {
+    hw_net::providers::mistral::parse_transcribe_response(&resp.into(), &vocabulary)
+        .map(Into::into)
+        .map_err(Into::into)
+}
+
 // ===========================================================================
 // HyperWhisper Cloud (single-shot + credit helpers)
 // ===========================================================================
@@ -107,6 +122,28 @@ pub fn hyperwhisper_cloud_parse_transcribe_response(
 #[uniffi::export]
 pub fn hyperwhisper_cloud_parse_credits_remaining(resp: HttpResponse) -> Option<f64> {
     hw_net::providers::hyperwhisper_cloud::parse_credits_remaining(&resp.into())
+}
+
+/// How urgent a Cloud balance is.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum CreditBalanceState {
+    Ok,
+    Low,
+    Exhausted,
+}
+
+/// The one rule for the low and exhausted credit warnings in every app.
+#[uniffi::export]
+pub fn hyperwhisper_cloud_credit_balance_state(
+    credits_remaining: f64,
+    minutes_remaining: i64,
+) -> CreditBalanceState {
+    use hw_net::providers::hyperwhisper_cloud as cloud;
+    match cloud::credit_balance_state(credits_remaining, minutes_remaining) {
+        cloud::CreditBalanceState::Ok => CreditBalanceState::Ok,
+        cloud::CreditBalanceState::Low => CreditBalanceState::Low,
+        cloud::CreditBalanceState::Exhausted => CreditBalanceState::Exhausted,
+    }
 }
 
 #[uniffi::export]
@@ -424,4 +461,23 @@ pub fn assemblyai_dictation_languages() -> Vec<String> {
         .iter()
         .map(|s| (*s).into())
         .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use std::collections::BTreeSet;
+
+    /// The catalog feeds the Windows language picker; the gate refuses anything else.
+    #[test]
+    fn dictation_languages_match_the_model_catalog() {
+        let catalog: BTreeSet<_> = crate::ffi_catalog::models_all_entries()
+            .into_iter()
+            .find(|m| m.provider == "assemblyAI" && m.id == "dictation")
+            .expect("dictation row")
+            .supported_languages
+            .into_iter()
+            .collect();
+        let gate: BTreeSet<_> = super::assemblyai_dictation_languages().into_iter().collect();
+        assert_eq!(catalog, gate);
+    }
 }

@@ -1,5 +1,6 @@
 using System.Buffers.Binary;
 using System.Text;
+using HyperWhisper.SharedCore;
 using Whisper.net;
 using Whisper.net.LibraryLoader;
 using Whisper.net.Wave;
@@ -202,6 +203,8 @@ public sealed class LocalWhisperService : ILocalWhisperService
                         "Local Whisper transcription failed.",
                         _runtime);
                 }
+                if (request.TrimTrailingSilence)
+                    samples = TrimTrailingSilence(samples, cancellationToken);
                 var audioContext = _fitsAudioContext ? AudioContextFor(samples) : 0;
                 var processor = await ProcessorForAsync(key with { AudioContext = audioContext }).ConfigureAwait(false);
                 keptRunning = true;
@@ -297,6 +300,24 @@ public sealed class LocalWhisperService : ILocalWhisperService
             _gate.Release();
             _gate.Dispose();
         }
+    }
+
+    // Send only whole 50 ms windows across UniFFI so long files don't need
+    // several extra copies of the PCM. The core decides how much to keep.
+    internal static float[] TrimTrailingSilence(float[] samples, CancellationToken cancellationToken)
+    {
+        const int window = WaveResampler.TargetRate / 20;
+        var rms = new double[samples.Length / window];
+        for (var i = 0; i < rms.Length; i++)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            double sum = 0;
+            foreach (var sample in samples.AsSpan(i * window, window))
+                sum += (double)sample * sample;
+            rms[i] = Math.Sqrt(sum / window);
+        }
+        var keep = SharedCoreBridge.TrailingSilenceTrimPoint(rms, samples.Length, WaveResampler.TargetRate);
+        return keep < samples.Length ? samples[..(int)keep] : samples;
     }
 
     /// <summary>whisper.cpp's full encoder window: 30 s at 50 frames a second.</summary>
@@ -502,6 +523,8 @@ public sealed class LocalWhisperService : ILocalWhisperService
         }
         if (key.Language is null)
         {
+            // whisper.cpp runs language detection before applying audio_ctx to
+            // transcription. Its detector has no window argument (#2767).
             builder.WithLanguageDetection();
         }
         else

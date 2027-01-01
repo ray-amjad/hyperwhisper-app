@@ -15,6 +15,71 @@ import os
 
 extension SentryService {
 
+    // The crash reporter persists scope tags at the fault, before the next
+    // launch runs beforeSend. Never infer the engine from a selected mode.
+    enum LocalEngine: String, CaseIterable, Sendable {
+        case parakeet, qwen3, nemotron, cohere
+    }
+
+    struct LocalEngineActivity: Sendable {
+        private var counts: [LocalEngine: Int] = [:]
+
+        mutating func update(_ engine: LocalEngine, starting: Bool) -> String? {
+            counts[engine] = max(0, (counts[engine] ?? 0) + (starting ? 1 : -1))
+            return activeTag
+        }
+
+        var activeTag: String? {
+            let active = LocalEngine.allCases.filter { counts[$0, default: 0] > 0 }
+            return active.isEmpty ? nil : active.map(\.rawValue).joined(separator: ",")
+        }
+    }
+
+    private static let localActivity = OSAllocatedUnfairLock(initialState: LocalEngineActivity())
+    static let activeCoreMLKey = "active_coreml"
+
+    /// Serialize the scope write with the count change. Preloads and
+    /// simultaneous Local API calls can finish in either order.
+    static func localEngine(_ engine: LocalEngine, starting: Bool) {
+        #if canImport(Sentry)
+        localActivity.withLock { activity in
+            writeLocalEngineTag(activity.update(engine, starting: starting))
+        }
+        #endif
+    }
+
+    #if canImport(Sentry)
+    /// A new scope can start midway through a load or inference.
+    static func replayLocalEngineActivity() {
+        localActivity.withLock { activity in
+            writeLocalEngineTag(activity.activeTag)
+        }
+    }
+
+    private static func writeLocalEngineTag(_ active: String?) {
+        guard isReportingEnabled else { return }
+        SentrySDK.configureScope { scope in
+            if let active {
+                scope.setTag(value: active, key: activeCoreMLKey)
+            } else {
+                scope.removeTag(key: activeCoreMLKey)
+            }
+        }
+    }
+    #endif
+
+    /// Keep the scope marker off ordinary events, including no-speech
+    /// reports which have their own per-attempt local_engine.
+    static func localEngineTags(_ tags: [String: String], crashOrHang: Bool) -> [String: String] {
+        var result = tags
+        guard let marker = result.removeValue(forKey: activeCoreMLKey), crashOrHang else { return result }
+        let engines = marker.components(separatedBy: ",")
+        guard engines.allSatisfy({ LocalEngine(rawValue: $0) != nil }) else { return result }
+        result["local_engine"] = marker
+        result["local_runtime"] = "coreml"
+        return result
+    }
+
     // MARK: - Native engine init (issue #2678)
 
     /// A whisper.cpp init that runs inside this process.

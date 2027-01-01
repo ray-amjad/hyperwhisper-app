@@ -7,6 +7,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <ProjectReference Include="../HyperWhisper.SharedCore/HyperWhisper.SharedCore.csproj" />
     <PackageReference Include="LLamaSharp" Version="0.27.0" />
     <!-- Native backend assets are implementation details of this host. Keeping
          them private prevents every consuming app/test from re-importing the

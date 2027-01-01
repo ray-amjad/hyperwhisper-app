@@ -20,6 +20,65 @@ import Testing
 @Suite("Native init diagnostics")
 struct NativeInitDiagnosticsTests {
 
+    @Test func startingReportingMidCallRestoresOnlyEnginesStillRunning() throws {
+        var activity = SentryService.LocalEngineActivity()
+        _ = activity.update(.parakeet, starting: true)
+        _ = activity.update(.cohere, starting: true)
+        _ = activity.update(.cohere, starting: false)
+
+        // Starting the SDK must populate a fresh scope without adding a call.
+        let marker = try #require(activity.activeTag)
+        let scope = [SentryService.activeCoreMLKey: marker]
+        #expect(SentryService.localEngineTags(scope, crashOrHang: true)["local_engine"] == "parakeet")
+        #expect(SentryService.localEngineTags(scope, crashOrHang: false).isEmpty)
+        _ = activity.update(.parakeet, starting: false)
+        #expect(activity.activeTag == nil)
+
+        let startup = try ProductionSource.slice(
+            of: "app/macos/hyperwhisper/Utilities/SentryService+Lifecycle.swift",
+            from: "options.beforeSendLog = Self.sanitize",
+            to: "SentrySDK.configureScope { scope in"
+        )
+        #expect(startup.contains("replayLocalEngineActivity()"))
+    }
+
+    @Test func overlappingCoreMLCallsKeepOnlyActiveFamiliesOnCrashAndHangEvents() {
+        var activity = SentryService.LocalEngineActivity()
+        let first = activity.update(.qwen3, starting: true)
+        #expect(first == "qwen3")
+        _ = activity.update(.qwen3, starting: true)
+        _ = activity.update(.cohere, starting: true)
+        let active = activity.update(.qwen3, starting: false)
+        #expect(active == "qwen3,cohere")
+        let tags = [SentryService.activeCoreMLKey: active ?? "", "architecture": "x86_64"]
+        #expect(SentryService.localEngineTags(tags, crashOrHang: true) == [
+            "local_engine": "qwen3,cohere", "local_runtime": "coreml", "architecture": "x86_64"
+        ])
+        #expect(SentryService.localEngineTags(tags, crashOrHang: false) == ["architecture": "x86_64"])
+        #expect(SentryService.localEngineTags([SentryService.activeCoreMLKey: "unknown"], crashOrHang: true).isEmpty)
+        let remaining = activity.update(.cohere, starting: false)
+        #expect(remaining == "qwen3")
+        let idle = activity.update(.qwen3, starting: false)
+        #expect(idle == nil)
+    }
+
+    @Test func coreMLProvidersScopeBothLoadAndInference() throws {
+        for (file, slug) in [("Parakeet", "parakeet"), ("Qwen3Asr", "qwen3"),
+                             ("Nemotron", "nemotron"), ("CohereTranscribe", "cohere")] {
+            let code = try ProductionSource.code(
+                of: "app/macos/hyperwhisper/Managers/Transcription/Providers/Local/\(file)Provider.swift"
+            )
+            let begins = code.components(separatedBy: "SentryService.localEngine(.\(slug), starting: true)").count - 1
+            let ends = code.components(separatedBy: "defer { SentryService.localEngine(.\(slug), starting: false) }").count - 1
+            #expect(begins >= 2)
+            #expect(ends == begins)
+        }
+        let privacy = try ProductionSource.code(of: "app/macos/hyperwhisper/Utilities/SentryService+Privacy.swift")
+        #expect(privacy.contains("var crashOrHang = event.level == .fatal"))
+        #expect(privacy.contains("crashOrHang = true"))
+        #expect(privacy.contains("localEngineTags(tags, crashOrHang: crashOrHang)"))
+    }
+
     private func snapshot(_ engine: SentryService.NativeEngine) -> SentryService.NativeInitSnapshot {
         SentryService.NativeInitSnapshot(
             engine: engine,

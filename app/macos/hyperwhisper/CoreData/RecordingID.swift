@@ -25,17 +25,20 @@ enum RecordingID {
 }
 
 extension TranscriptionProvider {
-    /// `transcribeDetailed`, with `recordingID` on every request it makes to
-    /// HyperWhisper Cloud.
+    /// Scope the VAD result and recording ID to this pass. Only the ID goes
+    /// on requests to HyperWhisper Cloud.
     func transcribeDetailed(
         audioURL: URL,
+        vadTrimmed: Bool = false,
         language: String?,
         mode: Mode?,
         vocabulary: [Vocabulary],
         recordingID: String
     ) async throws -> TranscriptionOutcome {
         try await RecordingID.$current.withValue(recordingID) {
-            try await transcribeDetailed(audioURL: audioURL, language: language, mode: mode, vocabulary: vocabulary)
+            try await VADProcessingResult.$currentAudioWasTrimmed.withValue(vadTrimmed) {
+                try await transcribeDetailed(audioURL: audioURL, language: language, mode: mode, vocabulary: vocabulary)
+            }
         }
     }
 }

@@ -118,10 +118,12 @@ public sealed class PortableCloudAccountService : IDisposable
         {
             var cached = OfflineFallbackForKey(key, attempt.Failure!, now);
             if (cached.IsFailure) return cached;
+            // A cached "expired" or "invalid" is an old answer: the server was not reached now, so
+            // nothing was rejected. The key may have been renewed since (#2944).
             return cached.Value!.IsActive
                 ? cached
                 : CloudAccountResult<CloudAccountDetails>.Failed(
-                    CloudAccountFailureCode.Rejected, "The account key was rejected.");
+                    attempt.Failure!.Code, attempt.Failure.Message);
         }
 
         var outcome = attempt.Outcome!;

@@ -94,7 +94,7 @@ export default function FooterSection() {
           raw: true,
         },
         {
-          label: "Best dictation app for Mac",
+          label: "Best dictation software for Mac",
           href: "/en/blog/mac-voice-dictation-software",
           raw: true,
         },

@@ -47,14 +47,25 @@
                            FontSize="13"
                            Foreground="{DynamicResource TextSecondaryBrush}"
                            Margin="0,4,0,0"/>
+                <CheckBox x:Name="UnloadIdleModelsBox" Margin="0,10,0,0"
+                          Click="UnloadIdleModels_Click">
+                    <TextBlock Text="{loc:Loc settings.models.unloadIdle}" TextWrapping="Wrap"
+                               Foreground="{DynamicResource TextPrimaryBrush}"/>
+                </CheckBox>
             </StackPanel>
         </Border>
 
         <Separator Grid.Row="1"
                    Background="{DynamicResource BorderBrush}"/>
 
-        <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto">
-            <StackPanel MaxWidth="{StaticResource ContentMaxWidthWide}" Margin="24,24,24,24">
+        <Grid Grid.Row="2" MaxWidth="{StaticResource ContentMaxWidthWide}" Margin="24">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
 
             <!-- Search pill with inline filter chips + integrated filter dropdown (mirrors the macOS Model Library). -->
             <Border Background="{DynamicResource InputBackgroundBrush}"
@@ -199,7 +210,7 @@
             </Border>
 
             <!-- Filter strip: provider dropdown (left) + API keys / secrets button (right). -->
-            <Grid Margin="0,0,0,14">
+            <Grid Grid.Row="1" Margin="0,0,0,14">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto"/>
                     <ColumnDefinition Width="*"/>
@@ -280,13 +291,18 @@
                 </Button>
             </Grid>
 
-            <Border Background="{DynamicResource CardBackgroundBrush}"
+            <Border Grid.Row="2" Background="{DynamicResource CardBackgroundBrush}"
                     BorderBrush="{DynamicResource BorderBrush}"
                     BorderThickness="1"
                     CornerRadius="{StaticResource CardCornerRadius}"
                     Padding="0"
                     Margin="0,0,0,14">
-                <StackPanel>
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
                     <Grid Margin="14,8">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*"/>
@@ -371,13 +387,34 @@
                             </StackPanel>
                         </Button>
                     </Grid>
-                    <Border Height="1" Background="{DynamicResource BorderBrush}"/>
+                    <Border Grid.Row="1" Height="1" Background="{DynamicResource BorderBrush}"/>
 
-                    <ItemsControl x:Name="LibraryRowsControl"
+                    <ItemsControl x:Name="LibraryRowsControl" Grid.Row="2"
+                                  VirtualizingPanel.IsVirtualizing="True"
+                                  VirtualizingPanel.VirtualizationMode="Recycling"
+                                  VirtualizingPanel.ScrollUnit="Item"
+                                  VirtualizingPanel.CacheLengthUnit="Item"
+                                  VirtualizingPanel.CacheLength="1"
                                   ItemsSource="{Binding LibraryRows}"
                                   Background="Transparent"
                                   BorderThickness="0"
                                   Padding="0">
+                        <ItemsControl.Template>
+                            <ControlTemplate TargetType="ItemsControl">
+                                <ScrollViewer CanContentScroll="True"
+                                              VerticalScrollBarVisibility="Auto"
+                                              HorizontalScrollBarVisibility="Disabled"
+                                              Focusable="True" IsTabStop="True"
+                                              Background="{TemplateBinding Background}">
+                                    <ItemsPresenter/>
+                                </ScrollViewer>
+                            </ControlTemplate>
+                        </ItemsControl.Template>
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <VirtualizingStackPanel/>
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
                                 <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1">
@@ -563,7 +600,7 @@
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
 
-                    <StackPanel x:Name="EmptyStatePanel"
+                    <StackPanel x:Name="EmptyStatePanel" Grid.Row="2" VerticalAlignment="Top"
                                 HorizontalAlignment="Center"
                                 Margin="0,40"
                                 Visibility="Collapsed">
@@ -581,7 +618,7 @@
                                 HorizontalAlignment="Center"
                                 Click="ClearFilters_Click"/>
                     </StackPanel>
-                </StackPanel>
+                </Grid>
             </Border>
 
             <!-- Status legend. It has to name every label the Status column can
@@ -589,7 +626,7 @@
                  an unreachable or failing endpoint produces were unexplained
                  (#509). A WrapPanel, because a horizontal StackPanel would clip
                  the tail of the list at a narrow window instead of wrapping. -->
-            <WrapPanel Orientation="Horizontal" Margin="0,4,0,14">
+            <WrapPanel Grid.Row="3" Orientation="Horizontal" Margin="0,4,0,14">
                 <StackPanel Orientation="Horizontal" Margin="0,0,18,4">
                     <TextBlock Text="&#xE785;"
                                FontFamily="Segoe MDL2 Assets"
@@ -664,7 +701,7 @@
                 </StackPanel>
             </WrapPanel>
 
-            <Border Background="{DynamicResource CardBackgroundBrush}"
+            <Border Grid.Row="4" Background="{DynamicResource CardBackgroundBrush}"
                     BorderBrush="{DynamicResource BorderBrush}"
                     BorderThickness="1"
                     CornerRadius="{StaticResource CardCornerRadius}"
@@ -704,7 +741,6 @@
                 </Grid>
             </Border>
 
-            </StackPanel>
-        </ScrollViewer>
+        </Grid>
     </Grid>
 </Page>

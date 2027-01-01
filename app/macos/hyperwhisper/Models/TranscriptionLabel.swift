@@ -180,7 +180,7 @@ struct TranscriptionLabel: Hashable, Sendable {
             route: .ownKey,
             vendorKey: entry.vendor,
             vendorName: vendorDisplayName(of: entry),
-            modelId: modelId,
+            modelId: entry.id == CloudProvider.soniox.rawValue ? resolved : modelId,
             modelName: (name?.isEmpty == false ? name : nil) ?? (modelId.isEmpty ? entry.displayName : modelId)
         )
     }
@@ -194,6 +194,49 @@ struct TranscriptionLabel: Hashable, Sendable {
             cloudProvider: CloudProvider.hyperwhisper.rawValue,
             cloudAccuracyTier: accuracyTier,
             cloudTranscriptionModel: modelId
+        )
+    }
+
+    /// The label for the model that really answered (#3388). HyperWhisper Cloud
+    /// can answer with another provider than the mode asks for: a backup after
+    /// a failure (the reported name then ends in "(fallback from …)"), a sibling
+    /// when a region cannot reach the chosen provider, or the replacement of a
+    /// retired model (both without the note).
+    /// `reported` is its `X-STT-Provider` header, "deepgram/nova-3-general".
+    /// Returns self when the asked provider answered, when nothing was reported,
+    /// and for every route but HyperWhisper Cloud. The .NET twin is
+    /// `TranscriptionLabels.ForAnswer`.
+    func forAnswer(reported: String?) -> TranscriptionLabel {
+        guard route == .hyperwhisperCloud, let reported else { return self }
+        let note = reported.range(of: "(fallback from ")
+        let served = (note.map { String(reported[..<$0.lowerBound]) } ?? reported)
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        let parts = served.split(separator: "/", maxSplits: 1, omittingEmptySubsequences: false).map(String.init)
+        guard let provider = parts.first, !provider.isEmpty else { return self }
+        let servedModel = parts.count > 1 ? parts[1] : ""
+
+        let catalog = CloudSTTCatalog.shared
+        let key = Self.providerKey(provider)
+        let candidates = catalog.providers.filter { Self.providerKey($0.sttProvider ?? "") == key }
+        let entry = candidates.first { catalog.model(forEntryId: $0.id, modelId: servedModel) != nil }
+            ?? candidates.first
+        let answeredBy = entry.map { Self.vendorDisplayName(of: $0) } ?? provider
+        let name = entry.flatMap { catalog.model(forEntryId: $0.id, modelId: servedModel)?.displayName } ?? ""
+        // Without the note, the same company counts only when the catalog knows
+        // the served model under another name ("Whisper" is served as GPT
+        // Transcribe): the header may spell the model that was asked for in
+        // another way than the catalog does.
+        if note == nil {
+            guard let entry else { return self }
+            let sameCompany = entry.vendor.lowercased() == vendorKey.lowercased()
+            if sameCompany, name.isEmpty || name == modelName { return self }
+        }
+        return TranscriptionLabel(
+            route: .hyperwhisperCloud,
+            vendorKey: entry?.vendor ?? provider,
+            vendorName: answeredBy,
+            modelId: servedModel,
+            modelName: !name.isEmpty ? name : (servedModel.isEmpty ? answeredBy : servedModel)
         )
     }
 

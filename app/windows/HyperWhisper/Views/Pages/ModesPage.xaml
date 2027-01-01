@@ -117,7 +117,7 @@
                 </ListBox.ItemContainerStyle>
                 <ListBox.ItemTemplate>
                     <DataTemplate>
-                        <Border Background="{DynamicResource CardBackgroundBrush}"
+                        <Border x:Name="ModeCard" Background="{DynamicResource CardBackgroundBrush}"
                                 CornerRadius="{StaticResource CardCornerRadius}"
                                 Padding="16"
                                 BorderThickness="1"
@@ -188,6 +188,18 @@
                                                        Foreground="{DynamicResource SuccessBrush}"
                                                        Margin="4,0,0,0"/>
                                         </StackPanel>
+                                    </Border>
+
+                                    <Border x:Name="ModelMissingBadge"
+                                            Grid.Column="1"
+                                            Background="{DynamicResource WarningBackgroundBrush}"
+                                            CornerRadius="4"
+                                            Padding="5,2"
+                                            Margin="8,0,0,0"
+                                            VerticalAlignment="Center"
+                                            Visibility="Collapsed">
+                                        <TextBlock FontSize="9" FontWeight="Medium"
+                                                   Foreground="{DynamicResource WarningBrush}"/>
                                     </Border>
 
                                     <!-- Settings Button -->
@@ -275,6 +287,9 @@
                             </Grid>
                         </Border>
                         <DataTemplate.Triggers>
+                            <Trigger SourceName="ModelMissingBadge" Property="Visibility" Value="Visible">
+                                <Setter TargetName="OfflineBadge" Property="Visibility" Value="Collapsed"/>
+                            </Trigger>
                             <!-- Cloud provider visibility -->
                             <DataTrigger Binding="{Binding ProviderType}" Value="cloud">
                                 <Setter TargetName="CloudProviderPanel" Property="Visibility" Value="Visible"/>

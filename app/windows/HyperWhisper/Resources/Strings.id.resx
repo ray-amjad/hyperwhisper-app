@@ -729,6 +729,9 @@
   </data>
 
   <!-- Error Messages -->
+  <data name="errors.insufficientCredits" xml:space="preserve">
+    <value>Kredit tidak mencukupi. Tambahkan lebih banyak kredit di Pengaturan.</value>
+  </data>
   <data name="errors.noSpeechDetected" xml:space="preserve">
     <value>Tidak ada ucapan yang terdeteksi dalam rekaman.</value>
   </data>
@@ -1095,6 +1098,9 @@ Tindakan ini tidak dapat dibatalkan.</value>
 
 Anda harus memiliki setidaknya satu mode.</value>
   </data>
+  <data name="mode.editor.delete.failed.message" xml:space="preserve">
+    <value>Mode tidak dapat dihapus. Coba lagi.</value>
+  </data>
   <!-- Settings - Shortcuts (additional) -->
   <data name="settings.shortcuts.toggle.label" xml:space="preserve">
     <value>Alihkan Perekaman</value>
@@ -1106,7 +1112,13 @@ Anda harus memiliki setidaknya satu mode.</value>
     <value>Ubah Mode</value>
   </data>
   <data name="settings.shortcuts.tooltip" xml:space="preserve">
-    <value>Klik lalu tekan tombol yang ingin Anda gunakan</value>
+    <value>Klik di sini, lalu tekan kombinasi tombol atau tombol mouse 4 atau 5.</value>
+  </data>
+  <data name="settings.shortcuts.mouseButton" xml:space="preserve">
+    <value>Tombol mouse {0}</value>
+  </data>
+  <data name="settings.models.unloadIdle" xml:space="preserve">
+    <value>Keluarkan model ucapan lokal dari memori setelah 1 menit tidak aktif</value>
   </data>
   <data name="settings.shortcuts.error.singleModifier" xml:space="preserve">
     <value>Pintasan dengan satu tombol pengubah seperti Ctrl, Alt, Shift, atau Win tidak didukung. Gunakan tombol dengan pengubah atau pintasan multi-pengubah seperti Ctrl+Win.</value>
@@ -1348,6 +1360,9 @@ Anda dapat mengunduhnya lagi nanti.</value>
   <data name="errors.fileTranscriptionBusy" xml:space="preserve">
     <value>Perekaman atau transkripsi file sedang berjalan. Coba file itu lagi setelah selesai.</value>
   </data>
+  <data name="errors.audioTooLong" xml:space="preserve">
+    <value>Gunakan klip yang lebih pendek. Durasi audio sekitar {0} detik. Batas untuk {2} adalah {1} detik.</value>
+  </data>
   <data name="errors.fileTooLarge" xml:space="preserve">
     <value>File terlalu besar untuk penyedia ini. Ukuran maksimum: {0}</value>
   </data>
@@ -1356,6 +1371,9 @@ Anda dapat mengunduhnya lagi nanti.</value>
   </data>
   <data name="errors.fileUnreadable" xml:space="preserve">
     <value>File ini rusak atau bukan file audio yang dapat dibaca HyperWhisper.</value>
+  </data>
+  <data name="errors.videoNoAudio" xml:space="preserve">
+    <value>File video ini tidak berisi trek audio. Silakan pilih video dengan audio atau file audio.</value>
   </data>
 
   <data name="errors.openedFilesNotTranscribed" xml:space="preserve">
@@ -1600,7 +1618,7 @@ Anda dapat mengunduhnya lagi nanti.</value>
     <value>Pintasan kustom</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.custom.tooltip" xml:space="preserve">
-    <value>Klik dan tekan tombol untuk push-to-talk</value>
+    <value>Klik di sini, lalu tekan kombinasi tombol atau tombol mouse 4 atau 5.</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.doublePress" xml:space="preserve">
     <value>Tekan dua kali untuk mengunci rekaman</value>

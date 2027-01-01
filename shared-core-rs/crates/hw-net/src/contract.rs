@@ -229,7 +229,7 @@ pub struct Transcript {
 
 /// Normalized transcription failures, shared across providers. The HTTP status →
 /// variant mapping lives in `classify_error` (WP-B5).
-#[derive(thiserror::Error, Debug, Clone, PartialEq, Eq)]
+#[derive(thiserror::Error, Debug, Clone, PartialEq)]
 pub enum TranscriptionError {
     /// 401 — bad/expired API key.
     #[error("unauthorized")]
@@ -249,6 +249,9 @@ pub enum TranscriptionError {
     /// 200 but no transcript text (silence).
     #[error("no speech detected")]
     NoSpeech,
+    /// The server charged for the audio even though it detected no speech.
+    #[error("no speech detected")]
+    ChargedNoSpeech { credits: f64 },
     /// 4xx other than the specific cases above.
     #[error("bad request (status {status}): {message}")]
     BadRequest { status: u16, message: String },

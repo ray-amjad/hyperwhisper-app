@@ -57,7 +57,7 @@ extension BackupManager {
         } catch {
             let message = Self.decodeErrorMessage(for: error)
             lastError = message
-            AppLogger.settings.error("Failed to decode backup file: \(error.localizedDescription, privacy: .public)")
+            AppLogger.settings.error("Failed to decode backup file: \(AppLogger.errorSummary(error), privacy: .public)")
             return .failure(message)
         }
 

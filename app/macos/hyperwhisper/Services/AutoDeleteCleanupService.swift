@@ -119,6 +119,7 @@ class AutoDeleteCleanupService: ObservableObject {
 
     /// Core Data persistence controller for transcript operations
     private let persistenceController: PersistenceController
+    private weak var appState: AppState?
 
     // MARK: - State
 
@@ -187,7 +188,12 @@ class AutoDeleteCleanupService: ObservableObject {
     /// - Parameters:
     ///   - settingsManager: The auto-delete settings manager
     ///   - persistenceController: The Core Data persistence controller
-    init(settingsManager: AutoDeleteSettingsManager, persistenceController: PersistenceController = .shared) {
+    init(
+        settingsManager: AutoDeleteSettingsManager,
+        persistenceController: PersistenceController = .shared,
+        appState: AppState? = nil
+    ) {
+        self.appState = appState
         self.settingsManager = settingsManager
         self.persistenceController = persistenceController
 
@@ -402,17 +408,32 @@ class AutoDeleteCleanupService: ObservableObject {
             // The path list is deliberately not de-duplicated. Duplicate entries
             // preserve the existing sequential deletion and stats behavior.
             let paths = transaction.audioPaths
+            // A newer row can still own the audio. Prefer the failed row's
+            // identity, falling back to unowned files if its write failed.
+            if let appState, let pending = appState.pendingRetryAudioPath {
+                let write = appState.pendingRetryFailedRowWrite
+                let id = await write?.value
+                if appState.pendingRetryAudioPath == pending, appState.pendingRetryFailedRowWrite == write,
+                   id.map({ transaction.deletedObjectIDs.contains($0) }) ?? paths.contains(pending) {
+                    if appState.pendingRetriesRunning > 0 {
+                        appState.clearPendingRetry(handledInHistory: [pending], deleted: true)
+                    } else {
+                        appState.pendingRetryAudioPath = nil
+                        if appState.recordingState == .idle { appState.showRecordingDialog = false }
+                    }
+                }
+            }
             pathsAttempted += paths.count
             let results = await FileDeletion.deleteFiles(at: paths)
 
-            for (path, result) in zip(paths, results) {
+            for result in results {
                 if result.deleted {
                     audioFilesDeleted += 1
                     bytesFreed += result.bytesFreed
-                    logger.debug("Deleted audio file: \(path, privacy: .public)")
-                } else if let failureDescription = result.failureDescription {
+                    logger.debug("Deleted audio file")
+                } else if result.failureDescription != nil {
                     failedDeletionCount += 1
-                    logger.error("Failed to delete audio file: \(path, privacy: .public) — \(failureDescription, privacy: .public)")
+                    logger.error("Failed to delete audio file")
                 }
             }
 
@@ -429,9 +450,7 @@ class AutoDeleteCleanupService: ObservableObject {
 
         // One event per pass, not one per file: a failing volume fails every
         // path in the batch, and this is the only signal that auto-delete is
-        // silently leaking disk in production. Counts only — the paths stay in
-        // the local log, since they contain the user's home directory and the
-        // recording filenames.
+        // silently leaking disk in production. Keep paths out of both logs and reports.
         if failedDeletionCount > 0 {
             SentryService.captureMessage(
                 "Auto-delete could not remove some audio files",

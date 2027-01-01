@@ -93,11 +93,19 @@ extension PersistenceController {
         if let filePathToRemove {
             do {
                 try FileManager.default.removeItem(atPath: filePathToRemove)
-                AppLogger.audio.debug("Deleted incomplete audio file: \(filePathToRemove, privacy: .public)")
+                AppLogger.audio.debug("Deleted incomplete audio file")
             } catch {
                 AppLogger.audio.debug("Could not delete incomplete audio file (may not exist): \(error.localizedDescription)")
             }
         }
+    }
+
+    /// Tells `AppState` that History retried or deleted the rows of these audio
+    /// files, so its "Ready to retry" pill does not outlive them (#1923).
+    static func announceHandledInHistory(audioPaths: [String], deleted: Bool = false) {
+        NotificationCenter.default.post(
+            name: .transcriptAudioHandledInHistory, object: audioPaths, userInfo: ["deleted": deleted]
+        )
     }
 
     /// Stops every running retry (plain Retry or "Retry with") of rows being
@@ -206,8 +214,14 @@ extension PersistenceController {
             let survivors = try context.fetch(request)
             return TranscriptAudioFiles.protectedPaths(for: survivors.map(Self.recordedAudioPaths(of:)))
         } catch {
-            AppLogger.coreData.error("Could not check owners of derived audio files; keeping them: \(error.localizedDescription, privacy: .public)")
+            AppLogger.coreData.error("Could not check owners of derived audio files; keeping them: \(AppLogger.errorSummary(error), privacy: .public)")
             return Set(lookupPaths)
         }
     }
+}
+
+extension Notification.Name {
+    /// `object` is the `[String]` of audio paths. See
+    /// `PersistenceController.announceHandledInHistory(audioPaths:)`.
+    static let transcriptAudioHandledInHistory = Notification.Name("transcriptAudioHandledInHistory")
 }

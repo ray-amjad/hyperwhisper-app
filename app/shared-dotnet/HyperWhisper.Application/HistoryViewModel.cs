@@ -44,10 +44,11 @@ public sealed class HistoryViewModel : ViewModelBase, IDisposable
     // True while a load adds its rows. Each Items.Add would otherwise rebuild every group (and
     // call ToLocalTime on every row), so a load of n rows cost O(n²) (#997).
     private bool _suspendGroupRebuild;
+    private DateTime _groupedToday;
     // The filter the rows in Items were loaded for, and the write generation read before that
     // query ran. Null until a load succeeds and after any load fails, so a failed or cancelled
     // load is always retried (#2099).
-    private (string SearchText, DateTimeOffset? StartDate, DateTimeOffset? EndDate, long Generation)? _loadedFor;
+    private (string SearchText, DateTimeOffset? StartDate, DateTimeOffset? EndDate, (long Writes, long StaleMarks) Generation)? _loadedFor;
     private long _staleMarks;
     public HistoryViewModel(
         HistoryRepository repository,
@@ -259,6 +260,83 @@ public sealed class HistoryViewModel : ViewModelBase, IDisposable
         }
     }
 
+    internal async Task ApplySavedAsync(Guid id, CancellationToken cancellationToken)
+    {
+        if (_lastQueryWasFiltered || !string.IsNullOrWhiteSpace(SearchText) || StartDate != null || EndDate != null)
+        {
+            MarkStale();
+            return;
+        }
+
+        // Snapshot before the read so later writes and explicit invalidations still force a reload.
+        var loaded = _loadedFor;
+        var writes = loaded is { } query ? HistoryRepository.GenerationForRow(id, query.Generation.Writes) : null;
+        var row = await _repository.GetAsync(id, cancellationToken);
+        if (row is null || _disposed) return;
+        var today = LocalNow().Date;
+        if (Items.Count > 0 && today != _groupedToday) RefreshRelativeHeaders(today);
+        _groupedToday = today;
+
+        // Walk only the rows ahead of this save, skipping their headers in the grouped list.
+        var index = 0;
+        var groupedIndex = 0;
+        while (index < Items.Count && Items[index].Date >= row.Date && Items[index].Id != id)
+        {
+            if (GroupedItems[groupedIndex] is HistoryDateGroup) groupedIndex++;
+            groupedIndex++;
+            index++;
+        }
+
+        var day = row.Date.ToLocalTime().Date;
+        if (index == 0 || Items[index - 1].Date.ToLocalTime().Date != day)
+        {
+            // First row of its day. The next row may already have the header we need.
+            if (index == Items.Count || Items[index].Date.ToLocalTime().Date != day)
+                GroupedItems.Insert(groupedIndex, DayHeader(day, today));
+            groupedIndex++;
+        }
+
+        _suspendGroupRebuild = true;
+        try
+        {
+            if (index < Items.Count && Items[index].Id == id)
+            {
+                // A retry or a Processing row already loaded while the job was running.
+                Items[index] = row;
+                GroupedItems[groupedIndex] = row;
+            }
+            else
+            {
+                Items.Insert(index, row);
+                GroupedItems.Insert(groupedIndex, row);
+            }
+        }
+        finally { _suspendGroupRebuild = false; }
+        if (writes is { } generation && loaded is { } current && _loadedFor == loaded)
+        {
+            current.Generation.Writes = generation;
+            _loadedFor = current;
+        }
+        Notify(nameof(IsEmpty));
+        Notify(nameof(IsFilteredEmpty));
+        UpdateSelection(Items.Take(1));
+        Status.Success(Plural.Count(Items.Count, "transcript", "transcripts"));
+    }
+
+    private void RefreshRelativeHeaders(DateTime today)
+    {
+        var yesterday = today.AddDays(-1);
+        var previousYesterday = _groupedToday.AddDays(-1);
+        for (var i = 0; i < GroupedItems.Count; i++)
+        {
+            if (GroupedItems[i] is not HistoryDateGroup header) continue;
+            var day = ((Transcript)GroupedItems[i + 1]).Date.ToLocalTime().Date;
+            if (day < yesterday && day < previousYesterday) break;
+            if (header.LocalizationKey != null || day == today || day == yesterday)
+                GroupedItems[i] = DayHeader(day, today);
+        }
+    }
+
     public async Task SearchAsync(CancellationToken cancellationToken = default)
     {
         if (StartDate is { } start && EndDate is { } end && start.Date > end.Date)
@@ -315,13 +393,13 @@ public sealed class HistoryViewModel : ViewModelBase, IDisposable
 
     /// <summary>
     /// True when the rows shown already answer a search for the current search text and dates:
-    /// they were loaded for exactly that filter, and no transcript was written and nothing called
-    /// <see cref="MarkStale"/> since that query started. It then does what the search's success
+    /// they were loaded for exactly that filter, and no unapplied writes or calls to
+    /// <see cref="MarkStale"/> followed that query. It then does what the search's success
     /// would have done on screen (select the newest row, report the count), and the caller skips
     /// the query. The Linux History template is rebuilt on every visit, and both its period combo
     /// and its search box ask for a search while it is built, so every click on History re-ran a
     /// full-table query on the UI thread even when nothing had changed: about 0.5 s at 20,000
-    /// transcripts (#2099). A real filter change, a failed load or any write still queries.
+    /// transcripts (#2099). A real filter change, a failed load or an unaccounted write still queries.
     /// </summary>
     public bool TryReuseLoadedRows()
     {
@@ -350,7 +428,7 @@ public sealed class HistoryViewModel : ViewModelBase, IDisposable
     private Task SaveUnsavedRowsAsync() =>
         _workflow is { HasUnsavedRows: true } workflow ? Task.Run(workflow.SaveUnsavedRowsAsync) : Task.CompletedTask;
 
-    private long Generation => HistoryRepository.WriteGeneration + Interlocked.Read(ref _staleMarks);
+    private (long Writes, long StaleMarks) Generation => (HistoryRepository.WriteGeneration, Interlocked.Read(ref _staleMarks));
 
     public async Task ClearFiltersAsync(CancellationToken cancellationToken = default)
     {
@@ -445,8 +523,7 @@ public sealed class HistoryViewModel : ViewModelBase, IDisposable
     {
         GroupRebuildCount++;
         GroupedItems.Clear();
-        var today = LocalNow().Date;
-        var yesterday = today.AddDays(-1);
+        _groupedToday = LocalNow().Date;
         DateTime? currentDay = null;
         foreach (var item in Items)
         {
@@ -454,18 +531,18 @@ public sealed class HistoryViewModel : ViewModelBase, IDisposable
             if (currentDay != day)
             {
                 currentDay = day;
-                GroupedItems.Add(day == today
-                    ? new HistoryDateGroup("history.section.today", "Today")
-                    : day == yesterday
-                        ? new HistoryDateGroup("history.section.yesterday", "Yesterday")
-                        : new HistoryDateGroup(null, day.ToString("MMMM d, yyyy",
-                            System.Globalization.CultureInfo.CurrentCulture)));
+                GroupedItems.Add(DayHeader(day, _groupedToday));
             }
             GroupedItems.Add(item);
         }
         Notify(nameof(IsEmpty));
         Notify(nameof(IsFilteredEmpty));
     }
+
+    private static HistoryDateGroup DayHeader(DateTime day, DateTime today) =>
+        day == today ? new("history.section.today", "Today")
+        : day == today.AddDays(-1) ? new("history.section.yesterday", "Yesterday")
+        : new(null, day.ToString("MMMM d, yyyy", System.Globalization.CultureInfo.CurrentCulture));
 
     public void SetRetryModes(IEnumerable<Mode> modes)
     {
@@ -611,7 +688,7 @@ public sealed class HistoryViewModel : ViewModelBase, IDisposable
         if (_playback is null || Selected?.AudioFilePath is not { } path) { RefreshPlaybackCommands(); return; }
         var loaded = _playback.Load(path);
         // The detail pane's audio line reports this, so it stays out of Status, the page's error line.
-        if (loaded.IsFailure) PlaybackLoadFailed = true;
+        if (loaded.IsFailure) PlaybackLoadFailed = File.Exists(path);
         else
         {
             PlaybackDurationSeconds = _playback.TotalDuration.TotalSeconds;

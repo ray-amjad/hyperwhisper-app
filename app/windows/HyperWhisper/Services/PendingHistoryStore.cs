@@ -280,7 +280,7 @@ internal sealed class PendingHistoryStore
             if (!TryMoveUnreadableAside())
             {
                 _saveFailed = true;
-                LoggingService.Warn($"PendingHistoryStore: Not saving {_filePath}; it could not be read or moved aside, so writing would lose its rows. Will retry on the next change");
+                LoggingService.Warn("PendingHistoryStore: Not saving the pending History file; it could not be read or moved aside, so writing would lose its rows. Will retry on the next change");
                 return false;
             }
             _unreadableFileKept = false;
@@ -301,7 +301,7 @@ internal sealed class PendingHistoryStore
             }
 
             if (_saveFailed)
-                LoggingService.Info($"PendingHistoryStore: Saved {_filePath} after an earlier failure");
+                LoggingService.Info("PendingHistoryStore: Saved the pending History file after an earlier failure");
             _saveFailed = false;
             return true;
         }
@@ -311,7 +311,7 @@ internal sealed class PendingHistoryStore
             // before then would lose it. The next Upsert/Remove retries. Log the path,
             // never transcript text.
             _saveFailed = true;
-            LoggingService.Error($"PendingHistoryStore: Could not save {_filePath}; will retry on the next change", ex);
+            LoggingService.Error("PendingHistoryStore: Could not save the pending History file; will retry on the next change", ex);
             return false;
         }
     }
@@ -334,7 +334,7 @@ internal sealed class PendingHistoryStore
             if (File.Exists(asidePath))
                 asidePath = $"{asidePath}.{DateTime.UtcNow:yyyyMMddHHmmssfff}-{Guid.NewGuid():N}";
             File.Move(_filePath, asidePath, overwrite: false);
-            LoggingService.Warn($"PendingHistoryStore: Moved the unreadable pending History file aside to {asidePath}");
+            LoggingService.Warn("PendingHistoryStore: Moved the unreadable pending History file aside");
             return true;
         }
         catch (FileNotFoundException)
@@ -343,7 +343,7 @@ internal sealed class PendingHistoryStore
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException)
         {
-            LoggingService.Warn($"PendingHistoryStore: Could not move the unreadable pending History file {_filePath} aside; it will not be overwritten", ex);
+            LoggingService.Warn("PendingHistoryStore: Could not move the unreadable pending History file aside; it will not be overwritten", ex);
             return false;
         }
     }

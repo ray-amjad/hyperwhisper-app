@@ -61,7 +61,7 @@ extension SentryService {
 
     /// Initialize with explicit DSN (no-op if empty).
     /// Configures:
-    /// - Performance tracing at 100% sample rate
+    /// - Performance tracing and profiling at fixed rates per build configuration
     /// - Release health / session tracking
     /// - App hang detection (10s threshold)
     /// - Device/system tags for filtering
@@ -112,16 +112,14 @@ extension SentryService {
                 options.cacheDirectoryPath = directory.path
             }
 
-            // PERFORMANCE TRACING
-            // Sample 100% of transactions to capture all performance data
-            // This lets us see slow transcriptions, API calls, and UI operations
-            // For a small user base, 100% is fine; reduce if Sentry quota becomes an issue
+            // The profile rate applies only to sampled transactions.
+            #if DEBUG
             options.tracesSampleRate = 1.0
-
-            // PROFILING
-            // CPU profiling for slow operations - helps identify code bottlenecks
-            // Attached to sampled transactions
             options.profilesSampleRate = 1.0
+            #else
+            options.tracesSampleRate = 0.1
+            options.profilesSampleRate = 0.1
+            #endif
 
             // RELEASE HEALTH
             // Tracks crash-free sessions per release
@@ -168,17 +166,9 @@ extension SentryService {
             options.appHangTimeoutInterval = 10.0  // seconds (was 2.0 by default)
 
             // EXCLUDE LOCALHOST FROM AUTO-CAPTURED FAILED HTTP REQUESTS
-            // SentryNetworkTrackingIntegration swizzles URLSessionTask and reports every
-            // 5xx response as an HTTPClientError. The local llama.cpp runtime returns 503
-            // on GET http://127.0.0.1:<port>/health during model warmup - this is expected
-            // and already handled by LlamaServerController.waitForReadiness() which polls
-            // every 250ms for up to 25s. Default failedRequestTargets = [".*"] was capturing
-            // every one of those 503s, flooding Sentry with 7000+ events across 80+ users
-            // (HYPERWHISPER-EW). Keep auto-capture on for remote hosts (HyperWhisper Cloud,
-            // license server) but skip loopback URLs.
-            options.failedRequestTargets = [
-                #"^(?!https?://(127\.0\.0\.1|localhost|\[?::1\]?)(:|/|$)).*"#
-            ]
+            // SentryNetworkTrackingIntegration reports a 5xx answer as an HTTPClientError.
+            // Only our own servers are watched (`SentryRedaction.failedRequestTargets` says why).
+            options.failedRequestTargets = SentryRedaction.failedRequestTargets
 
             // SHUTDOWN FLUSH
             // shutdownTimeInterval is only read by SentrySDK.close(), and the
@@ -190,9 +180,8 @@ extension SentryService {
             // Scrub potentially sensitive data from error events
             options.beforeSend = Self.sanitize
 
-            // Tracing samples every transaction, and the SDK's `http.client`
-            // span keeps each request's URL, query and fragment. Scrub keys
-            // out of span data and descriptions (SentryRedaction.swift).
+            // The SDK's `http.client` span keeps the request URL, query and fragment.
+            // Scrub keys out of span data and descriptions (SentryRedaction.swift).
             options.beforeSendSpan = Self.sanitize
 
             // Breadcrumbs are dropped from every event in `sanitize`, but they
@@ -205,6 +194,7 @@ extension SentryService {
             // before opt-out cannot add a new log to the SDK batch afterwards.
             options.beforeSendLog = Self.sanitize
         }
+        replayLocalEngineActivity()
 
         // DEVICE/SYSTEM TAGS
         // Set global tags for filtering issues by hardware/software configuration

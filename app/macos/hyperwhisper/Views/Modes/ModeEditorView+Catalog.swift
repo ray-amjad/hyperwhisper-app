@@ -241,22 +241,13 @@ extension ModeEditorView {
         selectedCloudTier.vendorGroupDictationModels
     }
 
-    /// What the Model dropdown must be showing for a stored (tier, model) pair —
-    /// the stored id when the dropdown offers it, the tier default otherwise.
-    ///
-    /// Reads the same list the picker is built from (`vendorGroupDictationModels`,
-    /// via `hyperwhisperCloudModels`). A clamp keyed on `tier.models` instead
-    /// disagreed with the picker in both directions: it reset a perfectly valid
-    /// model belonging to a sibling tier of the same company row, and it ACCEPTED
-    /// a live-only id the picker refuses to list — leaving a blank menu button on
-    /// a mode whose every dictation fails with HTTP 400.
-    ///
-    /// Static and pure so the repair is testable without a SwiftUI environment.
+    /// Show the model dictation can run on the saved tier. Only an explicit
+    /// choice in the vendor-wide picker should switch to a sibling tier.
     static func clampedCloudTranscriptionModel(
         tier: CloudAccuracyTier,
         storedModelId: String
     ) -> String {
-        tier.vendorGroupDictationModels.contains { $0.id == storedModelId }
+        tier.dictationModels.contains { $0.id == storedModelId }
             ? storedModelId
             : tier.defaultModelId
     }
@@ -345,8 +336,7 @@ extension ModeEditorView {
 
     /// The cloud half of the editor's on-appear repair, run from `body`'s
     /// first `.onAppear` right after the On-device clamp: open the full model
-    /// list when the saved model is not a popular one, and snap a stored cloud
-    /// model the Model dropdown does not offer onto one it does.
+    /// list when the saved model is not a popular one, and repair invalid selections.
     func repairCloudSelectionOnAppear() {
         if ModeEditorSeed.shouldShowAllCloudTranscriptionModels(
             provider: currentCloudProvider,
@@ -355,23 +345,9 @@ extension ModeEditorView {
             showAllCloudTranscriptionModels = true
         }
 
-        // HyperWhisper Cloud back-compat: existing modes have an accuracy
-        // tier set but an empty (or BYOK-leftover) cloudTranscriptionModel.
-        // Resolve it to the tier's catalog default so the Model dropdown has
-        // a valid selection (avoids a SwiftUI Picker selection warning).
         if currentCloudProvider == .hyperwhisper {
-            let tier = selectedCloudTier
-            // Validate against exactly what the Model dropdown OFFERS
-            // (`hyperwhisperCloudModels`), not against `tier.models`. The two
-            // disagreed in both directions: the dropdown spans the whole
-            // vendor group, so a valid sibling-tier model was being reset to
-            // the tier default, and it excludes the live-only ids, so
-            // `gemini-3.5-transcribe-live` passed the clamp and then matched
-            // no tag — a blank menu button on a mode whose every dictation
-            // 400s. A clamp that accepts what the picker refuses to show is
-            // not a clamp.
             cloudTranscriptionModel = Self.clampedCloudTranscriptionModel(
-                tier: tier,
+                tier: selectedCloudTier,
                 storedModelId: cloudTranscriptionModel
             )
             // A domain only makes sense for assemblyAI; clear stale values.

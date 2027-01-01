@@ -188,6 +188,7 @@ final class FakeAudio: OnboardingAudioGateway {
     var clearTranscriptCalls = 0
     let recording = CurrentValueSubject<Bool, Never>(false)
     let transcriptSubject = CurrentValueSubject<String, Never>("")
+    var transcriptIsError = false
 
     func refreshDevices() { refreshDeviceCalls += 1 }
     func refreshMicrophonePermission() { refreshPermissionCalls += 1 }
@@ -830,11 +831,17 @@ struct OnboardingMicrophoneTests {
 
 @MainActor
 struct OnboardingTryItTests {
-    @Test func transcriptErrorsAreDetectedBySentinel() {
+    @Test func transcriptErrorsAreToldApartFromTranscripts() {
         let h = Harness()
+        h.audio.transcriptIsError = true
         h.audio.transcriptSubject.send("Error: no speech detected")
         #expect(h.flow.transcriptIsError)
         #expect(h.flow.transcriptBody == "no speech detected")
+
+        h.audio.transcriptIsError = false
+        h.audio.transcriptSubject.send("Error: the build failed on line ten")
+        #expect(!h.flow.transcriptIsError)
+        #expect(h.flow.transcriptBody == "Error: the build failed on line ten")
 
         h.audio.transcriptSubject.send("Hello there")
         #expect(!h.flow.transcriptIsError)
@@ -845,10 +852,12 @@ struct OnboardingTryItTests {
         let h = Harness()
         #expect(h.flow.tryItPill == .none)
 
+        h.audio.transcriptIsError = true
         h.audio.transcriptSubject.send("Error: No speech detected in the recording.")
         #expect(h.flow.tryItPill != .recorded)
         #expect(h.flow.tryItPill == .failed)
 
+        h.audio.transcriptIsError = false
         h.audio.transcriptSubject.send("Hello there")
         #expect(h.flow.tryItPill == .recorded)
 
@@ -1541,6 +1550,26 @@ struct OnboardingBounceNoteDuringRepairTests {
 
         h.license.release()
         await task?.value
+    }
+}
+
+struct OnboardingTranscriptMetaTests {
+    @Test func everyLocaleUsesAWordCountLabel() throws {
+        let locales = try ProductionSource.localeDirectories()
+        #expect(locales.count == 40)
+        for locale in locales {
+            let url = locale.appendingPathComponent("Localizable.strings")
+            let table = try #require(NSDictionary(contentsOf: url) as? [String: String])
+            let format = try #require(table["onboarding.tryIt.transcriptMeta"])
+            for count in [1, 4, 21] {
+                let text = String(format: format, count, "Mic")
+                let suffix = "\(count) · Mic"
+                #expect(text.hasSuffix(": " + suffix) || text.hasSuffix("：" + suffix), "\(locale.lastPathComponent) \(text)")
+                if locale.lastPathComponent == "Base.lproj" {
+                    #expect(text == "Words: " + suffix)
+                }
+            }
+        }
     }
 }
 

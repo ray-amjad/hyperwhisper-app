@@ -352,6 +352,8 @@
 "settings.shortcuts.pushToTalk.mode.disabled" = "Keelatud";
 "settings.shortcuts.pushToTalk.mode.fn" = "FN klahv";
 "settings.shortcuts.pushToTalk.mode.control" = "Control klahv";
+"settings.shortcuts.pushToTalk.mode.rightCommand" = "Parempoolne Command-klahv";
+"settings.shortcuts.pushToTalk.holdRightCommand" = "Hoia parempoolset Command-klahvi all";
 "settings.shortcuts.pushToTalk.mode.custom" = "Kohandatud otsetee";
 
 "settings.shortcuts.pushToTalk.doublePress.title" = "Topeltklõps salvestuse lukustamiseks";
@@ -509,7 +511,7 @@
 "onboarding.tryIt.note" = "Lülita hiljem sisse Ligipääsetavus ja tekst ilmub hoopis kursori juurde.";
 "onboarding.tryIt.listening" = "Kuulan";
 "onboarding.tryIt.empty" = "Veel pole midagi. Alusta salvestust, et näha, kuidas tekst siia ilmub.";
-"onboarding.tryIt.transcriptMeta" = "%1$d sõna · %2$@";
+"onboarding.tryIt.transcriptMeta" = "Sõnu: %1$d · %2$@";
 "onboarding.tryIt.trySaying" = "Proovi öelda";
 "onboarding.tryIt.sampleLine" = "„HyperWhisper muudab kõik, mida ma ütlen, tekstiks täpselt seal, kus ma parajasti kirjutan.”";
 "onboarding.tryIt.detail" = "Vajuta otseteed, ütle lause, vajuta uuesti.";
@@ -902,6 +904,8 @@ Ennе kustutamist uuenda neid režiime teise mudeli kasutamiseks.";
 "transcription.error.providerNotAvailable" = "Transkriptsiooni pakkuja ei ole saadaval. Kontrollige oma seadeid ja proovige uuesti.";
 "transcription.error.providerNotAvailable.provider" = "%@ ei ole saadaval. Kontrollige oma seadeid ja proovige uuesti.";
 "transcription.error.providerNotAvailable.detail" = "%@ ei ole saadaval: %@";
+"transcription.error.speechAsset.unsupported" = "Seda keelt ei toetata. Vali mõni muu keel.";
+"transcription.error.speechAsset.installation" = "Kõnetuvastuse ressursse ei saanud installida. Proovi uuesti.";
 "transcription.error.modelNotDownloaded" = "Palun laadige mudel alla esmalt";
 "transcription.error.modelNotDownloaded.modelAndMode" = "Režiim %1$@ kasutab mudelit %2$@, mis pole alla laaditud. Laadige see alla Mudelikogust.";
 "transcription.error.modelNotDownloaded.model" = "Mudel %1$@ pole alla laaditud. Laadige see alla Mudelikogust.";

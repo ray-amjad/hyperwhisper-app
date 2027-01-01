@@ -36,6 +36,7 @@ internal static class LocalApiErrorCode
     public const string InvalidRequest = "INVALID_REQUEST";
     public const string RateLimited = "RATE_LIMITED";
     public const string Timeout = "TIMEOUT";
+    public const string WriteFailed = "WRITE_FAILED";
 }
 
 // MARK: - /health -----------------------------------------------------------

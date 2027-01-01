@@ -38,13 +38,13 @@ struct HistoryRetryMissingAudioTests {
         let afterRetryWith = menu[retryWith.upperBound...]
         let copy = try #require(afterRetryWith.range(of: "history.context.copy"))
         let retryWithBlock = afterRetryWith[..<copy.lowerBound]
-        let menuStart = try #require(retryWithBlock.range(of: "Menu {"))
+        let menuStart = try #require(retryWithBlock.range(of: "retryWithMenu(for: item)"))
         let elseBranch = try #require(retryWithBlock.range(of: "} else {"))
         #expect(menuStart.lowerBound < elseBranch.lowerBound, "\(menu)")
         let fallback = retryWithBlock[elseBranch.upperBound...]
         #expect(fallback.contains("retryWithLabel"), "\(menu)")
         #expect(fallback.contains(".disabled(true)"), "\(menu)")
-        #expect(!fallback.contains("Menu {"), "\(menu)")
+        #expect(!fallback.contains("retryWithMenu("), "\(menu)")
         #expect(!retryWithBlock.contains(".disabled(!audioOnDisk)"), "\(menu)")
 
         let retry = try #require(menu.range(of: "history.context.retry\""))

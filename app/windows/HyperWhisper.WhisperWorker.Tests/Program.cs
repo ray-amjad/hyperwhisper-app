@@ -229,6 +229,63 @@ await CheckAsync("client: selecting a model starts nothing (D5)", async () =>
     Assert(client.Model == model, "selection not recorded");
 });
 
+await CheckAsync("client: prefetch the file at selection and after idle without keeping Vulkan alive (#3127)", async () =>
+{
+    var launcher = new FakeLauncher();
+    var hints = Channel.CreateUnbounded<(string Path, Func<bool> StillNeeded)>();
+    await using var client = new WhisperWorkerClient(launcher, timings: fast)
+    {
+        Prefetch = (path, stillNeeded) => hints.Writer.TryWrite((path, stillNeeded))
+    };
+
+    await client.SelectModelAsync(model);
+    var first = await hints.Reader.ReadAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(3));
+    Assert(first.Path == model.Path && first.StillNeeded() && launcher.Processes.Count == 0,
+        "selection should prefetch the file without starting the worker");
+    await client.SelectModelAsync(model);
+    await client.WarmUpAsync();
+    Assert(!first.StillNeeded(), "a prefetch still competes with the running worker");
+    var next = await hints.Reader.ReadAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(3));
+    Assert(!first.StillNeeded(), "idle shutdown revived the interrupted prefetch");
+    Assert(next.Path == model.Path && next.StillNeeded() && launcher[0].ShutdownReceived
+        && client.IdleShutdownCount == 1 && launcher.Processes.Count == 1, "idle did not leave only a file hint");
+    await client.SelectModelAsync(null);
+    Assert(!next.StillNeeded(), "clearing the model left prefetch running");
+});
+
+await CheckAsync("client: immediate recording interrupts prefetch at selection and after idle (#3127)", async () =>
+{
+    var launcher = new FakeLauncher();
+    var reads = Channel.CreateUnbounded<(Func<bool> StillNeeded, TaskCompletionSource Finish)>();
+    await using var client = new WhisperWorkerClient(launcher, timings: fast)
+    {
+        Prefetch = (_, stillNeeded) =>
+        {
+            var finish = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            reads.Writer.TryWrite((stillNeeded, finish));
+            finish.Task.Wait(TimeSpan.FromSeconds(5));
+        }
+    };
+    await client.SelectModelAsync(model);
+    for (int take = 0; take < 2; take++)
+    {
+        var read = await reads.Reader.ReadAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(3));
+        using var recording = client.HoldWarm();
+        try
+        {
+            // Check prefetch interruption here. RecordingModelLoadChecks times the app through paste.
+            var warming = client.WarmUpAsync();
+            var result = await client.TranscribeAsync("/short.wav", null, options).WaitAsync(TimeSpan.FromSeconds(2));
+            await warming;
+            Assert(!read.StillNeeded(), "another batch would compete with the recording");
+            Assert(result.StartAndLoad == TimeSpan.Zero && client.StartCount == take + 1,
+                "transcription did not reuse the worker while prefetch was blocked");
+        }
+        finally { read.Finish.TrySetResult(); }
+    }
+    Assert(client.IdleShutdownCount == 1 && launcher[0].HasExited, "Vulkan stayed alive across idle");
+});
+
 await CheckAsync("client: a transcribe starts the worker, loads once, then reuses it", async () =>
 {
     var launcher = new FakeLauncher();
@@ -329,6 +386,27 @@ await CheckAsync("client: idle shutdown after the last request, then a fresh sta
     await client.TranscribeAsync("/b.wav", null, options);
     Assert(launcher.Processes.Count == 2, "no new worker after the idle exit");
     Assert(launcher[1].Commands.OfType<WhisperWorkerLoadCommand>().Count() == 1, "the new worker did not load");
+});
+
+await CheckAsync("client: changing the idle timeout respects a recording hold and restores the default (#3234)", async () =>
+{
+    var launcher = new FakeLauncher();
+    await using var client = new WhisperWorkerClient(launcher, timings: fast with { IdleTimeout = TimeSpan.FromMinutes(5) });
+    await client.SelectModelAsync(model);
+    await client.WarmUpAsync();
+    client.SetIdleTimeout(fast.IdleTimeout);
+    client.SetIdleTimeout(null);
+    await Task.Delay(fast.IdleTimeout * 2);
+    Assert(client.IsRunning, "turning off early unloading left the short timer armed");
+
+    using (client.HoldWarm())
+    {
+        client.SetIdleTimeout(fast.IdleTimeout);
+        await Task.Delay(fast.IdleTimeout * 2);
+        Assert(client.IsRunning, "changing the timeout unloaded a held model");
+    }
+    await WaitUntilAsync(() => !client.IsRunning, "the shorter idle timeout");
+    Assert(client.IdleShutdownCount == 1 && client.Model == model, "idle unload lost the model selection");
 });
 
 await CheckAsync("client: the idle timer restarts with each request", async () =>

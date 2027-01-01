@@ -352,6 +352,8 @@
 "settings.shortcuts.pushToTalk.mode.disabled" = "Désactivé";
 "settings.shortcuts.pushToTalk.mode.fn" = "Touche FN";
 "settings.shortcuts.pushToTalk.mode.control" = "Touche Contrôle";
+"settings.shortcuts.pushToTalk.mode.rightCommand" = "Touche Commande droite";
+"settings.shortcuts.pushToTalk.holdRightCommand" = "Maintenez la touche Commande droite";
 "settings.shortcuts.pushToTalk.mode.custom" = "Raccourci personnalisé";
 
 "settings.shortcuts.pushToTalk.doublePress.title" = "Double appui pour verrouiller l’enregistrement";
@@ -509,7 +511,7 @@
 "onboarding.tryIt.note" = "Activez Accessibilité plus tard et le texte atterrira plutôt à votre curseur.";
 "onboarding.tryIt.listening" = "Écoute en cours";
 "onboarding.tryIt.empty" = "Rien pour l'instant. Lancez un enregistrement pour voir le texte apparaître ici.";
-"onboarding.tryIt.transcriptMeta" = "%1$d mots · %2$@";
+"onboarding.tryIt.transcriptMeta" = "Mots : %1$d · %2$@";
 "onboarding.tryIt.trySaying" = "Essayez de dire";
 "onboarding.tryIt.sampleLine" = "« HyperWhisper transforme ce que je dis en texte, exactement là où j'écris. »";
 "onboarding.tryIt.detail" = "Appuyez sur le raccourci, dites la phrase, appuyez à nouveau.";
@@ -902,6 +904,8 @@ Mettez à jour ces modes pour utiliser un autre modèle avant de supprimer.";
 "transcription.error.providerNotAvailable" = "Le fournisseur de transcription n'est pas disponible. Vérifiez vos réglages et réessayez.";
 "transcription.error.providerNotAvailable.provider" = "%@ n'est pas disponible. Vérifiez vos réglages et réessayez.";
 "transcription.error.providerNotAvailable.detail" = "%@ n'est pas disponible : %@";
+"transcription.error.speechAsset.unsupported" = "Cette langue n’est pas prise en charge. Choisissez une autre langue.";
+"transcription.error.speechAsset.installation" = "Impossible d’installer les ressources de reconnaissance vocale. Réessayez.";
 "transcription.error.modelNotDownloaded" = "Veuillez d'abord télécharger un modèle";
 "transcription.error.modelNotDownloaded.modelAndMode" = "Le mode %1$@ utilise %2$@, qui n'est pas téléchargé. Téléchargez-le dans la Bibliothèque de modèles.";
 "transcription.error.modelNotDownloaded.model" = "%1$@ n'est pas téléchargé. Téléchargez-le dans la Bibliothèque de modèles.";

@@ -74,7 +74,7 @@ struct PostProcessingPreflightFailureTests {
     @Test func errorsTheHealthCheckDoesNotProduceStayFatal() {
         let fatal: [TranscriptionError] = [
             .localSpeechModelEvicted(model: "base"),
-            .noSpeechDetected,
+            .noSpeechDetected(),
             .audioFileNotFound,
             .insufficientCredits(remaining: 0, required: 1)
         ]
@@ -336,7 +336,7 @@ struct PostProcessingPreflightFailureTests {
         let others: [TranscriptionError] = [
             .localRuntimeUnavailable(reason: "controller unavailable"),
             .localSpeechModelEvicted(model: "base"),
-            .noSpeechDetected,
+            .noSpeechDetected(),
             .cloudAccountRequired(provider: "HyperWhisper Cloud"),
         ]
         for error in others {

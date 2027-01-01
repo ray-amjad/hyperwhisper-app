@@ -92,14 +92,18 @@ struct HyperWhisperCloudCredits: Codable {
 
     /// Whether user has exhausted their credits
     var isExhausted: Bool {
-        creditsRemaining <= 0
+        balanceState == .exhausted
     }
 
     /// Whether user has less than 10 minutes remaining (warning threshold).
     /// The server floors minutes, so a balance under one minute reads 0 minutes
     /// while credits are still above 0: that is the most urgent low case, not "fine".
     var isLow: Bool {
-        minutesRemaining < 10 && creditsRemaining > 0
+        balanceState == .low
+    }
+
+    private var balanceState: CreditBalanceState {
+        hyperwhisperCloudCreditBalanceState(creditsRemaining: creditsRemaining, minutesRemaining: Int64(minutesRemaining))
     }
 }
 

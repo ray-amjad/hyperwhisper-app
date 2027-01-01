@@ -23,7 +23,7 @@ extension PersistenceController {
         do {
             return try container.viewContext.fetch(request)
         } catch {
-            AppLogger.coreData.error("Failed to fetch transcripts: \(error, privacy: .public)")
+            AppLogger.coreData.error("Failed to fetch transcripts: \(AppLogger.errorSummary(error), privacy: .public)")
             SentryService.capture(error: error, message: "Failed to fetch transcripts", tags: ["component": "PersistenceController", "operation": "fetchAllTranscripts"])
             return []
         }
@@ -40,7 +40,7 @@ extension PersistenceController {
         do {
             return try container.viewContext.fetch(request)
         } catch {
-            AppLogger.coreData.error("Failed to search transcripts: \(error, privacy: .public)")
+            AppLogger.coreData.error("Failed to search transcripts: \(AppLogger.errorSummary(error), privacy: .public)")
             SentryService.capture(error: error, message: "Failed to search transcripts", tags: ["component": "PersistenceController", "operation": "searchTranscripts"])
             return []
         }
@@ -61,7 +61,7 @@ extension PersistenceController {
                 return existing
             }
         } catch {
-            AppLogger.coreData.error("Failed to fetch usage tracking: \(error, privacy: .public)")
+            AppLogger.coreData.error("Failed to fetch usage tracking: \(AppLogger.errorSummary(error), privacy: .public)")
             SentryService.capture(error: error, message: "Failed to fetch usage tracking", tags: ["component": "PersistenceController", "operation": "getOrCreateUsageTracking"])
         }
         

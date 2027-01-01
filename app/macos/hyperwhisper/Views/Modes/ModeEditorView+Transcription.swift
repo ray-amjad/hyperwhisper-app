@@ -33,6 +33,10 @@ extension ModeEditorView {
                 switch transcriptionSource.wrappedValue {
                 case .onDevice:
                     editorLocalTranscription
+                    // Missing models already have a notice under the picker.
+                    if model != missingLocalModelId, let reason = AppleSiliconSpeechEngine.modeNotice(for: model) {
+                        localModelNotice(reason)
+                    }
                 case .hyperwhisperCloud:
                     hyperwhisperCloudTranscriptionSection
                 case .yourProvider:
@@ -69,10 +73,14 @@ extension ModeEditorView {
 
     /// The mode's stored model is not installed (issue #1434).
     var missingLocalModelNotice: some View {
+        localModelNotice(AppleSiliconSpeechEngine.modeNotice(for: model) ?? "modes.notice.modelNotInstalled".localized)
+    }
+
+    private func localModelNotice(_ message: String) -> some View {
         HStack(alignment: .top, spacing: 8) {
             Image(systemName: "exclamationmark.triangle.fill")
                 .foregroundColor(.orange)
-            Text(localized: "modes.notice.modelNotInstalled")
+            Text(message)
                 .font(.caption)
                 .foregroundColor(.secondary)
                 .fixedSize(horizontal: false, vertical: true)

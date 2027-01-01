@@ -7,6 +7,7 @@ using HyperWhisper.FileTranscription;
 using HyperWhisper.Localization;
 using HyperWhisper.Models;
 using HyperWhisper.Services;
+using HyperWhisper.Services.OpenedFiles;
 using HyperWhisper.Services.Transcription;
 using HyperWhisper.Utilities;
 
@@ -24,6 +25,8 @@ public partial class MainViewModel
     // FILE TRANSCRIPTION
     // =========================================================================
 
+    private readonly OpenedFileQueue _openedFiles = App.OpenedFiles;
+
     /// <summary>
     /// True while the Transcribe File dialog is on screen. The tray disables its
     /// Transcribe File items on it, as it does while a job runs.
@@ -36,14 +39,18 @@ public partial class MainViewModel
     /// </summary>
     internal static readonly string[] TrayFileTranscriptionInputs =
     {
-        nameof(IsRecording), nameof(IsTranscribing), nameof(IsModelLoading), nameof(IsFileDialogOpen)
+        nameof(ActiveRecordingMode), nameof(IsRecording), nameof(IsTranscribing),
+        nameof(IsModelLoading), nameof(IsFileDialogOpen)
     };
 
     /// <summary>
     /// Whether the tray's Transcribe File items are enabled (onboarding aside).
     /// </summary>
     internal bool CanOfferTrayFileTranscription =>
-        !IsRecording && !IsTranscribing && !IsModelLoading && !IsFileDialogOpen;
+        !IsFileDialogOpen && (!HasDictationInFlight || CanQueueRecordingPick);
+
+    private bool CanQueueRecordingPick =>
+        ActiveRecordingMode != null && IsModelLoading && !IsRecording && !IsTranscribing;
 
     /// <summary>
     /// Test seam: shows the Transcribe File dialog. Null shows the real dialog.
@@ -80,7 +87,8 @@ public partial class MainViewModel
             return;
         }
 
-        if (!CanStartFileTranscription())
+        var queuePick = CanQueueRecordingPick;
+        if (!queuePick && !CanStartFileTranscription())
         {
             return;
         }
@@ -109,8 +117,14 @@ public partial class MainViewModel
             return;
         }
 
-        // A dictation can still start from its shortcut while the dialog is
-        // open. Say so rather than drop the pick with only a log line.
+        // A shortcut can start dictation while the dialog is open. Its mode
+        // stays active through recording and transcription.
+        if (queuePick || ActiveRecordingMode != null)
+        {
+            _openedFiles.EnqueuePick(dialog.FileName, path => TranscribeFileAsync(path, mode));
+            return;
+        }
+
         if (!CanStartFileTranscription())
         {
             ShowErrorToastRequested?.Invoke(this, new ErrorToastEventArgs(
@@ -128,7 +142,8 @@ public partial class MainViewModel
     /// 1. Validate file and mode selection
     /// 2. Check file size limits per provider
     /// 3. Show transcribing overlay
-    /// 4. Convert file to 16kHz mono WAV (Whisper format)
+    /// 4. Convert file to 16kHz mono WAV (Whisper format), or for a cloud mode a video,
+    ///    FLAC or AIFF to an MP3
     /// 5. Get audio duration
     /// 6. Save to permanent storage
     /// 7. Create processing transcript in History
@@ -163,12 +178,11 @@ public partial class MainViewModel
     }
 
     /// <summary>
-    /// Whether a file opened with Open With or a command line may start now. Unlike a
-    /// pick, such a file waits its turn (<see cref="Services.OpenedFiles.OpenedFileQueue"/>),
-    /// so everything that would refuse it or run beside it counts as busy.
+    /// Whether a queued file may start now. Everything that would refuse it
+    /// or run beside it counts as busy.
     /// </summary>
     internal bool CanStartOpenedFile =>
-        CanOfferTrayFileTranscription
+        !HasDictationInFlight && !IsFileDialogOpen
         && _activeTranscriptionCts == null
         && !OnboardingSession.IsActive;
 
@@ -186,7 +200,7 @@ public partial class MainViewModel
             // Thrown before the job's own error handling began, for example a file on a
             // drive that went away. A tray pick reaches the app's unhandled-error dialog;
             // that would hold up the files behind this one.
-            LoggingService.Error($"TranscribeOpenedFileAsync: {Path.GetFileName(filePath)} could not be started", ex);
+            LoggingService.Error($"TranscribeOpenedFileAsync: {LoggingService.DescribePath(filePath)} could not be started", ex);
             ShowErrorToastRequested?.Invoke(this, TranscriptionFailureToast(ex));
         }
     }
@@ -209,23 +223,18 @@ public partial class MainViewModel
         // so a cloud Mode does not upload it and show the provider's error (#1452).
         if (new FileInfo(filePath).Length == 0)
         {
-            LoggingService.Warn($"TranscribeFileAsync: File is empty - {Path.GetFileName(filePath)}");
+            LoggingService.Warn($"TranscribeFileAsync: File is empty - {LoggingService.DescribePath(filePath)}");
             RejectFile(FileTranscriptionService.EmptyFileMessage);
             return;
         }
 
-        var requiresMuseNormalization = mode.ProviderType?.Equals("cloud", StringComparison.OrdinalIgnoreCase) == true
-            // A blank CloudProvider is HyperWhisper Cloud (issue #1521).
-            && ((CloudTranscriptionProviderExtensions.FromModeCloudProvider(mode.CloudProvider)
-                    == CloudTranscriptionProvider.HyperWhisperCloud
-                 && string.Equals(mode.CloudAccuracyTier, "metaMuse", StringComparison.OrdinalIgnoreCase))
-                || string.Equals(mode.CloudProvider, "meta", StringComparison.OrdinalIgnoreCase));
+        var requiresMuseNormalization = FileTranscriptionService.RequiresMuseNormalization(mode);
 
         // STEP 2: Check file size per provider. Muse validates the normalized
         // artifact, because a larger compressed source can become a <=32 MB WAV.
         var fileInfo = new FileInfo(filePath);
         var maxSize = GetMaxFileSizeForProvider(mode);
-        if (!requiresMuseNormalization && fileInfo.Length > maxSize)
+        if (!requiresMuseNormalization && fileInfo.Length > FileTranscriptionService.MaxSourceBytes(filePath, maxSize))
         {
             RejectFile(Loc.S("errors.fileTooLarge", ByteSizeFormatter.FormatDecimal(maxSize)));
             return;
@@ -233,7 +242,9 @@ public partial class MainViewModel
 
         if (requiresMuseNormalization)
         {
-            if (ExceedsMuseSourceLimit(fileInfo.Length))
+            // A converted type (a video, FLAC, AIFF) is held to the 10 minutes below instead:
+            // its size says little about its audio, and the WAV made from it is checked too.
+            if (!SupportedAudioFiles.IsConvertedForUpload(filePath) && ExceedsMuseSourceLimit(fileInfo.Length))
             {
                 RejectFile(Loc.S("errors.fileTooLarge", ByteSizeFormatter.FormatDecimal(MetaMuseAudioContract.MaximumSourceBytes)));
                 return;
@@ -292,13 +303,28 @@ public partial class MainViewModel
 
         try
         {
-            LoggingService.Info($"TranscribeFileAsync: Starting file transcription - {fileName}");
+            LoggingService.Info($"TranscribeFileAsync: Starting file transcription - {LoggingService.DescribePath(fileName)}");
 
             // STEP 4: Preparing stage (0-15%) - Convert format if needed
             UpdateFileProgressRequested?.Invoke(this, 0.05f);
             string pathForTranscription;
 
-            if (mode.ProviderType == "cloud" && !requiresMuseNormalization)
+            if (mode.ProviderType == "cloud" && !requiresMuseNormalization
+                && SupportedAudioFiles.IsConvertedForUpload(filePath))
+            {
+                // Not every provider takes these types, and all take MP3. This file is
+                // measured, saved to History and uploaded; the source is only read.
+                var mp3Result = await FileTranscriptionService.ConvertToUploadMp3Async(
+                    filePath, maxSize, transcriptionCts.Token);
+                if (mp3Result.IsFailure)
+                {
+                    throw new Exception(mp3Result.Error);
+                }
+                convertedTempPath = pathForTranscription = mp3Result.Value!;
+                ownsPathForTranscription = true;
+                LoggingService.Info("TranscribeFileAsync: Cloud mode - uploading an MP3 made from the file");
+            }
+            else if (mode.ProviderType == "cloud" && !requiresMuseNormalization)
             {
                 // Cloud providers accept mp3/m4a/wav natively — send original file as-is
                 pathForTranscription = filePath;
@@ -320,7 +346,7 @@ public partial class MainViewModel
                     Path.GetFullPath(filePath),
                     StringComparison.OrdinalIgnoreCase);
                 convertedTempPath = ownsPathForTranscription ? pathForTranscription : null;
-                LoggingService.Info($"TranscribeFileAsync: Converted to canonical WAV: {pathForTranscription}");
+                LoggingService.Info($"TranscribeFileAsync: Converted to canonical WAV: {LoggingService.DescribePath(pathForTranscription)}");
             }
             transcriptionCts.Token.ThrowIfCancellationRequested();
 
@@ -346,7 +372,7 @@ public partial class MainViewModel
             // STEP 6: Save file to permanent location
             UpdateFileProgressRequested?.Invoke(this, 0.15f);
             permanentPath = HistoryService.Instance.SaveAudioFile(pathForTranscription, ownsPathForTranscription);
-            LoggingService.Info($"TranscribeFileAsync: Audio saved ({permanentPath}, {fileInfo.Length:N0} bytes, {duration:F2}s)");
+            LoggingService.Info($"TranscribeFileAsync: Audio saved ({LoggingService.DescribePath(permanentPath)}, {fileInfo.Length:N0} bytes, {duration:F2}s)");
 
             // STEP 7: Create processing transcript, off the UI thread (#1589)
             transcript = await CreateProcessingTranscriptOffUiThreadAsync(
@@ -380,7 +406,7 @@ public partial class MainViewModel
             transcript.Status = TranscriptStatus.Completed;
             transcript.TranscriptionProvider = result.TranscriptionProvider;
             transcript.PostProcessingProvider = result.PostProcessingProvider;
-            WindowsTranscriptionLabels.Stamp(transcript, modelLabel);
+            WindowsTranscriptionLabels.Stamp(transcript, modelLabel, result.Diagnostics?.BackendSttProvider);
 
             // STORAGE: Optionally compress to M4A for space savings (local mode saves WAV).
             // The encode runs on the thread pool and this awaits it, so the window, the
@@ -421,17 +447,17 @@ public partial class MainViewModel
             await Task.Delay(500); // Brief pause to show 100%
             HideFileProgressRequested?.Invoke(this, EventArgs.Empty);
 
-            // Clean up temp file if conversion created one (local mode only)
+            // Clean up temp file if conversion created one
             if (convertedTempPath != null && convertedTempPath != permanentPath && File.Exists(convertedTempPath))
             {
                 try
                 {
                     File.Delete(convertedTempPath);
-                    LoggingService.Debug($"TranscribeFileAsync: Deleted temp file - {convertedTempPath}");
+                    LoggingService.Debug($"TranscribeFileAsync: Deleted temp file - {LoggingService.DescribePath(convertedTempPath)}");
                 }
                 catch (Exception ex)
                 {
-                    LoggingService.Warn($"TranscribeFileAsync: Failed to delete temp file: {ex.Message}");
+                    LoggingService.Warn($"TranscribeFileAsync: Failed to delete temp file: {ex.GetType().Name}");
                 }
             }
         }
@@ -473,14 +499,14 @@ public partial class MainViewModel
         }
         catch (Exception ex)
         {
-            LoggingService.Error($"TranscribeFileAsync failed: {ex.Message}", ex);
+            LoggingService.Error($"TranscribeFileAsync failed: {ex.GetType().Name}", ex);
             HideFileProgressRequested?.Invoke(this, EventArgs.Empty);
 
             if (transcript != null)
             {
                 if (ex is TranscriptionException txEx && txEx.Code == TranscriptionErrorCode.NoSpeechDetected && permanentPath != null)
                 {
-                    var failureWritten = MarkTranscriptAsNoSpeechFailure(transcript, txEx.ProviderName);
+                    var failureWritten = MarkTranscriptAsNoSpeechFailure(transcript, txEx);
 
                     // Skip the diagnostic capture and toast if the guard no-op'd
                     // because the transcript was already persisted as Completed by
@@ -536,11 +562,11 @@ public partial class MainViewModel
                 try
                 {
                     File.Delete(convertedTempPath);
-                    LoggingService.Debug($"TranscribeFileAsync: Deleted temp file - {convertedTempPath}");
+                    LoggingService.Debug($"TranscribeFileAsync: Deleted temp file - {LoggingService.DescribePath(convertedTempPath)}");
                 }
                 catch (Exception ex)
                 {
-                    LoggingService.Warn($"TranscribeFileAsync: Failed to delete temp file: {ex.Message}");
+                    LoggingService.Warn($"TranscribeFileAsync: Failed to delete temp file: {ex.GetType().Name}");
                 }
             }
 
@@ -591,7 +617,7 @@ public partial class MainViewModel
 
     private bool CanStartFileTranscription()
     {
-        if (IsRecording || IsTranscribing || _activeTranscriptionCts != null)
+        if (HasDictationInFlight || _activeTranscriptionCts != null)
         {
             LoggingService.Warn("File transcription requested while recording or transcribing; ignoring request");
             return false;
@@ -685,7 +711,7 @@ public partial class MainViewModel
                 _parakeetFileJobOwnsDaemon = false;
                 StatusText = Loc.S("status.failed", ex.Message);
                 ShowFileJobModelLoadFailed(mode);
-                LoggingService.Error($"EnsureLocalProviderReadyForFileAsync: Parakeet model load failed - {ex.Message}", ex);
+                LoggingService.Error($"EnsureLocalProviderReadyForFileAsync: Parakeet model load failed - {ex.GetType().Name}", ex);
                 ShowErrorToastRequested?.Invoke(this, new ErrorToastEventArgs(
                     Loc.S("errors.modelLoadFailed"),
                     showSettingsButton: false));
@@ -744,7 +770,7 @@ public partial class MainViewModel
         {
             StatusText = Loc.S("status.failed", ex.Message);
             ShowFileJobModelLoadFailed(mode);
-            LoggingService.Error($"EnsureLocalProviderReadyForFileAsync: Whisper model load failed - {ex.Message}", ex);
+            LoggingService.Error($"EnsureLocalProviderReadyForFileAsync: Whisper model load failed - {ex.GetType().Name}", ex);
             ShowErrorToastRequested?.Invoke(this, new ErrorToastEventArgs(
                 Loc.S("errors.modelLoadFailed"),
                 showSettingsButton: false));
@@ -774,7 +800,7 @@ public partial class MainViewModel
         if (SelectedMode?.Id == jobMode.Id)
         {
             ModelStatus = Loc.S("status.model.loadFailed");
-            LoadWhisperHeldOutByParakeetFileJob(keepStatusText: true);
+            LoadWhisperHeldOutByParakeetJob(keepStatusText: true);
         }
         else
         {
@@ -793,7 +819,7 @@ public partial class MainViewModel
     /// </summary>
     private void RestoreSelectedModeModelAfterFileJob(bool keepStatusText)
     {
-        _whisperLoadHeldForParakeetFileJob = false;
+        _whisperLoadHeldForParakeetJob = false;
         UpdateModelStatus();
 
         var mode = SelectedMode;
@@ -809,7 +835,7 @@ public partial class MainViewModel
         try
         {
             if (mode.LocalEngine == "parakeet")
-                await LoadParakeetModelAsync(keepStatusText);
+                await LoadParakeetModelAsync(keepStatusText, isPreload: true);
             else
                 await LoadWhisperModelAsync(keepStatusText);
         }

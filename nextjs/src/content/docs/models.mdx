@@ -1,34 +1,39 @@
 ---
-title: "Whisper & Parakeet Models: Sizes, Speed, Languages"
-description: "Download Whisper models and Parakeet in HyperWhisper. Sizes 78 MB–3.1 GB, Parakeet vs Whisper, latest Whisper model, DirectML on Windows."
+title: "Download Whisper Models Locally: Sizes & All Models"
+description: "Download Whisper models HyperWhisper supports: Tiny to Large v3 (78 MB–3.1 GB) plus Parakeet. They run on-device. Open Model Library and click Download."
 ---
 
-**Download a Whisper model** or an **NVIDIA Parakeet** model from **Model Library**, then run it on your machine. This page is the catalog of every speech-to-text and post-processing model HyperWhisper ships: **download sizes**, languages, relative speed, and which platforms they run on. It covers **Whisper vs Parakeet**, DirectML on Windows, Czech and Hungarian on Parakeet V3, and which checkpoint is the **latest Whisper model**.
+HyperWhisper supports **local Whisper models** (Tiny through Large v3), **NVIDIA Parakeet**, **Nemotron 3.5**, **Qwen3 ASR**, and **Apple Speech** on a Mac. They run **on-device** after you download them. Cloud speech is a separate, optional path.
 
 There are two kinds of model:
 
 - **Speech-to-text** — changes your voice into text. This is the transcription step.
 - **Post-processing** — an optional LLM step. The LLM removes filler words, adds punctuation, and formats the transcript after transcription.
 
-You choose both models in the app under **Model Library**. You can also choose them for each mode in the [mode editor](/docs/transcription-modes). Open **Model Library**, click **Download** on a row, and the ggml (Whisper) or Parakeet file stays on disk until you remove it.
+**How to download:** open **Model Library**, click **Download** on a row. You can also pick a model per mode in the [mode editor](/docs/transcription-modes). The ggml (Whisper) or Parakeet file stays on disk until you remove it. After that, the model runs locally. Your audio does not leave the device.
+
+This page also covers **Whisper vs Parakeet**, DirectML on Windows, Czech and Hungarian on Parakeet V3, and which checkpoint is the **latest Whisper model**.
 
 ## Models HyperWhisper ships (at a glance)
 
-Sizes, languages, and platform notes below are the ones this documentation already records. Relative speed and accuracy are qualitative (from the sections that follow), not a new benchmark.
+Sizes and speed notes below are the ones this documentation already records. Relative speed and accuracy are qualitative (from the sections that follow), not a new benchmark. Languages and platforms for each model are in the sections below.
 
-| Model | Download size | Languages | Relative speed / accuracy | Platforms |
-| --- | --- | --- | --- | --- |
-| **Apple Speech** | None (built-in) | Auto-detect | Fastest private start on a Mac | macOS |
-| **Parakeet V2 (English)** | 474 MB (macOS) · 661 MB (Windows · Linux) | English only | Fastest accurate on-device English. Faster than a Whisper model of an equivalent size | macOS · Windows (x64 and ARM64) · Linux |
-| **Parakeet V3 (Multilingual)** | 494 MB (macOS) · 671 MB (Windows · Linux) | 25 European (macOS) · 26 European (Windows · Linux), including Czech and Hungarian | Fast multilingual European dictation | macOS · Windows · Linux |
-| **Whisper Tiny** | 78 MB | 101 languages, or English-only `.en` | Lowest-end machines, quick drafts | macOS · Windows (x64) · Linux |
-| **Whisper Small** | 488 MB | 101 languages, or English-only `.en` | Best balance for most users | macOS · Windows (x64) · Linux |
-| **Whisper Large v3 Turbo** | 1.6 GB (macOS) · 1.5 GB (Windows · Linux) | 101 languages | Accuracy near Large, much faster | macOS · Windows (x64) · Linux |
-| **Whisper Large v2 / Large v3** | 3.1 GB | 101 languages | Highest Whisper accuracy. Large v3 is the latest on-device Whisper checkpoint | macOS · Windows (x64) · Linux |
-| **Nemotron 3.5** | ~610–665 MB (macOS) · ~660 MB (Windows). Linux: shown in Model Library | Latin 6, or ~30 including Chinese, Japanese, Korean, Arabic on macOS. Streaming variant on Windows and Linux | Best on-device accuracy and broadest offline language coverage on macOS | macOS · Windows · Linux |
-| **Qwen3 ASR** | Shown in Model Library | Multilingual. Windows and Linux ship the 0.6B variant (Japanese, English, Chinese, Korean, Spanish, French, German, Italian, Portuguese, Russian, Arabic) | Additional multilingual on-device option | macOS · Windows · Linux |
+| Model | Size on disk | Speed / accuracy | Local vs cloud |
+| --- | --- | --- | --- |
+| **Apple Speech** | None (built-in) | Fastest private start on a Mac | Local (on-device) |
+| **Parakeet V2 (English)** | 474 MB (macOS) · 661 MB (Windows · Linux) | Fastest accurate on-device English. Faster than a Whisper model of an equivalent size | Local (on-device) |
+| **Parakeet V3 (Multilingual)** | 494 MB (macOS) · 671 MB (Windows · Linux) | Fast multilingual European dictation | Local (on-device) |
+| **Whisper Tiny** | 78 MB | Lowest-end machines, quick drafts | Local (on-device) |
+| **Whisper Base** | 148 MB | Light hardware, basic dictation | Local (on-device) |
+| **Whisper Small** | 488 MB | Best balance for most users | Local (on-device) |
+| **Whisper Medium** | 1.5 GB | Higher accuracy, mid-range GPUs | Local (on-device) |
+| **Whisper Large v3 Turbo** | 1.6 GB (macOS) · 1.5 GB (Windows · Linux) | Accuracy near Large, much faster | Local (on-device) |
+| **Whisper Large v2 / Large v3** | 3.1 GB | Highest Whisper accuracy. Large v3 is the latest on-device Whisper checkpoint | Local (on-device) |
+| **Nemotron 3.5** | ~610–665 MB (macOS) · ~660 MB (Windows). Linux: shown in Model Library | Best on-device accuracy and broadest offline language coverage on macOS | Local (on-device) |
+| **Qwen3 ASR** | Shown in Model Library | Additional multilingual on-device option | Local (on-device) |
+| **HyperWhisper Cloud** | None (no download) | Highest accuracy on accents, noisy audio, and technical vocabulary | Cloud |
 
-The Whisper, Parakeet, and Nemotron sections below give the full size lists, the Parakeet V3 language split, and GPU vs CPU backends (including **DirectML** for Parakeet on Windows).
+The Whisper, Parakeet, and Nemotron sections below give the full size lists, the Parakeet V3 language split, and GPU vs CPU backends (including **DirectML** for Parakeet on Windows). English-only Whisper variants (`.en`) match the multilingual size of the same row.
 
 ![The Model Library screen in the app](/docs/images/model-management.jpg)
 

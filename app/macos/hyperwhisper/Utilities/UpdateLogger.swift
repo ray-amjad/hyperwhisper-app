@@ -55,8 +55,6 @@ final class UpdateLogger {
         struct ErrorInfo: Codable {
             let domain: String
             let code: Int
-            let description: String
-            let userInfo: [String: String]?
         }
     }
     
@@ -99,7 +97,7 @@ final class UpdateLogger {
         do {
             try FileManager.default.createDirectory(at: logDirectory, withIntermediateDirectories: true)
         } catch {
-            logger.error("Failed to create log directory: \(error, privacy: .public)")
+            logger.error("Failed to create log directory: \(AppLogger.errorSummary(error), privacy: .public)")
             SentryService.capture(error: error, message: "Failed to create update log directory", tags: ["component": "UpdateLogger", "operation": "createDirectory"])
         }
         
@@ -108,7 +106,6 @@ final class UpdateLogger {
         
         // Log initialization
         log(.info, "UpdateLogger initialized", context: [
-            "logPath": logFileURL.path,
             "maxAgeDays": String(maxLogAgeDays),
             "maxSize": formatBytes(maxLogFileSize)
         ])
@@ -141,9 +138,7 @@ final class UpdateLogger {
         if let error = error {
             errorInfo = LogEntry.ErrorInfo(
                 domain: error.domain,
-                code: error.code,
-                description: error.localizedDescription,
-                userInfo: error.userInfo.compactMapValues { String(describing: $0) }
+                code: error.code
             )
             
             // Add common error fields to context
@@ -155,11 +150,8 @@ final class UpdateLogger {
                 enrichedContext["sparkleError"] = "true"
                 
                 // Common Sparkle error keys
-                if let appcastURL = error.userInfo["SUAppcastURL"] as? URL {
-                    enrichedContext["appcastURL"] = appcastURL.absoluteString
-                }
-                if let httpStatusCode = error.userInfo["HTTPStatusCode"] {
-                    enrichedContext["httpStatusCode"] = String(describing: httpStatusCode)
+                if let httpStatusCode = error.userInfo["HTTPStatusCode"] as? Int {
+                    enrichedContext["httpStatusCode"] = String(httpStatusCode)
                 }
             }
         }
@@ -173,9 +165,7 @@ final class UpdateLogger {
         if let error = error {
             errorInfo = LogEntry.ErrorInfo(
                 domain: error.domain,
-                code: error.code,
-                description: error.localizedDescription,
-                userInfo: error.userInfo.compactMapValues { String(describing: $0) }
+                code: error.code
             )
         }
         log(.critical, message, context: context, error: errorInfo)
@@ -253,7 +243,7 @@ final class UpdateLogger {
                 try "".write(to: self.logFileURL, atomically: true, encoding: .utf8)
                 self.info("Logs cleared by user")
             } catch {
-                self.logger.error("Failed to clear logs: \(error, privacy: .public)")
+                self.logger.error("Failed to clear logs: \(AppLogger.errorSummary(error), privacy: .public)")
                 SentryService.capture(error: error, message: "Failed to clear update logs", tags: ["component": "UpdateLogger", "operation": "clearLogs"])
             }
         }
@@ -320,7 +310,7 @@ final class UpdateLogger {
             // Reset failure flag on successful write
             hasReportedWriteFailure = false
         } catch {
-            logger.error("Failed to write log: \(error, privacy: .public)")
+            logger.error("Failed to write log: \(AppLogger.errorSummary(error), privacy: .public)")
             if !hasReportedWriteFailure {
                 hasReportedWriteFailure = true
                 SentryService.capture(error: error, message: "Failed to write update log", tags: ["component": "UpdateLogger", "operation": "writeLog"])
@@ -337,7 +327,7 @@ final class UpdateLogger {
             try FileManager.default.moveItem(at: logFileURL, to: rotatedURL)
             info("Log file rotated", context: ["rotatedTo": rotatedURL.lastPathComponent])
         } catch {
-            logger.error("Failed to rotate log file: \(error, privacy: .public)")
+            logger.error("Failed to rotate log file: \(AppLogger.errorSummary(error), privacy: .public)")
             SentryService.capture(error: error, message: "Failed to rotate log file", tags: ["component": "UpdateLogger", "operation": "rotateLog"])
         }
     }
@@ -360,7 +350,7 @@ final class UpdateLogger {
                 }
             }
         } catch {
-            logger.error("Failed to cleanup old logs: \(error, privacy: .public)")
+            logger.error("Failed to cleanup old logs: \(AppLogger.errorSummary(error), privacy: .public)")
             SentryService.capture(error: error, message: "Failed to cleanup old logs", tags: ["component": "UpdateLogger", "operation": "cleanupLogs"])
         }
     }
@@ -391,7 +381,7 @@ final class UpdateLogger {
                 return Int(capacity)
             }
         } catch {
-            logger.error("Error retrieving disk space: \(error, privacy: .public)")
+            logger.error("Error retrieving disk space: \(AppLogger.errorSummary(error), privacy: .public)")
         }
         return 0
     }

@@ -443,6 +443,43 @@ struct TranscriptionFailureExtrasTests {
         #expect(extras["stageElapsedMs"] as? Int == 1_200)
     }
 
+    @Test func successReportsCompletionAfterTakingTheTimestamp() throws {
+        let success = try ProductionSource.slice(
+            of: "app/macos/hyperwhisper/Managers/Transcription/Pipeline/TranscriptionPipeline+Transcription.swift",
+            from: "let result = try await Self.value(of: task)",
+            to: "return result"
+        )
+        let timestamp = try #require(success.range(of: "let now = Date()"))
+        let report = try #require(success.range(of: "await reportTranscriptionCompleted("))
+        #expect(timestamp.lowerBound < report.lowerBound)
+        #expect(success[report.upperBound...].contains("result, now: now"))
+    }
+
+    @Test func plainTranscriptionScalesWithAudioDuration() {
+        let thresholds = TranscriptionPipeline.slowTranscriptionThresholds(
+            isLocalLLM: false, wasPostProcessed: false, audioDurationSeconds: 2.25
+        )
+        #expect(thresholds.baseMs == 8_000)
+        #expect(thresholds.durationAllowanceMs == 337)
+        #expect(thresholds.effectiveMs == 8_337)
+    }
+
+    @Test func postProcessingRaisesTheBaseThreshold() {
+        let thresholds = TranscriptionPipeline.slowTranscriptionThresholds(
+            isLocalLLM: false, wasPostProcessed: true, audioDurationSeconds: 40
+        )
+        #expect(thresholds.baseMs == 15_000)
+        #expect(thresholds.effectiveMs == 21_000)
+    }
+
+    @Test func localLLMTakesPrecedenceOverPostProcessing() {
+        let thresholds = TranscriptionPipeline.slowTranscriptionThresholds(
+            isLocalLLM: true, wasPostProcessed: true, audioDurationSeconds: 10
+        )
+        #expect(thresholds.baseMs == 45_000)
+        #expect(thresholds.effectiveMs == 46_500)
+    }
+
     /// The breadcrumb's own numbers, so the lift out of the call site cannot
     /// quietly drop one.
     @Test func theSlowTranscriptionBreadcrumbReportsItsThresholds() {

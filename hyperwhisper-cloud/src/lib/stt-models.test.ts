@@ -510,7 +510,6 @@ describe('cloud STT registry ↔ cloud-stt-catalog.json parity', () => {
   // authors a preflight reservation. Each one is listed by name so a NEW token
   // row (or a flat row turning into one) must be classified here on purpose.
   const TOKEN_BILLED_SKIPS: Record<string, string> = {
-    'openai/gpt-4o-transcribe': 'token-billed; reservation adds an output-token allowance on top of the catalog input rate',
     'openai/gpt-4o-mini-transcribe': 'token-billed; reservation adds an output-token allowance on top of the catalog input rate',
     'openai/gpt-4o-mini-transcribe-2025-12-15': 'token-billed at the gpt-4o-mini-transcribe rates (same reservation)',
     'gemini/gemini-3.8-flash': 'token-billed (input + output tokens); priced per usage, not per minute',
@@ -520,8 +519,11 @@ describe('cloud STT registry ↔ cloud-stt-catalog.json parity', () => {
     'gemini-transcribe/gemini-3.5-transcribe-live': 'token-billed and live-only (WebSocket route); estimate tracks words, not seconds',
   };
 
+  // The rate a request for this id is billed at: a retired id is served, and
+  // charged, as its replacement (#2608).
   function flatUsdPerMinute(provider: SttProviderId, modelId: string): number | undefined {
-    const row = getProviderDef(provider).models.find((m) => m.id === modelId);
+    const def = getProviderDef(provider);
+    const row = def.models.find((m) => m.id === (def.aliases?.[modelId] ?? modelId));
     if (!row) throw new Error(`registry ${provider} has no model ${modelId}`);
     const { billing } = row;
     if (billing.kind === 'perMinute') return billing.usdPerMinute;
@@ -584,8 +586,8 @@ describe('cloud STT registry ↔ cloud-stt-catalog.json parity', () => {
         checked++;
       }
     }
-    // 19 flat rows today; a catalog that silently lost its rows must not pass.
-    expect(checked).toBeGreaterThanOrEqual(19);
+    // 20 flat rows today; a catalog that silently lost its rows must not pass.
+    expect(checked).toBeGreaterThanOrEqual(20);
   });
 
   test('cloudTier.creditsPerMinute is the flat rate of the registry default', async () => {

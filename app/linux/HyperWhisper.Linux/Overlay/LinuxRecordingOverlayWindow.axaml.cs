@@ -9,12 +9,18 @@ internal sealed partial class LinuxRecordingOverlayWindow : Window, ILinuxRecord
 {
     private readonly LinuxOverlayPlacementPersistence _placement;
     private bool _restoring;
+    private PixelPoint? _requestedPosition;
     private readonly bool _overrideRedirect;
     // Hyprland only: the pointer has been on the overlay since it was shown, so it may have the keyboard focus.
     private readonly bool _pointerTakesFocus = LinuxOverlayFocusPolicy.FromEnvironment();
     private bool _pointerSeen;
     private readonly bool _movesItself;
     private (LinuxOverlayPixelPoint Window, LinuxOverlayPixelPoint Pointer)? _drag;
+
+    /// <summary>Where the overlay is, or was just asked to go: once the window is mapped, X11 keeps the
+    /// old <see cref="Window.Position"/> (0,0 on the first show) until the server answers.</summary>
+    internal PixelPoint AnchorPosition => _requestedPosition ?? Position;
+
     public event EventHandler? StopRequested;
     public event EventHandler? ConfirmCancelRequested;
     public event EventHandler? DismissCancelRequested;
@@ -41,7 +47,12 @@ internal sealed partial class LinuxRecordingOverlayWindow : Window, ILinuxRecord
             PointerReleased += (_, _) => _drag = null;
             PointerCaptureLost += (_, _) => _drag = null;
         }
-        PositionChanged += (_, _) => SavePosition();
+        PositionChanged += (_, _) =>
+        {
+            // The setter can notify while X11 still reports the old position.
+            if (!_restoring && Position == _requestedPosition) _requestedPosition = null;
+            SavePosition();
+        };
         Opened += (_, _) =>
         {
             RestorePosition();
@@ -89,7 +100,9 @@ internal sealed partial class LinuxRecordingOverlayWindow : Window, ILinuxRecord
         var point = LinuxOverlayPlacementCalculator.Restore(_placement.LoadBestEffort(),
             ToRect(screen.WorkingArea), pixelWidth, pixelHeight, scale);
         _restoring = true;
-        try { Position = new(point.X, point.Y); }
+        // Before the setter, which raises PositionChanged itself while the window is not mapped.
+        _requestedPosition = new(point.X, point.Y);
+        try { Position = _requestedPosition.Value; }
         finally { _restoring = false; }
     }
 
@@ -125,6 +138,8 @@ internal sealed partial class LinuxRecordingOverlayWindow : Window, ILinuxRecord
             args.Handled = true;
             return;
         }
+        // A user move supersedes even a restore the window manager never acknowledged.
+        _requestedPosition = null;
         if (_movesItself)
         {
             // Nobody would answer BeginMoveDrag: no window manager owns this window, or it ignores the request.

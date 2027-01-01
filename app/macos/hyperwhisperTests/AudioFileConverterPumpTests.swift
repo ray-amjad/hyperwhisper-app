@@ -16,6 +16,7 @@
 
 import AVFoundation
 import Foundation
+import os
 import Testing
 @testable import HyperWhisper
 
@@ -138,6 +139,66 @@ struct AudioFileConverterPumpTests {
     }
 
     // MARK: - Failures
+
+    enum PumpFailure: CaseIterable, Sendable {
+        case append, readerFailed, readerCancelled, finishWriting
+    }
+
+    @Test(arguments: PumpFailure.allCases)
+    func streamingFailureThrowsAndRemovesPartialOutput(_ failure: PumpFailure) async throws {
+        let folder = try Self.makeFolder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let source = folder.appendingPathComponent("source.wav")
+        let destination = folder.appendingPathComponent("out.wav")
+        try Self.writeTone(to: source, sampleRate: 48_000, channels: 1, seconds: 0.5)
+
+        let calls = OSAllocatedUnfairLock(initialState: (appends: 0, readerEnds: 0, cancels: 0, finishes: 0))
+        let pump = AudioFileConverter.PumpOperations(
+            append: { input, sample in
+                calls.withLock { $0.appends += 1 }
+                return failure != .append && input.append(sample)
+            },
+            readerStatus: { reader in
+                calls.withLock { $0.readerEnds += 1 }
+                switch failure {
+                case .readerFailed: return .failed
+                case .readerCancelled: return .cancelled
+                default: return reader.status
+                }
+            },
+            finalWriterStatus: { writer in
+                calls.withLock { $0.finishes += 1 }
+                #expect(writer.status == .completed)
+                #expect(FileManager.default.fileExists(atPath: destination.path))
+                return .failed
+            },
+            cancelWriting: { writer in
+                calls.withLock { $0.cancels += 1 }
+                writer.cancelWriting()
+                // AVFoundation may remove the file itself. Leave a partial file
+                // so the pump's cleanup is observable in every failure case.
+                if !FileManager.default.fileExists(atPath: destination.path) {
+                    #expect(FileManager.default.createFile(atPath: destination.path, contents: Data([1])))
+                }
+            }
+        )
+
+        let ended = DispatchSemaphore(value: 0)
+        let conversion = Task {
+            defer { ended.signal() }
+            _ = try await AudioFileConverter(pump: pump).convertAudioToWAV(from: source, to: destination)
+        }
+        // A missing resume must fail the test without waiting forever on task.value.
+        try #require(await waitOffThePool(for: ended, seconds: 300), "Sample pump never returned")
+        await Self.expectExportFailed(String(describing: failure)) { try await conversion.value }
+
+        let counts = calls.withLock { $0 }
+        #expect(counts.appends > 0)
+        #expect(counts.readerEnds == (failure == .append ? 0 : 1))
+        #expect(counts.cancels == (failure == .finishWriting ? 0 : 1))
+        #expect(counts.finishes == (failure == .finishWriting ? 1 : 0))
+        #expect(!FileManager.default.fileExists(atPath: destination.path))
+    }
 
     /// The destination's parent is a regular file, so no writer can create the
     /// output. Each converter must throw exportFailed — from the writer's init or

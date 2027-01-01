@@ -90,6 +90,7 @@ public partial class HyperWhisperCloudService
     {
         var totalSw = Stopwatch.StartNew();
         LastDiagnostics = null;
+        _lastCreditsUsed = null;
 
         // Parse accuracy tier (defaults to Deepgram Nova-3)
         // (model resolution lives in ResolveDictationModelId, below)
@@ -210,7 +211,7 @@ public partial class HyperWhisperCloudService
                 // maps its parse error with those diagnostics attached, and ends
                 // in a five-line banner. RustSingleShot's own header lists which
                 // of those it fixes.
-                // MapCloudError below adds the 402 credit / 413 size context.
+                // MapCloudError below adds the 402 credit / 413 upload limit context.
                 parseError: MapCloudError,
                 cancellationToken: cancellationToken,
                 onTransportError: ex =>
@@ -252,10 +253,15 @@ public partial class HyperWhisperCloudService
         }
         catch (HwTranscriptionException ex)
         {
-            // 200-but-no-speech surfaces here as a NoSpeech error.
+            if (ex is HwTranscriptionException.ChargedNoSpeech charged)
+            {
+                _lastCreditsUsed = charged.@credits;
+                HyperWhisperCloudManager.Instance.InvalidateCache();
+            }
+
             var diagnostics = new TranscriptionProviderDiagnostics(
                 Name, requestId, sttProvider,
-                BackendNoSpeechDetected: ex is HwTranscriptionException.NoSpeech,
+                BackendNoSpeechDetected: ex is HwTranscriptionException.NoSpeech or HwTranscriptionException.ChargedNoSpeech,
                 (int)response.@status, totalSw.ElapsedMilliseconds, false,
                 // Stamped here, not in TranscriptionOrchestrator: this throw unwinds
                 // past the orchestrator's enrichment, so a record that did not carry

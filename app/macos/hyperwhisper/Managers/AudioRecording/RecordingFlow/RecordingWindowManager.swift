@@ -10,7 +10,7 @@
 import SwiftUI
 import AppKit
 import ApplicationServices
-import KeyboardShortcuts
+import os
 
 final class RecordingWindowManager {
     static let shared = RecordingWindowManager()
@@ -38,19 +38,14 @@ final class RecordingWindowManager {
     private var preInteractionVisibleWindowNumbers: Set<Int> = []
     // CGEvent tap state for cancel overlay interception
     // The tap runs on its own thread and CFRunLoop, never the main one (issue
-    // #904). Only `endOverlayKeyInterception` clears it, and it stops the tap
-    // as it does, so "stopped" and "no longer the current tap" are the same.
+    // #904). Replacing a confirmation always stops the old tap first.
     private var cancelOverlayTapThread: EventTapThread?
-    private var cancelOverlayOnReturn: (() -> Void)?
-    private var cancelOverlayOnEscape: (() -> Void)?
+    private var cancelOverlayHandlers: CancelOverlayTapHandlers?
     // Fallback NSEvent monitor used when the CGEventTap cannot be created
     // (e.g. the app is not Accessibility-trusted). See beginOverlayKeyInterception.
     private var cancelOverlayLocalMonitor: Any?
     private var cancelOverlayDidFocusForFallback: Bool = false
     private var cancelOverlayDisabledGlobalShortcut: Bool = false
-    private var cancelOverlayShouldRestoreGlobalShortcut: Bool = false
-    // CRITICAL: Track if overlay is actually visible to prevent processing keys when it's not
-    private var isOverlayVisible: Bool = false
 
     private init() {}
 
@@ -413,33 +408,22 @@ final class RecordingWindowManager {
     /// Returns true if some form of interception was installed.
     @discardableResult
     @MainActor
-    func beginOverlayKeyInterception(
-        onReturn: @escaping () -> Void,
-        onEscape: @escaping () -> Void
-    ) -> Bool {
+    func beginOverlayKeyInterception(_ handlers: CancelOverlayTapHandlers) -> Bool {
         // CRITICAL: Always clean up an existing tap/fallback before creating a new one.
         // This prevents stale taps (or a leaked local monitor) from persisting.
-        if cancelOverlayTapThread != nil || cancelOverlayLocalMonitor != nil {
-            endOverlayKeyInterception()
+        if let previous = cancelOverlayHandlers {
+            finishOverlayKeyInterception(restoreGlobalCancelShortcut: previous.returnDeadline == nil)
         }
 
         // Create tap to intercept keyDown/keyUp before apps receive them. The
         // action runs on keyUp so the global cancel shortcut cannot see the
         // same physical key release after the overlay is dismissed.
         let mask = (1 << CGEventType.keyDown.rawValue) | (1 << CGEventType.keyUp.rawValue)
-        cancelOverlayOnReturn = onReturn
-        cancelOverlayOnEscape = onEscape
-        isOverlayVisible = true  // Mark overlay as visible
+        cancelOverlayHandlers = handlers
 
-        // The callback is `cancelOverlayEventTapCallback` (file scope, below).
-        // It runs on the tap's own thread, so it reads none of this manager's
-        // state. Everything it needs to decide whether to SWALLOW a key lives
-        // on its EventTapThread: the handlers (immutable, captured here) and
-        // the stop flag, which `endOverlayKeyInterception` sets under a lock
-        // the moment the overlay goes away.
         let tapThread = EventTapThread(
             name: "com.hyperwhisper.cancel-overlay-event-tap",
-            context: CancelOverlayTapHandlers(onReturn: onReturn, onEscape: onEscape)
+            context: handlers
         )
 
         guard let tap = CGEvent.tapCreate(
@@ -475,53 +459,45 @@ final class RecordingWindowManager {
     /// Fallback key interception used when the CGEventTap cannot be installed
     /// (no Accessibility permission). Makes the panel key so keyboard events are
     /// routed to our app, then consumes Return/Escape via a local NSEvent monitor.
-    /// `cancelOverlayOnReturn` / `cancelOverlayOnEscape` / `isOverlayVisible` are
-    /// already set by `beginOverlayKeyInterception` before this is called.
     @MainActor
     private func beginOverlayKeyInterceptionFallback() {
         // Route keyboard events to our app so the local monitor can see them.
         focusForInteraction()
         cancelOverlayDidFocusForFallback = true
-        KeyboardShortcuts.disable(.cancelRecording)
+        CancelRecordingShortcut.setActive(false)
         cancelOverlayDisabledGlobalShortcut = true
-        cancelOverlayShouldRestoreGlobalShortcut = true
 
         cancelOverlayLocalMonitor = NSEvent.addLocalMonitorForEvents(matching: [.keyDown, .keyUp]) { [weak self] event in
-            guard let self, self.isOverlayVisible else { return event }
-            if event.type == .keyDown {
-                switch event.keyCode {
-                case 36, 76, 53: // Return, Numpad Enter, Escape
-                    return nil // consume until keyUp triggers the action
-                default:
-                    return event
+            guard let handlers = self?.cancelOverlayHandlers else { return event }
+            let consumed = handlers.intercept(keyCode: Int64(event.keyCode), isDown: event.type == .keyDown) { action in
+                DispatchQueue.main.async { [weak self] in
+                    guard self?.cancelOverlayHandlers === handlers else { return }
+                    action()
                 }
             }
-
-            switch event.keyCode {
-            case 36, 76: // Return, Numpad Enter
-                if let handler = self.cancelOverlayOnReturn {
-                    self.cancelOverlayShouldRestoreGlobalShortcut = false
-                    DispatchQueue.main.async { handler() }
-                    return nil // consume
-                }
-            case 53: // Escape
-                if let handler = self.cancelOverlayOnEscape {
-                    self.cancelOverlayShouldRestoreGlobalShortcut = true
-                    DispatchQueue.main.async { handler() }
-                    return nil // consume
-                }
-            default:
-                break
-            }
-            return event
+            return consumed ? nil : event
         }
     }
 
     @MainActor
-    func endOverlayKeyInterception(restoreGlobalCancelShortcut: Bool? = nil) {
-        // CRITICAL: Mark overlay as not visible immediately to prevent processing any more keys
-        isOverlayVisible = false
+    func endOverlayKeyInterception(restoreGlobalCancelShortcut: Bool = true) {
+        guard let handlers = cancelOverlayHandlers else { return }
+        // A confirmed cancellation closes the dialog immediately. Keep the tap
+        // or local monitor (including temporary focus) for a quick second Return.
+        // onChange and onDisappear can both end this same overlay (#3318).
+        if let deadline = handlers.returnDeadline {
+            DispatchQueue.main.asyncAfter(deadline: deadline) { [weak self] in
+                guard let self, self.cancelOverlayHandlers === handlers else { return }
+                self.finishOverlayKeyInterception(restoreGlobalCancelShortcut: false)
+            }
+            return
+        }
+        finishOverlayKeyInterception(restoreGlobalCancelShortcut: restoreGlobalCancelShortcut)
+    }
 
+    @MainActor
+    private func finishOverlayKeyInterception(restoreGlobalCancelShortcut: Bool) {
+        cancelOverlayHandlers = nil
         // Stop the tap. `stop()` flips the flag the tap callback reads
         // before it swallows a key, so from here on Return/Escape pass through
         // even if the tap thread is still busy. The tap thread then removes the
@@ -540,46 +516,56 @@ final class RecordingWindowManager {
             restorePreviousFocus()
         }
         if cancelOverlayDisabledGlobalShortcut {
-            if restoreGlobalCancelShortcut ?? cancelOverlayShouldRestoreGlobalShortcut {
-                KeyboardShortcuts.enable(.cancelRecording)
+            if restoreGlobalCancelShortcut {
+                CancelRecordingShortcut.setActive(true)
             }
             cancelOverlayDisabledGlobalShortcut = false
-            cancelOverlayShouldRestoreGlobalShortcut = false
         }
-        cancelOverlayOnReturn = nil
-        cancelOverlayOnEscape = nil
     }
 }
 
 // MARK: - Cancel-overlay CGEventTap callback (tap thread)
 
-/// The Return and Escape handlers of one cancel-overlay tap. Immutable, so the
-/// tap thread reads them without a lock.
+/// One confirmation, shared by the event tap and the local monitor.
 final class CancelOverlayTapHandlers {
-    let onReturn: () -> Void
-    let onEscape: () -> Void
+    private let onReturn: () -> Void
+    private let onEscape: () -> Void
+    private var handled = false // Only touched by the delivered actions on main.
+    // Written on main, also read on the tap thread while main closes the panel.
+    private let deadline = OSAllocatedUnfairLock<DispatchTime?>(initialState: nil)
+    var returnDeadline: DispatchTime? { deadline.withLock { $0 } }
 
     init(onReturn: @escaping () -> Void, onEscape: @escaping () -> Void) {
         self.onReturn = onReturn
         self.onEscape = onEscape
     }
+
+    /// Both paths deliver actions on main, in order, while this overlay is current.
+    func intercept(
+        keyCode: Int64, isDown: Bool, now: DispatchTime = .now(),
+        deliver: (@escaping () -> Void) -> Void
+    ) -> Bool {
+        let isReturn = keyCode == 36 || keyCode == 76
+        guard isReturn || keyCode == 53 else { return false }
+        if let until = returnDeadline { return isReturn && now < until }
+        if !isDown {
+            deliver { [self] in
+                guard !handled else { return }
+                handled = true
+                if isReturn {
+                    deadline.withLock { $0 = DispatchTime.now() + .milliseconds(250) }
+                    onReturn()
+                } else {
+                    onEscape()
+                }
+            }
+        }
+        return true
+    }
 }
 
-/// The cancel-overlay CGEventTap callback.
-///
-/// It runs on the tap's own thread (`EventTapThread`), NOT the main thread
-/// (issue #904), so it reads no `RecordingWindowManager` state. Its `refcon`
-/// is the `EventTapThread`. The one decision it makes synchronously — whether
-/// to SWALLOW a Return/Escape — rests on two things that are safe here: the
-/// tap's stop flag (lock-protected; `endOverlayKeyInterception` sets it the
-/// moment the overlay goes away, which is what `isOverlayVisible` meant for
-/// this path) and the handlers, which are immutable. The handler itself still
-/// runs on the main thread, through `runCancelOverlayKeyHandler`.
-///
-/// It no longer writes `cancelOverlayShouldRestoreGlobalShortcut`: that flag
-/// is read only when `cancelOverlayDisabledGlobalShortcut` is set, and only
-/// the no-Accessibility fallback sets it (the tap path never disables the
-/// global shortcut), so on this path the write had no reader.
+/// Runs on the tap thread. All decisions here use only the tap's stop flag
+/// and its own handlers, never the main-thread window manager.
 func cancelOverlayEventTapCallback(
     _ proxy: CGEventTapProxy,
     _ type: CGEventType,
@@ -618,48 +604,18 @@ func cancelOverlayEventTapCallback(
         return Unmanaged.passUnretained(event)
     }
 
-    // CRITICAL: Only process keys if overlay is actually visible
-    // This prevents intercepting keys after the overlay has been dismissed
     guard !tapThread.isStopRequested,
           let handlers = tapThread.context as? CancelOverlayTapHandlers else {
         return Unmanaged.passUnretained(event)
     }
 
-    let keyCode = event.getIntegerValueField(.keyboardEventKeycode)
-    switch keyCode {
-    case 36, 76: // Return, Numpad Enter
-        if type == .keyDown {
-            return nil // consume until keyUp triggers the action
+    let consumed = handlers.intercept(
+        keyCode: event.getIntegerValueField(.keyboardEventKeycode), isDown: type == .keyDown
+    ) { action in
+        EventTapThread.deliverOnMainInOrder {
+            guard !tapThread.isStopRequested else { return }
+            action()
         }
-        runCancelOverlayKeyHandler(handlers.onReturn, from: tapThread)
-        return nil // consume
-    case 53: // Escape
-        if type == .keyDown {
-            return nil // consume until keyUp triggers the action
-        }
-        runCancelOverlayKeyHandler(handlers.onEscape, from: tapThread)
-        return nil // consume
-    default:
-        break
     }
-    return Unmanaged.passUnretained(event)
-}
-
-/// Queue the handler of a Return/Escape the tap thread just swallowed, and run
-/// it on main ONLY if its tap is still live when the block runs.
-///
-/// The swallow decision is made on the tap thread; the main thread may still
-/// end the overlay before this block runs (the user clicked "No", or the
-/// overlay ended and began again). When the callback ran on main, it read
-/// `isOverlayVisible` in step with those main-thread events; this check
-/// restores that rule at the moment the handler would run. Every end of the overlay goes through `endOverlayKeyInterception`,
-/// which stops the tap on main, so the stop flag read here on main answers
-/// "stopped or replaced" exactly. Such a key is then dropped: it was swallowed
-/// for an overlay that no longer exists. The hop is ordered (FIFO), so a
-/// second queued key whose handler's overlay the first one ended is dropped too.
-func runCancelOverlayKeyHandler(_ handler: @escaping () -> Void, from tapThread: EventTapThread) {
-    EventTapThread.deliverOnMainInOrder {
-        guard !tapThread.isStopRequested else { return }
-        handler()
-    }
+    return consumed ? nil : Unmanaged.passUnretained(event)
 }

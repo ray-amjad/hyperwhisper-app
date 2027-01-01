@@ -37,7 +37,7 @@ enum LocalAPIResponder {
                 body: data
             )
         } catch {
-            AppLogger.network.error("LocalAPI encoding failure · \(error.localizedDescription, privacy: .public)")
+            AppLogger.network.error("LocalAPI encoding failure · \(AppLogger.errorSummary(error), privacy: .public)")
             // Fallback: minimal failure envelope so the client still gets JSON.
             return failure(code: .transcriptionFailed, message: "Failed to encode response", hint: nil)
         }
@@ -159,6 +159,12 @@ enum LocalAPIResponder {
         }
         let (reason, params) = transcriptionFailure(for: error)
         let failure = localApiMapTranscriptionError(reason: reason, params: params)
+        // Preserve the shared code, exact byte count and hint. Also name
+        // the Cloud cap in the same units as History.
+        if case .audioFileTooLarge(_, let limit, _)? = error as? TranscriptionError,
+           limit == CloudProvider.hyperwhisper.maxFileSizeBytes {
+            return (LocalAPIErrorCode(shared: failure.code), "\(failure.message) (\(limit / 1_048_576) MB)", failure.hint)
+        }
         return (LocalAPIErrorCode(shared: failure.code), failure.message, failure.hint)
     }
 
@@ -232,8 +238,10 @@ enum LocalAPIResponder {
             return (.audioFileNotFound, slots())
         case .invalidAudioFormat, .audioConversionFailed:
             return (.audioDecodeFailed, slots())
+        case .audioTooLong:
+            return (.invalidRequest, slots(detail: txError.localizedDescription))
         case .audioFileTooLarge(_, let limit, let providerName):
-            return (.audioFileTooLarge, slots(provider: providerName, limitBytes: UInt64(exactly: limit)))
+            return (.audioFileTooLarge, slots(provider: providerName, limitBytes: limit > 0 ? UInt64(limit) : nil))
         case .rateLimited(let retryAfter):
             // This head threw the `retryAfter` away and always said "Try again
             // in a moment."; the shared row renders "Retry after N seconds."

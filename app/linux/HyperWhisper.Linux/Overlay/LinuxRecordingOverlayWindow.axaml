@@ -62,7 +62,7 @@
         </Border>
         <TextBlock Text="{Binding StatusText}" Foreground="#F2FFFFFF"
                    FontSize="12" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
-                   MaxWidth="205" VerticalAlignment="Center" />
+                   MaxWidth="205" TextWrapping="Wrap" MaxLines="2" LineHeight="15" VerticalAlignment="Center" />
       </StackPanel>
 
       <StackPanel IsVisible="{Binding IsModeChanged}" Orientation="Horizontal"

@@ -606,7 +606,7 @@ extension PersistenceController {
             let matches = try container.viewContext.fetch(request)
             return !matches.isEmpty
         } catch {
-            AppLogger.coreData.error("Failed to check vocabulary existence: \(error, privacy: .public)")
+            AppLogger.coreData.error("Failed to check vocabulary existence: \(AppLogger.errorSummary(error), privacy: .public)")
             SentryService.capture(error: error, message: "Failed to check vocabulary existence", tags: ["component": "PersistenceController", "operation": "importedVocabularyItemExists"])
             return false
         }

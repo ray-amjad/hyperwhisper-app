@@ -75,7 +75,7 @@ class PersistenceController: ObservableObject {
             try viewContext.save()
         } catch {
             // Handle error in production app
-            AppLogger.coreData.error("Failed to save preview data: \(error, privacy: .public)")
+            AppLogger.coreData.error("Failed to save preview data: \(AppLogger.errorSummary(error), privacy: .public)")
             SentryService.capture(error: error, message: "Failed to save preview data", tags: ["component": "PersistenceController", "operation": "previewSave"])
         }
         
@@ -384,7 +384,7 @@ class PersistenceController: ObservableObject {
         // Mark complete so we never try again.
         guard FileManager.default.fileExists(atPath: legacyURL.path) else {
             defaults.set(true, forKey: vocabularyMigrationDefaultsKey)
-            AppLogger.coreData.info("Vocabulary migration skipped — fresh install, no legacy store at \(legacyURL.path, privacy: .public)")
+            AppLogger.coreData.info("Vocabulary migration skipped — fresh install, no legacy store")
             return
         }
 
@@ -395,7 +395,7 @@ class PersistenceController: ObservableObject {
         do {
             snapshots = try readLegacyVocabularySnapshots(at: legacyURL)
         } catch {
-            AppLogger.coreData.error("Vocabulary migration failed to read legacy store: \(error, privacy: .public)")
+            AppLogger.coreData.error("Vocabulary migration failed to read legacy store: \(AppLogger.errorSummary(error), privacy: .public)")
             SentryService.capture(
                 error: error,
                 message: "Vocabulary migration: failed to read legacy store",
@@ -414,7 +414,7 @@ class PersistenceController: ObservableObject {
         do {
             try writeVocabularySnapshots(snapshots, to: cloudURL)
         } catch {
-            AppLogger.coreData.error("Vocabulary migration failed to write cloud store: \(error, privacy: .public)")
+            AppLogger.coreData.error("Vocabulary migration failed to write cloud store: \(AppLogger.errorSummary(error), privacy: .public)")
             SentryService.capture(
                 error: error,
                 message: "Vocabulary migration: failed to write cloud store",
@@ -1060,7 +1060,7 @@ class PersistenceController: ObservableObject {
             do {
                 transcripts = try context.fetch(request)
             } catch {
-                AppLogger.coreData.error("Failed to fetch transcripts for auto-delete: \(error, privacy: .public)")
+                AppLogger.coreData.error("Failed to fetch transcripts for auto-delete: \(AppLogger.errorSummary(error), privacy: .public)")
                 SentryService.capture(
                     error: error,
                     message: "Failed to fetch transcripts for auto-delete",
@@ -1079,11 +1079,14 @@ class PersistenceController: ObservableObject {
                 context.delete(transcript)
             }
 
+            // The derived-file check above doesn't protect recorded paths.
+            // A newer row may still need the very same recording.
             return AutoDeleteTransactionSnapshot(
-                audioPaths: paths,
+                audioPaths: Self.audioPathsNoTranscriptOwns(paths, in: context),
                 transcriptsDeleted: batch.count,
                 hasMore: transcripts.count > batch.count,
-                transcriptIDs: batch.compactMap(\.id)
+                transcriptIDs: batch.compactMap(\.id),
+                deletedObjectIDs: batch.map(\.objectID)
             )
         }
         // Only once the delete committed: stop the retries of the expired rows.
@@ -1112,8 +1115,9 @@ class PersistenceController: ObservableObject {
 
     /// Create a processing transcript on the serial writer.
     ///
-    /// Shares `createProcessingTranscript`'s idempotency guard, and additionally
-    /// accepts the VAD trimmed path so the separate `setTrimmedAudioPath` write
+    /// Shares `createProcessingTranscript`'s idempotency guard except for a retry
+    /// fallback, which must own the row it may have to discard after a History delete.
+    /// Accepts the VAD trimmed path so the separate `setTrimmedAudioPath` write
     /// collapses into this single create. Returns the permanent object ID **only if
     /// the row was actually saved** — a dangling ID after a failed save would make
     /// later status/text updates silently write to a row that doesn't exist.
@@ -1122,14 +1126,16 @@ class PersistenceController: ObservableObject {
         mode: String?,
         audioFilePath: String?,
         trimmedAudioPath: String?,
-        recordingID: String? = nil
+        recordingID: String? = nil,
+        isRetryFallback: Bool = false
     ) async -> NSManagedObjectID? {
         return await performWriteRequiringSave { context -> NSManagedObjectID? in
-            let reused = Self.reuseProcessingTranscript(
+            let reused = isRetryFallback ? nil : Self.reuseProcessingTranscript(
                 in: context,
                 audioFilePath: audioFilePath,
                 duration: duration,
-                mode: mode
+                mode: mode,
+                recordingID: recordingID
             )
 
             let transcript = reused ?? Self.makeProcessingTranscript(
@@ -1207,6 +1213,7 @@ class PersistenceController: ObservableObject {
         postProcessingProvider: String? = nil,
         wordTimestampsJSON: String? = nil,
         completesFailedRowByRetry: Bool = false,
+        isRetryFallback: Bool = false,
         modeLabel: TranscriptionLabel? = nil,
         stampsModeLabel: Bool = true
     ) async -> Bool {
@@ -1249,7 +1256,10 @@ class PersistenceController: ObservableObject {
 
             // In this same save: a rollback brings the id back with the row.
             Self.retireRecordingID(of: transcript, in: context)
-            Self.collapseTransientTwins(of: transcript, in: context, transcribedText: transcribedText)
+            // History may still discard this fallback. It must own only its new row.
+            if !isRetryFallback {
+                Self.collapseTransientTwins(of: transcript, in: context, transcribedText: transcribedText)
+            }
             return true
         }
         return result.value && result.saved
@@ -1316,20 +1326,27 @@ class PersistenceController: ObservableObject {
         in context: NSManagedObjectContext,
         audioFilePath: String?,
         duration: TimeInterval,
-        mode: String?
+        mode: String?,
+        recordingID: String?
     ) -> Transcript? {
-        let normalizedPath = audioFilePath?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        guard let audioFilePath else { return nil }
+        let normalizedPath = audioFilePath.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !normalizedPath.isEmpty else { return nil }
 
         let request: NSFetchRequest<Transcript> = Transcript.fetchRequest()
-        request.predicate = NSPredicate(
-            format: "status == %@ AND audioFilePath == %@",
-            reusableTranscriptStatus,
-            normalizedPath
-        )
         request.sortDescriptors = [NSSortDescriptor(keyPath: \Transcript.date, ascending: false)]
-
-        guard let existing = try? context.fetch(request), let primary = existing.first else { return nil }
+        func matches(_ path: String) throws -> [Transcript] {
+            request.predicate = NSPredicate(
+                format: "status == %@ AND audioFilePath == %@", reusableTranscriptStatus, path
+            )
+            return try context.fetch(request)
+        }
+        guard var existing = try? matches(audioFilePath) else { return nil }
+        if existing.isEmpty, normalizedPath != audioFilePath, let recordingID, !recordingID.isEmpty {
+            // A trimmed legacy path can also name a different recording.
+            existing = (try? matches(normalizedPath))?.filter { $0.recordingID == recordingID } ?? []
+        }
+        guard let primary = existing.first else { return nil }
 
         if existing.count > 1 {
             for duplicate in existing.dropFirst() {
@@ -1337,7 +1354,7 @@ class PersistenceController: ObservableObject {
             }
             stopRetries(ofDeleted: existing.dropFirst().compactMap(\.id))
             AppLogger.coreData.warning(
-                "Collapsed duplicate processing transcripts for audio path: \(normalizedPath, privacy: .public) (\(existing.count, privacy: .public) -> 1)"
+                "Collapsed duplicate processing transcripts (\(existing.count, privacy: .public) -> 1)"
             )
         }
 
@@ -1345,14 +1362,14 @@ class PersistenceController: ObservableObject {
         primary.date = Date()
         primary.duration = max(primary.duration, duration)
         primary.mode = mode
-        primary.audioFilePath = normalizedPath
+        primary.audioFilePath = audioFilePath
         primary.setValue("processing", forKey: "status")
         primary.claimRecordingID()
         return primary
     }
 
     /// Inserts a new processing row, for when `reuseProcessingTranscript`
-    /// found none to reuse. Stores `audioFilePath` as given (untrimmed).
+    /// found none to reuse. Store the same path the reuse predicate matches.
     /// Both create paths call this, so the new row's fields live here once
     /// (#2292). Call on `context`'s queue.
     static func makeProcessingTranscript(
@@ -1389,7 +1406,7 @@ class PersistenceController: ObservableObject {
         guard !audioPath.isEmpty else { return }
 
         let request: NSFetchRequest<Transcript> = Transcript.fetchRequest()
-        request.predicate = NSPredicate(format: "SELF != %@ AND audioFilePath == %@", transcript.objectID, audioPath)
+        request.predicate = NSPredicate(format: "SELF != %@ AND audioFilePath == %@", transcript.objectID, rawPath)
 
         guard let candidates = try? context.fetch(request) else { return }
         let anchorDate = transcript.date ?? Date()
@@ -1398,7 +1415,7 @@ class PersistenceController: ObservableObject {
 
         for candidate in candidates {
             let status = candidate.value(forKey: "status") as? String ?? ""
-            guard status == "processing" || status == "completed" else { continue }
+            guard status == "completed" || status == "processing" else { continue }
 
             let candidateDate = candidate.date ?? .distantPast
             let isNearInTime = abs(candidateDate.timeIntervalSince(anchorDate)) <= transientTwinDateWindow
@@ -1409,7 +1426,7 @@ class PersistenceController: ObservableObject {
             if isNearInTime && (isNearInDuration || sameText) {
                 context.delete(candidate)
                 stopRetries(ofDeleted: [candidate.id].compactMap { $0 })
-                AppLogger.coreData.warning("Removed transient duplicate transcript for path: \(audioPath, privacy: .public)")
+                AppLogger.coreData.warning("Removed transient duplicate transcript")
             }
         }
     }
@@ -1446,7 +1463,8 @@ class PersistenceController: ObservableObject {
                 in: context,
                 audioFilePath: audioFilePath,
                 duration: duration,
-                mode: mode
+                mode: mode,
+                recordingID: recordingID
             ) ?? Self.makeProcessingTranscript(
                 in: context,
                 duration: duration,
@@ -1718,6 +1736,7 @@ class PersistenceController: ObservableObject {
             removeTranscriptAudioFile(atPath: path)
         }
 
+        Self.announceHandledInHistory(audioPaths: [transcript.audioFilePath].compactMap { $0 }, deleted: true)
         Self.stopRetries(ofDeleted: [transcript.id].compactMap { $0 })
         context.delete(transcript)
         save()
@@ -1747,6 +1766,7 @@ class PersistenceController: ObservableObject {
         for path in Self.audioFilePathsToDelete(for: transcriptsToDelete, in: context) {
             removeTranscriptAudioFile(atPath: path)
         }
+        Self.announceHandledInHistory(audioPaths: transcriptsToDelete.compactMap(\.audioFilePath), deleted: true)
         Self.stopRetries(ofDeleted: transcriptsToDelete.compactMap(\.id))
         transcriptsToDelete.forEach { context.delete($0) }
         save()
@@ -1757,9 +1777,9 @@ class PersistenceController: ObservableObject {
         guard FileManager.default.fileExists(atPath: path) else { return }
         do {
             try FileManager.default.removeItem(atPath: path)
-            AppLogger.coreData.info("Deleted audio file: \(path, privacy: .public)")
+            AppLogger.coreData.info("Deleted audio file")
         } catch {
-            AppLogger.coreData.error("Failed to delete audio file: \(error.localizedDescription, privacy: .public)")
+            AppLogger.coreData.error("Failed to delete audio file: \(AppLogger.errorSummary(error), privacy: .public)")
         }
     }
     
@@ -1799,7 +1819,7 @@ class PersistenceController: ObservableObject {
                 return
             }
         } catch {
-            AppLogger.coreData.error("Failed to check for existing modes: \(error, privacy: .public)")
+            AppLogger.coreData.error("Failed to check for existing modes: \(AppLogger.errorSummary(error), privacy: .public)")
             SentryService.capture(error: error, message: "Failed to check for existing modes", tags: ["component": "PersistenceController", "operation": "checkModes"])
             return
         }

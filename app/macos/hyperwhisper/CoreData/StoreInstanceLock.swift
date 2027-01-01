@@ -281,7 +281,7 @@ enum SingleInstanceGuard {
         do {
             try event.sendEvent(options: [.noReply], timeout: 5)
         } catch {
-            AppLogger.ui.error("Could not reopen the main window for a second launch · \(error.localizedDescription, privacy: .public)")
+            AppLogger.ui.error("Could not reopen the main window for a second launch · \(AppLogger.errorSummary(error), privacy: .public)")
         }
     }
 }

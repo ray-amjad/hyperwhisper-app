@@ -1,8 +1,7 @@
 //! UniFFI surface for the push-to-talk state machine (`hw_input::ptt`, issue #287).
 //!
 //! Mirrors the leaf crate's records and enums so `hw-input` stays uniffi-free,
-//! the same way `ffi_prompt` mirrors `hw-text` and `ffi_live` mirrors
-//! `hw_net::live`.
+//! the same way `ffi_prompt` mirrors `hw-text`.
 //!
 //! Everything here is `ptt_`-prefixed and session-free. There is no Rust-owned
 //! object: [`ptt_step`] takes the whole machine record and returns the next one,
@@ -123,6 +122,7 @@ pub struct HwPttConfig {
     /// `0` commits a release immediately, which is what macOS does.
     pub key_up_debounce_ms: u64,
     pub double_press_lock: bool,
+    pub has_hardware_probe: bool,
 }
 
 impl From<HwPttConfig> for ptt::PttConfig {
@@ -133,6 +133,7 @@ impl From<HwPttConfig> for ptt::PttConfig {
             minimum_lock_ms: c.minimum_lock_ms,
             key_up_debounce_ms: c.key_up_debounce_ms,
             double_press_lock: c.double_press_lock,
+            has_hardware_probe: c.has_hardware_probe,
         }
     }
 }
@@ -145,6 +146,7 @@ impl From<ptt::PttConfig> for HwPttConfig {
             minimum_lock_ms: c.minimum_lock_ms,
             key_up_debounce_ms: c.key_up_debounce_ms,
             double_press_lock: c.double_press_lock,
+            has_hardware_probe: c.has_hardware_probe,
         }
     }
 }

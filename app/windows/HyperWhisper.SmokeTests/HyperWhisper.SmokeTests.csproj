@@ -19,6 +19,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\HyperWhisper\HyperWhisper.csproj" />
+    <Compile Include="..\HyperWhisper.WhisperWorker.Tests\FakeWorker.cs" Link="FakeWorker.cs" />
     <ProjectReference Include="..\..\shared-dotnet\HyperWhisper.Application\HyperWhisper.Application.csproj" />
     <!-- The vectors are the cross-platform contract, not a fixture of this
          project: the Linux backup harness runs the same file. -->
@@ -42,6 +43,8 @@
          proven against real input rather than a hand-written sample. -->
     <Content Include="../../../nextjs/public/appcast-windows.xml"
              Link="appcast-windows.xml" CopyToOutputDirectory="PreserveNewest" />
+    <!-- Tiny FLAC, MP4 and MOV files; VideoAndLosslessImportChecks.cs says how they were made. -->
+    <Content Include="Fixtures/import-*" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

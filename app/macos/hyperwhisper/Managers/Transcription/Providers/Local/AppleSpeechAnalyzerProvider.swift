@@ -25,7 +25,7 @@ final class AppleSpeechAnalyzerProvider: TranscriptionProvider {
     /// The engine name `name` returns, which a completed History row stores as
     /// its `transcriptionProvider`, and the name Model Library shows for this
     /// engine. Static so a failed row can store the same value without an
-    /// instance, and so a missing-assets error can name it (issue #1518).
+    /// instance, and so an asset error can name it (issue #1518).
     static let engineName = "Apple Speech"
 
     let name: String = AppleSpeechAnalyzerProvider.engineName
@@ -231,7 +231,7 @@ final class AppleSpeechAnalyzerProvider: TranscriptionProvider {
                         "locale": locale.identifier,
                         // Not the file NAME: the import flow makes it the user's
                         // own document name. The extension is the diagnostic part.
-                        "audioFileExtension": audioURL.pathExtension,
+                        "audioFileExtension": AudioConstants.diagnosticAudioFormat(audioURL.pathExtension),
                         "vocabularyCount": vocabulary.count,
                         "analyzerSelfCancelled": analyzerSelfCancelled
                     ]
@@ -294,7 +294,7 @@ final class AppleSpeechAnalyzerProvider: TranscriptionProvider {
             return
         case .unsupported:
             logger.error("Locale \(locale.identifier, privacy: .public) is not supported by SpeechTranscriber")
-            throw TranscriptionError.modelNotDownloaded(model: Self.engineName)
+            throw TranscriptionError.SpeechAssetFailure.unsupported.error
         case .supported, .downloading:
             logger.info("Downloading speech assets for locale: \(locale.identifier, privacy: .public)")
             try await downloadAssets(for: transcriber, locale: locale)
@@ -311,14 +311,14 @@ final class AppleSpeechAnalyzerProvider: TranscriptionProvider {
                 logger.info("Speech assets downloaded for locale: \(locale.identifier, privacy: .public)")
             } else {
                 logger.warning("No installation request available for locale: \(locale.identifier, privacy: .public)")
-                throw TranscriptionError.modelNotDownloaded(model: Self.engineName)
+                throw TranscriptionError.SpeechAssetFailure.installation.error
             }
         } catch let error as TranscriptionError {
             throw error
         } catch {
             let nsError = error as NSError
             logger.error("Failed to download speech assets; errorDomain=\(nsError.domain, privacy: .public) errorCode=\(nsError.code, privacy: .public)")
-            throw TranscriptionError.modelNotDownloaded(model: Self.engineName)
+            throw TranscriptionError.SpeechAssetFailure.installation.error
         }
     }
 }

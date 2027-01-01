@@ -127,7 +127,9 @@ class TranscriptActionHandler: ObservableObject {
         // Check if we can retry this transcript
         guard canRetry(transcript) else {
             // Say so: the History context menu has no other place to show it (#1455).
-            let message = "transcripts.error.cannotRetry".localized
+            let message = HistoryRetryAction(for: transcript) == .chooseMode
+                ? TranscriptionRetryError.originalModeDeleted.localizedDescription
+                : "transcripts.error.cannotRetry".localized
             lastError = message
             await showRetryErrorAlert(message)
             return .failed
@@ -200,9 +202,10 @@ class TranscriptActionHandler: ObservableObject {
                 return .stoppedByDelete
             }
 
-            // The row's Reason: a too-short file gets the file wording (#1836).
+            // The row's Reason: a too-short file gets the file wording (#1836),
+            // a missing model names the row's mode (#2189).
             let errorMessage = TranscriptionRetryController.failedRow(
-                after: error,
+                after: TranscriptionError.attachingMode(transcript.modeRelationship?.name ?? transcript.mode, to: error),
                 audioDuration: transcript.duration
             ).failedReason
             lastError = errorMessage
@@ -210,7 +213,8 @@ class TranscriptActionHandler: ObservableObject {
             // Show error alert
             await showRetryErrorAlert(errorMessage)
             
-            AppLogger.ui.error("Retry failed: \(errorMessage, privacy: .public)")
+            // The engine's own error: a mode name is user-typed text.
+            AppLogger.ui.error("Retry failed: \(AppLogger.errorSummary(error), privacy: .public)")
             
             return .failed
         }
@@ -289,9 +293,14 @@ class TranscriptActionHandler: ObservableObject {
             recordingID: recordingID
         )
         
+        PersistenceController.announceHandledInHistory(audioPaths: [originalAudioPath])
+
         // EXECUTION:
         // Run transcription with the new mode
         let newTranscriptId = newTranscript.id
+        // Read now: a mode deleted during the retry reads as nil.
+        let modeName = mode.name
+        let modelId = mode.model
         let audioDuration = transcript.duration
         let retryToken = UUID()
         // A newer file job cancelled this one (#1425), and the row is still
@@ -366,6 +375,8 @@ class TranscriptActionHandler: ObservableObject {
                     newTranscript.objectID,
                     after: error,
                     audioDuration: audioDuration,
+                    modeName: modeName,
+                    modelId: modelId,
                     persistence: persistenceController
                 )
             }
@@ -386,12 +397,18 @@ class TranscriptActionHandler: ObservableObject {
     /// Keeps the "Transcription failed: …" text a file import used to write,
     /// except for a too-short file: its text stays empty and Reason says the
     /// file wording, as a first import does (Ray, #1427, #1836).
+    ///
+    /// `modeName` and `modelId` are the retry's mode: a missing model names the
+    /// mode, and the row stores the engine that failed (#1518, #2189).
     static func markRetryWithFailed(
         _ transcriptID: NSManagedObjectID,
         after error: Error,
         audioDuration: TimeInterval? = nil,
+        modeName: String? = nil,
+        modelId: String? = nil,
         persistence: PersistenceController
     ) async {
+        let failure = TranscriptionError.attachingMode(modeName, to: error)
         let text: String
         let reason: String
         if error is CancellationError {
@@ -401,13 +418,14 @@ class TranscriptActionHandler: ObservableObject {
             reason = FileTranscriptionFlow.failureMessage(for: error, audioDuration: audioDuration)
             text = ""
         } else {
-            reason = error.localizedDescription
+            reason = failure.localizedDescription
             text = "Transcription failed: \(reason)"
         }
         await persistence.markTranscriptFailedInBackground(
             transcriptID: transcriptID,
             failedReason: reason,
-            errorText: text
+            errorText: text,
+            transcriptionProvider: FileTranscriptionFlow.failedRowProvider(for: error, modelId: modelId)
         )
     }
     
@@ -532,13 +550,8 @@ class TranscriptActionHandler: ObservableObject {
     
     // MARK: - Helper Methods
     
-    /// Check if a transcript can be retried
+    /// Plain Retry needs a failure, a mode reference and audio on disk.
     func canRetry(_ transcript: Transcript) -> Bool {
-        // RETRY ELIGIBILITY:
-        // 1. Must be a failed transcript
-        // 2. Must have an audio file that exists
-        
-        // Check failure status
         let status = transcript.value(forKey: "status") as? String
         let hasFailedReason = (transcript.value(forKey: "failedReason") as? String)?.isEmpty == false
         
@@ -546,11 +559,7 @@ class TranscriptActionHandler: ObservableObject {
                        transcript.text?.starts(with: "Transcription failed:") == true ||
                        transcript.text?.starts(with: "Retry failed:") == true
         
-        guard isFailed else { return false }
-        
-        // Check audio file exists
-        guard let audioPath = transcript.audioFilePath else { return false }
-        return FileManager.default.fileExists(atPath: audioPath)
+        return isFailed && transcriptionPipeline.canRetryTranscript(transcript)
     }
     
     /// Check if a transcript is currently being retried

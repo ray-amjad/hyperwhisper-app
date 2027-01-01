@@ -84,6 +84,17 @@ enum TranscriptionTextProcessing {
     /// extracts the termination reason for the given wire protocol, and runs the
     /// full completion policy in one call.
     static func evaluateLlmResponseJson(wireProtocol: WireProtocol, responseJson: String, original: String) -> CompletionEvaluation {
-        HyperWhisper.evaluateLlmResponseJson(wireProtocol: wireProtocol, responseJson: responseJson, original: original)
+        let evaluation = HyperWhisper.evaluateLlmResponseJson(
+            wireProtocol: wireProtocol, responseJson: responseJson, original: original
+        )
+        // Only a malformed response body should trigger an HTTP retry. The core
+        // also reports malformedResponse for marker debris replacing words.
+        // Recheck that ambiguous case locally without words to replace, so the
+        // same parser still rejects invalid JSON and missing content fields.
+        guard evaluation.failure == .malformedResponse,
+              HyperWhisper.evaluateLlmResponseJson(
+                  wireProtocol: wireProtocol, responseJson: responseJson, original: ""
+              ).accepted else { return evaluation }
+        return CompletionEvaluation(accepted: false, text: original, failure: .emptyCleanedText)
     }
 }

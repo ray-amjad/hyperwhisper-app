@@ -31,7 +31,7 @@ enum LocalAPIAuth {
         do {
             try writeToken(fresh)
         } catch {
-            AppLogger.settings.error("LocalAPI auth: failed to persist token · \(error.localizedDescription, privacy: .public)")
+            AppLogger.settings.error("LocalAPI auth: failed to persist token · \(AppLogger.errorSummary(error), privacy: .public)")
         }
         return fresh
     }
@@ -179,7 +179,7 @@ enum LocalAPIAuth {
         do {
             return try localApiGenerateToken(entropy: Data(bytes))
         } catch {
-            AppLogger.settings.error("LocalAPI auth: token encoding failed · \(error.localizedDescription, privacy: .public)")
+            AppLogger.settings.error("LocalAPI auth: token encoding failed · \(AppLogger.errorSummary(error), privacy: .public)")
             return UUID().uuidString.replacingOccurrences(of: "-", with: "") + UUID().uuidString.replacingOccurrences(of: "-", with: "")
         }
     }

@@ -36,6 +36,15 @@ public sealed record PortableTranscriptionResult(
     /// </summary>
     public string? WorkflowErrorCode { get; init; }
 
+    /// <summary>
+    /// HyperWhisper Cloud's own name for the model that answered ("deepgram/nova-3-general"),
+    /// which the row's label follows (<see cref="TranscriptionLabels.ForAnswer"/>).
+    /// </summary>
+    public string? AnsweredBy { get; init; }
+
+    /// <summary>Credits the server charged even though it detected no speech.</summary>
+    public double? CreditsCharged { get; init; }
+
     public static PortableTranscriptionResult Success(string text, string provider) =>
         new(text, provider, null);
 

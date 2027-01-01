@@ -80,7 +80,7 @@ public partial class HyperWhisperCloudService : ITranscriptionProvider, ITranscr
     private readonly CloudLicenseRecovery? _licenseRecovery;
 
     // Credit tracking
-    private int? _lastCreditsUsed;
+    private double? _lastCreditsUsed;
     private int? _remainingCredits;
 
     /// <summary>
@@ -112,7 +112,7 @@ public partial class HyperWhisperCloudService : ITranscriptionProvider, ITranscr
     /// <summary>
     /// Gets the credits used in the last request.
     /// </summary>
-    public int? LastCreditsUsed => _lastCreditsUsed;
+    public double? LastCreditsUsed => _lastCreditsUsed;
 
     // =========================================================================
     // CONSTRUCTOR

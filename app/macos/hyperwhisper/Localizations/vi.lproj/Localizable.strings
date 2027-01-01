@@ -352,6 +352,8 @@
 "settings.shortcuts.pushToTalk.mode.disabled" = "Vô hiệu hóa";
 "settings.shortcuts.pushToTalk.mode.fn" = "Phím FN";
 "settings.shortcuts.pushToTalk.mode.control" = "Phím Control";
+"settings.shortcuts.pushToTalk.mode.rightCommand" = "Phím Command bên phải";
+"settings.shortcuts.pushToTalk.holdRightCommand" = "Giữ phím Command bên phải";
 "settings.shortcuts.pushToTalk.mode.custom" = "Phím tắt Tùy chỉnh";
 
 "settings.shortcuts.pushToTalk.doublePress.title" = "Nhấn đôi để khóa ghi âm";
@@ -509,7 +511,7 @@
 "onboarding.tryIt.note" = "Bật Trợ năng sau này và văn bản sẽ xuất hiện ngay tại con trỏ của bạn.";
 "onboarding.tryIt.listening" = "Đang lắng nghe";
 "onboarding.tryIt.empty" = "Chưa có gì cả. Bắt đầu ghi âm để xem văn bản xuất hiện ở đây.";
-"onboarding.tryIt.transcriptMeta" = "%1$d từ · %2$@";
+"onboarding.tryIt.transcriptMeta" = "Số từ: %1$d · %2$@";
 "onboarding.tryIt.trySaying" = "Hãy thử nói";
 "onboarding.tryIt.sampleLine" = "“HyperWhisper chuyển những gì tôi nói thành văn bản, ngay tại nơi tôi đang gõ.”";
 "onboarding.tryIt.detail" = "Nhấn phím tắt, nói câu đó, nhấn lại lần nữa.";
@@ -902,6 +904,8 @@ Cập nhật các chế độ này để sử dụng mô hình khác trước kh
 "transcription.error.providerNotAvailable" = "Nhà cung cấp chuyển đổi không có sẵn. Kiểm tra cài đặt của bạn và thử lại.";
 "transcription.error.providerNotAvailable.provider" = "%@ không có sẵn. Kiểm tra cài đặt của bạn và thử lại.";
 "transcription.error.providerNotAvailable.detail" = "%@ không có sẵn: %@";
+"transcription.error.speechAsset.unsupported" = "Ngôn ngữ này không được hỗ trợ. Hãy chọn ngôn ngữ khác.";
+"transcription.error.speechAsset.installation" = "Không thể cài đặt tài nguyên nhận dạng giọng nói. Hãy thử lại.";
 "transcription.error.modelNotDownloaded" = "Vui lòng tải xuống một mô hình trước tiên";
 "transcription.error.modelNotDownloaded.modelAndMode" = "Chế độ %1$@ dùng %2$@, mô hình này chưa được tải xuống. Hãy tải xuống trong Thư viện mô hình.";
 "transcription.error.modelNotDownloaded.model" = "%1$@ chưa được tải xuống. Hãy tải xuống trong Thư viện mô hình.";

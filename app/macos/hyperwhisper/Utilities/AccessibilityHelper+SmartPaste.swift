@@ -137,6 +137,9 @@ extension AccessibilityHelper {
             // too and never reach the hide-and-paste fallback below.
             let captureFailed = previousAppPID == nil && previousAppBundleID != nil
             let capturedTargetLost = (previousAppPID != nil && capturedApp == nil) || captureFailed
+            // The target is running, but another app is still frontmost after we
+            // asked macOS to bring the target forward (#2716).
+            var targetNotFrontmost = false
             if let app = capturedApp {
                 targetBundleID = app.bundleIdentifier
                 attempt.targetBundleID = targetBundleID ?? previousAppBundleID
@@ -147,8 +150,8 @@ extension AccessibilityHelper {
                 targetHandled = true
 
                 // Wait until the target is frontmost with a focused element (#994).
-                // The old fixed settle per app type is now only the upper bound, so
-                // no app waits longer than it did before.
+                // The old fixed settle per app type bounds the focus check.
+                // Only a different frontmost app warrants an extra activation wait.
                 let isBrowser = isBrowserBundleId(targetBundleID ?? "")
                 let isElectron = targetBundleID.map { isElectronCodeEditor($0) || $0 == "com.tinyspeck.slackmacgap" } ?? false
                 let delayMs: UInt64 = isBrowser ? 250 : (isElectron ? 180 : 100)
@@ -175,6 +178,23 @@ extension AccessibilityHelper {
                 if Task.isCancelled {
                     self.reportPasteOutcome(.cancelled, attempt: attempt)
                     return .failed(CancellationError())
+                }
+
+                // macOS ignores `activate` when HyperWhisper is not the active app and
+                // a third app is frontmost, and ⌘V would then go to that app. A slow
+                // target gets more time first; a target that is already frontmost
+                // never waits here.
+                if self.isAnotherAppFrontmost(targetPID: targetPID, targetBundleID: targetBundleID) {
+                    let late = await Self.waitForPasteTargetReady(upperBoundMs: Self.lateActivationBoundMs) { _ in
+                        !self.isAnotherAppFrontmost(targetPID: targetPID, targetBundleID: targetBundleID)
+                    }
+                    if Task.isCancelled {
+                        self.reportPasteOutcome(.cancelled, attempt: attempt)
+                        return .failed(CancellationError())
+                    }
+                    // Look once more: the last poll can be older than the bound.
+                    targetNotFrontmost = !late.ready
+                        && self.isAnotherAppFrontmost(targetPID: targetPID, targetBundleID: targetBundleID)
                 }
             } else if previousAppPID == nil, !captureFailed,
                       let front = MainActorHangTrace.shared.withActive(
@@ -219,9 +239,10 @@ extension AccessibilityHelper {
             // the frontmost app is the intended target.
             //  - capturedTargetLost: the captured app quit mid-recording, so any app
             //    that is frontmost now (third party OR our own) is not the target.
+            //  - targetNotFrontmost: the captured app runs, but another app is frontmost.
             //  - !targetHandled && frontmost is not us: we never re-targeted and some
             //    unknown third-party app is frontmost.
-            // In either case, pasting would leak the transcript into the wrong app, so
+            // In each case, pasting would leak the transcript into the wrong app, so
             // refuse and leave the text on the clipboard.
             var unknownFrontmostTarget = false
             if !capturedTargetLost && !targetHandled {
@@ -232,18 +253,20 @@ extension AccessibilityHelper {
                 )
                 unknownFrontmostTarget = frontmostBundleID != Bundle.main.bundleIdentifier
             }
-            if capturedTargetLost || unknownFrontmostTarget {
+            if capturedTargetLost || targetNotFrontmost || unknownFrontmostTarget {
                 logger.warning("⚠️ Captured paste target is gone or a different app is frontmost — refusing auto-paste. Text left on clipboard.")
                 // No restoration: nothing was pasted, so the timer would only wipe
                 // the transcript the user now needs for a manual Cmd+V (#783).
-                copyToClipboard(text)
+                copyToClipboard(text, skipConcealedType: targetBundleID.map { self.isRemoteDesktopBundleId($0) } ?? false)
                 keepClipboardSnapshotForNextRecording(transcriptChangeCount: NSPasteboard.general.changeCount,
                                                       settings: settings)
-                // Both branches return `.noFocusedField` to the caller, which
+                // Every branch returns `.noFocusedField` to the caller, which
                 // cannot tell them apart. Report them separately: a lost target
-                // means the app quit or its PID was reused mid-recording, an
-                // unknown target means we never captured one.
-                self.reportPasteOutcome(capturedTargetLost ? .targetLost : .targetUnknown,
+                // means the app quit or its PID was reused mid-recording, a target
+                // that is not frontmost still runs, and an unknown target means we
+                // never captured one.
+                self.reportPasteOutcome(capturedTargetLost ? .targetLost
+                                            : targetNotFrontmost ? .targetNotFrontmost : .targetUnknown,
                                         attempt: attempt)
                 return .noFocusedField
             }
@@ -329,6 +352,16 @@ extension AccessibilityHelper {
                 try? await Task.sleep(nanoseconds: 150 * 1_000_000) // 150ms
             }
 
+            // Focus retries and clipboard forwarding can outlast the activation
+            // check. Do not send ⌘V if another app took focus in the meantime.
+            if let previousAppPID,
+               self.isAnotherAppFrontmost(targetPID: previousAppPID, targetBundleID: targetBundleID) {
+                keepClipboardSnapshotForNextRecording(transcriptChangeCount: transcriptChangeCount,
+                                                      settings: settings)
+                self.reportPasteOutcome(.targetNotFrontmost, attempt: attempt)
+                return .noFocusedField
+            }
+
             // Try to paste
             let pasteSucceeded = MainActorHangTrace.shared.withActive(
                 flow: .autoPaste,
@@ -392,6 +425,10 @@ extension AccessibilityHelper {
     }
 
     // MARK: - Paste Target Readiness (#994)
+
+    /// Extra time for a target that is not frontmost when its settle ends, before
+    /// the paste is refused (#2716).
+    static let lateActivationBoundMs: UInt64 = 500
 
     /// How long the readiness wait took, and whether the target became ready
     /// before the upper bound ran out.

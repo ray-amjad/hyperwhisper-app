@@ -110,9 +110,9 @@ enum CloudTempAudioSweep {
         now: Date = Date(),
         currentPID: pid_t = getpid(),
         currentUID: uid_t = getuid(),
-        isProcessAlive: (pid_t) -> Bool = LocalAPIStagingSweep.isProcessAlive,
-        processStartTime: (pid_t) -> Date? = LocalAPIStagingSweep.processStartTime,
-        anotherCopyIsRunning: () -> Bool = LocalAPIStagingSweep.anotherCopyIsRunning,
+        isProcessAlive: (pid_t) -> Bool = DarwinProcess.isAlive,
+        processStartTime: (pid_t) -> Date? = DarwinProcess.startTime,
+        anotherCopyIsRunning: () -> Bool = DarwinProcess.anotherCopyOfThisAppIsRunning,
         fileManager: FileManager = .default
     ) -> [URL] {
         LocalAPIStagingSweep.removeStaleEntries(

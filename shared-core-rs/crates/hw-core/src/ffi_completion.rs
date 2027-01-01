@@ -7,6 +7,7 @@
 //! boundary-marshalling precedent. An unparseable body maps to the `Malformed`
 //! state, so the caller still gets a normal (rejecting) evaluation back.
 
+use crate::ffi_prompt::Preset;
 use hw_text::completion as leaf;
 
 /// Wire protocol a response's termination metadata is expressed in. Mirrors
@@ -128,6 +129,17 @@ pub fn evaluate_completion(
     leaf::evaluate_completion(&original, &content, state.into()).into()
 }
 
+/// Whether an accepted cleanup omitted a passage the preset must preserve.
+#[uniffi::export]
+pub fn cleanup_dropped_content(
+    preset: Preset,
+    user_system_prompt: String,
+    original: String,
+    cleaned: String,
+) -> bool {
+    leaf::cleanup_dropped_content(preset.into(), &user_system_prompt, &original, &cleaned)
+}
+
 /// One-call convenience over a raw response body: extract the message content
 /// and finish/stop reason for `wire_protocol`, normalize, and evaluate.
 /// A body that doesn't parse to the expected shape evaluates as `Malformed`
@@ -191,6 +203,20 @@ mod tests {
 
     fn eval(wire_protocol: WireProtocol, body: &str) -> CompletionEvaluation {
         evaluate_llm_response_json(wire_protocol, body.to_string(), "original".to_string())
+    }
+
+    #[test]
+    fn normal_stop_does_not_guarantee_a_complete_cleanup() {
+        let original = "Please open the calendar. Do not book the tickets until we confirm the dates.";
+        let body = r#"{"choices":[{"message":{"content":"<<CLEANED>>Please open the calendar.<<END>>"},"finish_reason":"stop"}]}"#;
+        let e = evaluate_llm_response_json(WireProtocol::OpenAiChat, body.into(), original.into());
+        assert!(e.accepted);
+        assert!(cleanup_dropped_content(
+            Preset::Hyper,
+            String::new(),
+            original.into(),
+            e.text
+        ));
     }
 
     #[test]

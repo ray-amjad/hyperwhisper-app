@@ -38,6 +38,7 @@ internal sealed partial class LinuxModeChangeToastWindow : Window
     private readonly DispatcherTimer _dismiss;
     private DispatcherTimer? _slide;
     private PixelPoint _target;
+    private PixelPoint _slidePosition;
     private bool _placed;
 
     public LinuxModeChangeToastWindow()
@@ -93,7 +94,9 @@ internal sealed partial class LinuxModeChangeToastWindow : Window
     {
         try
         {
-            var screen = Screens.ScreenFromWindow(this) ?? Screens.Primary
+            var overlay = FindRecordingOverlay();
+            var screen = (overlay is null ? Screens.ScreenFromWindow(this) : Screens.ScreenFromPoint(overlay.AnchorPosition))
+                ?? Screens.Primary
                 ?? (Screens.ScreenCount > 0 ? Screens.All[0] : null);
             if (screen is null) return;
             var scale = screen.Scaling <= 0 ? 1 : screen.Scaling;
@@ -103,14 +106,8 @@ internal sealed partial class LinuxModeChangeToastWindow : Window
             var width = (int)Math.Round(Width * scale);
             var height = (int)Math.Round(Height * scale);
 
-            if (FindRecordingOverlay() is { } overlay)
-            {
-                var overlayWidth = (int)Math.Round(overlay.Bounds.Width * scale);
-                if (overlayWidth <= 0) overlayWidth = (int)Math.Round(overlay.Width * scale);
-                _target = new PixelPoint(
-                    overlay.Position.X + (overlayWidth - width) / 2,
-                    overlay.Position.Y - height - (int)Math.Round(OverlayGapDip * scale));
-            }
+            if (overlay is not null)
+                _target = TargetAbove(overlay, width, height, scale, work);
             else
             {
                 _target = new PixelPoint(
@@ -118,18 +115,30 @@ internal sealed partial class LinuxModeChangeToastWindow : Window
                     work.Bottom - height - (int)Math.Round(FallbackBottomMarginDip * scale));
             }
 
+            _slidePosition = new PixelPoint(_target.X, Math.Max(work.Y, _target.Y - SlideDip));
             _placed = true;
             Position = _target;
         }
         catch { }
     }
 
-    private static Window? FindRecordingOverlay()
+    internal static PixelPoint TargetAbove(LinuxRecordingOverlayWindow overlay, int width, int height, double scale, PixelRect work)
+    {
+        var overlayWidth = (int)Math.Round(overlay.Bounds.Width * scale);
+        if (overlayWidth <= 0) overlayWidth = (int)Math.Round(overlay.Width * scale);
+        var anchor = overlay.AnchorPosition;
+        var x = anchor.X + (overlayWidth - width) / 2;
+        var y = anchor.Y - height - (int)Math.Round(OverlayGapDip * scale);
+        return new PixelPoint(Math.Clamp(x, work.X, Math.Max(work.X, work.Right - width)),
+            Math.Clamp(y, work.Y, Math.Max(work.Y, work.Bottom - height)));
+    }
+
+    private static LinuxRecordingOverlayWindow? FindRecordingOverlay()
     {
         if (Avalonia.Application.Current?.ApplicationLifetime
             is not IClassicDesktopStyleApplicationLifetime lifetime) return null;
         foreach (var window in lifetime.Windows)
-            if (window is LinuxRecordingOverlayWindow && window.IsVisible) return window;
+            if (window is LinuxRecordingOverlayWindow { IsVisible: true } overlay) return overlay;
         return null;
     }
 
@@ -138,7 +147,7 @@ internal sealed partial class LinuxModeChangeToastWindow : Window
         if (_border is null || !_placed) return;
         SetOpacityTransition(TimeSpan.FromMilliseconds(200), new QuadraticEaseOut());
         _border.Opacity = 1;
-        Slide(new PixelPoint(_target.X, _target.Y - SlideDip), _target, TimeSpan.FromMilliseconds(200));
+        Slide(_slidePosition, _target, TimeSpan.FromMilliseconds(200));
     }
 
     private void DismissWithAnimation()
@@ -146,7 +155,7 @@ internal sealed partial class LinuxModeChangeToastWindow : Window
         if (_border is null || !_placed) { DismissImmediately(); return; }
         SetOpacityTransition(TimeSpan.FromMilliseconds(150), new QuadraticEaseIn());
         _border.Opacity = 0;
-        Slide(_target, new PixelPoint(_target.X, _target.Y - SlideDip), TimeSpan.FromMilliseconds(150));
+        Slide(_target, _slidePosition, TimeSpan.FromMilliseconds(150));
         DispatcherTimer.RunOnce(() => { try { if (IsVisible) Hide(); } catch { } },
             TimeSpan.FromMilliseconds(160));
     }

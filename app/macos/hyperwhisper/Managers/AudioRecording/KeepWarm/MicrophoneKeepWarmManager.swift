@@ -193,7 +193,7 @@ final class MicrophoneKeepWarmManager: NSObject, AVCaptureAudioDataOutputSampleB
                 }
                 session.addInput(input)
             } catch {
-                AppLogger.audio.error("Mic keep-warm failed to open microphone: \(error.localizedDescription, privacy: .public)")
+                AppLogger.audio.error("Mic keep-warm failed to open microphone: \(AppLogger.errorSummary(error), privacy: .public)")
                 return
             }
 

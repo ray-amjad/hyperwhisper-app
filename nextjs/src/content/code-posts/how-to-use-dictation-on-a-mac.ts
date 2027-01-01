@@ -11,7 +11,7 @@ import type { BlogPost } from "@/src/content/blog";
 // This page does not invent Apple offline-language lists or HyperWhisper
 // accuracy percentages.
 const html = `
-<p><strong>Updated December 19, 2026.</strong> <strong>How to use dictation on a Mac:</strong> turn on Apple Dictation, pick a shortcut, put the cursor in a text field, and speak. That is how you <strong>voice type on a Mac</strong>, <strong>activate dictation on Mac</strong>, and <strong>dictate on Mac</strong> with the built-in feature. This page is the setup: System Settings → Keyboard → Dictation, shortcuts, punctuation commands, and what is actually offline on Apple Silicon. Apple Dictation is the right start. If you need custom vocabulary, a Whisper or Parakeet model, or LLM cleanup, <a href="/en/download">HyperWhisper</a> is the dedicated app — see also <a href="/en/blog/mac-voice-dictation-software">Mac voice dictation software</a>.</p>
+<p><strong>Updated December 19, 2026.</strong> <strong>How to use dictation on a Mac:</strong> turn on Apple Dictation, pick a shortcut, put the cursor in a text field, and speak. That is how you <strong>voice type on a Mac</strong>, <strong>activate dictation on Mac</strong>, and <strong>dictate on Mac</strong> with the built-in feature. This page is the setup: System Settings → Keyboard → Dictation, shortcuts, punctuation commands, and what is actually offline on Apple Silicon. Apple Dictation is the right start. If you need custom vocabulary, a Whisper or Parakeet model, or LLM cleanup, <a href="/en/download">HyperWhisper</a> is the dedicated app — see also <a href="/en/blog/mac-voice-dictation-software">best dictation software for Mac</a>.</p>
 
 <h2>Turn on Apple Dictation</h2>
 
@@ -126,7 +126,7 @@ const html = `
 
 <p>Add names and jargon in <a href="/docs/vocabulary">custom vocabulary</a>. <a href="/docs/transcription-modes">Modes</a> can run optional AI post-processing (punctuation, email shape, a custom prompt) — local Gemma on Apple Silicon, or a cloud/BYOK LLM if you turn that on. File import is a different job: <a href="/en/blog/how-to-transcribe-audio-to-text">how to transcribe audio to text</a>.</p>
 
-<p>That is the upgrade when Apple Dictation mangles terms, cannot take a prompt, or drops you after a pause. It is not Voice Control, and it is not a phone app. Mac-app roundup: <a href="/en/blog/mac-voice-dictation-software">best dictation app for Mac</a>.</p>
+<p>That is the upgrade when Apple Dictation mangles terms, cannot take a prompt, or drops you after a pause. It is not Voice Control, and it is not a phone app.</p>
 
 <p><a href="/en/download">Download HyperWhisper for Mac</a> — free for local dictation.</p>
 

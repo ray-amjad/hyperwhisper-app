@@ -208,7 +208,7 @@ public sealed partial class ModesViewModel
         if (!_loadingEditor && IsDictation) CloudDomain = string.Empty;
     }
 
-    public IReadOnlyList<string> DictationLanguages { get; } = ["en", "es", "de", "fr", "it", "pt", "tr", "nl", "sv", "no", "da", "fi", "hi", "vi", "he", "ur", "ko", "ca", "gl", "ru", "ro", "et", "fa", "yue", "af", "mr", "zu", "xh", "nn", "ar", "ja", "zh"];
+    public IReadOnlyList<string> DictationLanguages { get; } = LoadFromCore(SharedCoreBridge.AssemblyAiDictationLanguages);
     public string CloudDomain { get => _cloudDomain; set => Set(ref _cloudDomain, value); }
     public string GeminiPrompt { get => _geminiPrompt; set => Set(ref _geminiPrompt, value); }
     public string CustomVocabulary { get => _customVocabulary; set => Set(ref _customVocabulary, value); }
@@ -231,7 +231,13 @@ public sealed partial class ModesViewModel
     public string PostProcessingProvider
     {
         get => _postProcessingProvider;
-        set { if (Set(ref _postProcessingProvider, value ?? "openai")) NotifyEditorReveals(); }
+        set
+        {
+            // Use the picker's id for all the HyperWhisper Cloud spellings the router accepts.
+            var provider = value?.Trim().ToLowerInvariant() is "hyperwhisper" or "hyperwhisper_cloud" or "hyperwhispercloud"
+                ? "hyperwhispercloud" : value ?? "openai";
+            if (Set(ref _postProcessingProvider, provider)) NotifyEditorReveals();
+        }
     }
     public string PostProcessingModel { get => _postProcessingModel; set => Set(ref _postProcessingModel, value ?? string.Empty); }
     public string HyperWhisperCloudModel { get => _hyperWhisperCloudModel; set => Set(ref _hyperWhisperCloudModel, value ?? string.Empty); }

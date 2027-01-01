@@ -1378,6 +1378,12 @@
           "windows": null
         },
         {
+          "canonical": "rightCommand",
+          "linux": null,
+          "macos": "rightCommand",
+          "windows": null
+        },
+        {
           "canonical": "fnControl",
           "linux": null,
           "macos": "fnControl",
@@ -3084,6 +3090,7 @@
           "control",
           "leftOption",
           "rightOption",
+          "rightCommand",
           "fnControl",
           "fnOption"
         ],

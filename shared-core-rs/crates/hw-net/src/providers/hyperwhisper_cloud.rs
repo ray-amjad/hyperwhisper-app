@@ -44,7 +44,7 @@
 //!    "cost": { "usd": 0.0007, "credits": 4.3 },
 //!    "no_speech_detected": false }`
 //!
-//! - `no_speech_detected: true` → [`TranscriptionError::NoSpeech`].
+//! - `no_speech_detected: true` → no speech, retaining any positive credit charge.
 //! - `credits_remaining` is reported by the backend on the `cost` object as the
 //!   *used* `credits` field in the shipped clients; the running *balance* is
 //!   surfaced via response headers (`X-Device-Credits-Remaining`) which the
@@ -261,8 +261,8 @@ pub(crate) fn build_routed_request(
 
 /// Parse a HyperWhisper Cloud `/transcribe` response.
 ///
-/// `no_speech_detected: true` → [`TranscriptionError::NoSpeech`].
-/// Otherwise returns the `text` plus `cost.credits` / `cost.usd`.
+/// Silence returns [`TranscriptionError::ChargedNoSpeech`] if billed, otherwise
+/// [`TranscriptionError::NoSpeech`]. Speech returns `text` plus `cost.credits`.
 /// Non-2xx status → [`TranscriptionError`] via the body's `error`/`message`.
 pub fn parse_transcribe_response(resp: &HttpResponse) -> Result<Transcript, TranscriptionError> {
     parse_routed_response(resp)
@@ -289,13 +289,20 @@ pub(crate) fn parse_routed_response(
         return Err(classify_status_json(resp.status, &json, &text));
     }
 
-    // no_speech_detected → NoSpeech (matches both clients).
+    // Token-billed requests can cost credits even when the audio is silent.
+    let cost = json
+        .get("cost")
+        .and_then(|c| c.get("credits"))
+        .and_then(|v| v.as_f64());
     if json
         .get("no_speech_detected")
         .and_then(|v| v.as_bool())
         .unwrap_or(false)
     {
-        return Err(TranscriptionError::NoSpeech);
+        return Err(match cost {
+            Some(credits) if credits > 0.0 => TranscriptionError::ChargedNoSpeech { credits },
+            _ => TranscriptionError::NoSpeech,
+        });
     }
 
     // Prefer `corrected` (server post-processed) → `text` → `original`,
@@ -313,14 +320,6 @@ pub(crate) fn parse_routed_response(
             message: "response missing text/corrected/original".to_string(),
         });
     };
-
-    // cost: { usd, credits } — `credits` is the amount charged for this call.
-    let cost_obj = json.get("cost");
-    let cost = cost_obj
-        .and_then(|c| c.get("credits"))
-        .and_then(|v| v.as_f64());
-    let usd = cost_obj.and_then(|c| c.get("usd")).and_then(|v| v.as_f64());
-    let _ = usd; // usd is logged by the platform, not part of Transcript today.
 
     // credits_remaining: balance left after the call. The backend reports this
     // primarily via the `X-Device-Credits-Remaining` response header (read by
@@ -353,6 +352,26 @@ pub(crate) fn parse_routed_response(
 pub fn parse_credits_remaining(resp: &HttpResponse) -> Option<f64> {
     resp.header("X-Device-Credits-Remaining")
         .and_then(|v| v.trim().parse::<f64>().ok())
+}
+
+/// How urgent a Cloud balance is.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CreditBalanceState {
+    Ok,
+    Low,
+    Exhausted,
+}
+
+/// Grade a balance. The server floors minutes, so a balance under one minute
+/// arrives as 0 minutes with credits left: that is low, not exhausted.
+pub fn credit_balance_state(credits_remaining: f64, minutes_remaining: i64) -> CreditBalanceState {
+    if credits_remaining <= 0.0 {
+        CreditBalanceState::Exhausted
+    } else if minutes_remaining < 10 {
+        CreditBalanceState::Low
+    } else {
+        CreditBalanceState::Ok
+    }
 }
 
 /// Read credits *used* from the `X-Credits-Used` response header.
@@ -490,6 +509,25 @@ mod tests {
             status,
             headers: vec![],
             body: body.as_bytes().to_vec(),
+        }
+    }
+
+    #[test]
+    fn credit_balance_state_grades_by_credits_then_minutes() {
+        use CreditBalanceState::{Exhausted, Low, Ok};
+        for (credits, minutes, expected) in [
+            (1.5, 0, Low), // under a minute (#2618, #2656)
+            (11.7, 7, Low),
+            (20.0, 9, Low),
+            (20.0, 10, Ok),
+            (0.0, 0, Exhausted),
+            (-1.0, 0, Exhausted),
+        ] {
+            assert_eq!(
+                credit_balance_state(credits, minutes),
+                expected,
+                "{credits} credits, {minutes} minutes"
+            );
         }
     }
 
@@ -756,6 +794,20 @@ mod tests {
         let body = r#"{"no_speech_detected": true}"#;
         let err = parse_transcribe_response(&resp(200, body)).unwrap_err();
         assert_eq!(err, TranscriptionError::NoSpeech);
+    }
+
+    #[test]
+    fn no_speech_preserves_only_a_positive_charge() {
+        let body = r#"{"no_speech_detected":true,"cost":{"credits":9.1}}"#;
+        let err = parse_transcribe_response(&resp(200, body)).unwrap_err();
+        assert_eq!(err, TranscriptionError::ChargedNoSpeech { credits: 9.1 });
+        assert!(!crate::retry::is_retryable(&err));
+
+        let body = r#"{"no_speech_detected":true,"cost":{"credits":0}}"#;
+        assert_eq!(
+            parse_transcribe_response(&resp(200, body)),
+            Err(TranscriptionError::NoSpeech)
+        );
     }
 
     #[test]

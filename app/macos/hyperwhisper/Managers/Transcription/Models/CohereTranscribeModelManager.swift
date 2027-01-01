@@ -127,9 +127,11 @@ enum CohereTranscribeModels {
     /// Skip predicate for `ModelHub.download(_:subdirectory:to:...)`, which
     /// asks it about every remote path, directories included (`true` on a
     /// directory skips its whole subtree).
-    static func shouldSkipRemotePath(_ path: String, subdirectory: String) -> Bool {
-        let components = path.split(separator: "/", omittingEmptySubsequences: true)
-        guard components.first.map(String.init) == subdirectory else { return true }
+    static func shouldSkipRemotePath(_ path: String, subdirectory: String, repoDirectory: URL) -> Bool {
+        guard ModelDownloadPath.destination(for: path, under: repoDirectory, subdirectory: subdirectory) != nil else {
+            return true
+        }
+        let components = path.split(separator: "/")
         guard components.count >= 2 else { return false }
         return !requiredRemoteEntries.contains(String(components[1]))
     }
@@ -281,7 +283,9 @@ final class CohereTranscribeModelManager: ObservableObject {
                         controller.report(modelId, fraction: progress.fractionCompleted)
                     }
                 },
-                shouldSkip: { CohereTranscribeModels.shouldSkipRemotePath($0, subdirectory: subdirectory) }
+                shouldSkip: { path in
+                    CohereTranscribeModels.shouldSkipRemotePath(path, subdirectory: subdirectory, repoDirectory: repoDirectory)
+                }
             )
             try Task.checkCancellation()
             try CohereTranscribeModels.installDownloadedBundles(in: modelDirectory)

@@ -308,6 +308,8 @@ final class LiveOnboardingAudioGateway: OnboardingAudioGateway {
     var transcriptPublisher: AnyPublisher<String, Never> {
         appState.$lastTranscription.eraseToAnyPublisher()
     }
+
+    var transcriptIsError: Bool { appState.lastTranscriptionIsError }
 }
 
 // MARK: - Commit

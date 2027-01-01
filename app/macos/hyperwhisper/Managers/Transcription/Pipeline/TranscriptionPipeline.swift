@@ -234,6 +234,7 @@ class TranscriptionPipeline: ObservableObject {
     /// resolves to cloud. Call from hotkey-down paths — fire-and-forget.
     @MainActor
     func prewarmCloudConnectionIfActive() {
+        appState?.restoreLaunchModeIfNeeded()
         let snapshot = appState?.selectedModeSnapshot
         providerCoordinator.prewarmCloudConnectionIfActive(
             model: snapshot?.model,

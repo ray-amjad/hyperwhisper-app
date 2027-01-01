@@ -434,6 +434,7 @@ pub enum HwTranscriptionError {
     NoSpeech,
     BadRequest { status: u16, message: String },
     Parse { message: String },
+    ChargedNoSpeech { credits: f64 },
 }
 
 impl std::fmt::Display for HwTranscriptionError {
@@ -446,7 +447,9 @@ impl std::fmt::Display for HwTranscriptionError {
             HwTranscriptionError::ProviderUnavailable { status } => {
                 write!(f, "provider unavailable (status {status})")
             }
-            HwTranscriptionError::NoSpeech => write!(f, "no speech detected"),
+            HwTranscriptionError::NoSpeech | HwTranscriptionError::ChargedNoSpeech { .. } => {
+                write!(f, "no speech detected")
+            }
             HwTranscriptionError::BadRequest { status, message } => {
                 write!(f, "bad request (status {status}): {message}")
             }
@@ -472,6 +475,9 @@ impl From<c::TranscriptionError> for HwTranscriptionError {
                 HwTranscriptionError::ProviderUnavailable { status }
             }
             c::TranscriptionError::NoSpeech => HwTranscriptionError::NoSpeech,
+            c::TranscriptionError::ChargedNoSpeech { credits } => {
+                HwTranscriptionError::ChargedNoSpeech { credits }
+            }
             c::TranscriptionError::BadRequest { status, message } => {
                 HwTranscriptionError::BadRequest { status, message }
             }
