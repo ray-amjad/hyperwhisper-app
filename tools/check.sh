@@ -53,6 +53,10 @@ step() { # NAME COMMAND...
 }
 at() { cd "$1"; shift; "$@"; }
 journal() { python3 .github/scripts/validate_drizzle_journal.py --base "$BASE" --dir "$1"; }
+nemotron_audio() {
+  "${CXX:-c++}" -std=c++17 -O2 -DNDEBUG tools/parakeet-engine/nemotron_audio_test.cpp -o "$WORK/nemotron_audio_test" &&
+    "$WORK/nemotron_audio_test"
+}
 
 dotnet_path() {
   if command -v dotnet > /dev/null 2>&1 && dotnet --list-sdks | grep -q '^10\.'; then return; fi
@@ -93,6 +97,10 @@ step "migration order: D1" journal nextjs/drizzle-d1
 step "closed patterns" npx --yes --package @ast-grep/cli@0.51.4 ast-grep scan
 step "model names" tools/check-model-name-literals.sh
 step "bindings" tools/check-binding-drift.sh
+
+if wants '^tools/parakeet-engine/'; then
+  step "Nemotron audio (Release)" nemotron_audio
+fi
 
 if wants '^(hyperwhisper-cloud|shared-app-classification|shared-models|shared-conformance)/|^nextjs/lib/credits-per-minute\.ts$|^\.github/workflows/cloud-'; then
   step "cloud: install" at hyperwhisper-cloud bun install --frozen-lockfile &&

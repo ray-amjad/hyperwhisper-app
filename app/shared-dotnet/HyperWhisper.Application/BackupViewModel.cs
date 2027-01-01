@@ -179,7 +179,7 @@ public sealed class BackupViewModel : ViewModelBase
         if (!ValidatePath("Choose a backup file.")) return;
         try
         {
-            Status.Busy("Inspecting universal backup…");
+            Status.Busy("Inspecting universal backup…", "backup.inspecting");
             var json = await File.ReadAllTextAsync(Path, cancellationToken);
             var result = _service.Inspect(json);
             if (result.IsFailure) { Status.Failure(result.Error!.Code, result.Error.Message); return; }
@@ -190,7 +190,7 @@ public sealed class BackupViewModel : ViewModelBase
             ContentsSummary = $"Schema {Contents.SchemaVersion} from {Contents.Platform}; "
                 + $"settings {(Contents.HasSettings ? "included" : "absent")}, {Contents.Modes.Length} modes, "
                 + $"{Contents.VocabularyCount} vocabulary items.";
-            Status.Success("Universal backup inspected");
+            Status.Success("Universal backup inspected", "backup.inspected");
         }
         catch (OperationCanceledException) { Status.Failure("backup.cancelled", "Backup inspection was cancelled."); }
         catch (IOException) { Status.Failure("backup.read_failed", "Could not read the universal backup file."); }
@@ -205,7 +205,7 @@ public sealed class BackupViewModel : ViewModelBase
         if (!ValidatePath("Choose a backup file.")) return;
         try
         {
-            Status.Busy("Previewing universal backup import…");
+            Status.Busy("Previewing universal backup import…", "backup.previewing");
             var result = await _service.PreviewImportAsync(_inspectedJson!, CreateImportSelection(), cancellationToken);
             if (result.IsFailure) { Status.Failure(result.Error!.Code, result.Error.Message); return; }
             Preview = result.Value!;
@@ -213,7 +213,7 @@ public sealed class BackupViewModel : ViewModelBase
                 + $"modes +{Preview.ModesAdded}, replace {Preview.ModesReplaced}, remove {Preview.ModesRemoved}; "
                 + $"vocabulary +{Preview.VocabularyAdded}, replace {Preview.VocabularyReplaced}, skip {Preview.VocabularySkipped}; "
                 + $"API keys {Preview.CredentialsToImport}.";
-            Status.Success("Import preview ready for confirmation");
+            Status.Success("Import preview ready for confirmation", "backup.preview_ready");
         }
         catch (OperationCanceledException) { Status.Failure("backup.cancelled", "Backup preview was cancelled."); }
         catch (IOException) { Status.Failure("backup.read_failed", "Could not read the universal backup file."); }
@@ -231,13 +231,13 @@ public sealed class BackupViewModel : ViewModelBase
         }
         try
         {
-            Status.Busy("Exporting universal backup…");
+            Status.Busy("Exporting universal backup…", "backup.exporting");
             var selection = new BackupExportSelection(ExportSettings, ExportModes, ExportVocabulary, ExportCredentials);
             var json = await _service.ExportAsync(selection, cancellationToken);
             await WriteOwnerOnlyAsync(Path, json, cancellationToken);
             OperationSummary = $"Exported settings: {ExportSettings}; modes: {ExportModes}; vocabulary: {ExportVocabulary}; "
                 + $"API keys: {ExportCredentials}. Account, license, and entitlement keys were excluded.";
-            Status.Success("Universal backup exported");
+            Status.Success("Universal backup exported", "backup.exported");
             SuccessMessage = Text("settings.backup.export.success", "Backup exported successfully.") + " " + System.IO.Path.GetFileName(Path);
         }
         catch (OperationCanceledException) { Status.Failure("backup.cancelled", "Backup export was cancelled."); }
@@ -297,7 +297,7 @@ public sealed class BackupViewModel : ViewModelBase
         if (!ValidatePath("Choose a backup file.")) return;
         try
         {
-            Status.Busy("Importing universal backup…");
+            Status.Busy("Importing universal backup…", "backup.importing");
             var result = await _service.ImportAsync(_inspectedJson!, CreateImportSelection(), cancellationToken);
             if (result.IsFailure) { InvalidatePreview(); Status.Failure(result.Error!.Code, result.Error.Message); return; }
             var summary = result.Value!;
@@ -310,11 +310,13 @@ public sealed class BackupViewModel : ViewModelBase
             InvalidatePreview();
             if (summary.CustomEndpointsNotApplied > 0)
                 Status.Failure("backup.custom_endpoints_not_applied",
-                    "The backup was imported, but some custom endpoints were not, because their saved API keys or settings could not be updated."
-                    + (summary.CustomEndpointKeysRemoved > 0 ? " Some saved API keys were removed. Enter them again." : ""));
+                    "The backup was imported, but some custom endpoints were not, because their saved API keys or settings could not be updated.",
+                    summary.CustomEndpointKeysRemoved > 0
+                        ? Text("settings.backup.import.summary.endpointKeysRemoved", "Some saved API keys were removed. Enter them again.")
+                        : null);
             else
             {
-                Status.Success("Universal backup imported");
+                Status.Success("Universal backup imported", "backup.imported");
                 SuccessMessage = Text("settings.backup.import.success", "Backup imported successfully. {0}", ImportedText(summary));
             }
             Imported?.Invoke(this, EventArgs.Empty);

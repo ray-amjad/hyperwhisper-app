@@ -70,38 +70,4 @@ extension AccessibilityHelper {
         logger.info("✅ Paste command sent")
         return true
     }
-
-    /// Send Tab key
-    /// - Returns: true if the key was sent successfully
-    func sendTab() -> Bool {
-        logger.info("⇥ Sending Tab...")
-
-        guard AXIsProcessTrusted() else {
-            logger.error("❌ No accessibility permission")
-            return false
-        }
-
-        guard let src = CGEventSource(stateID: .hidSystemState) else {
-            logger.error("❌ Failed to create CGEventSource")
-            return false
-        }
-
-        // 0x30 is the virtual-key code for Tab
-        guard let tabDown = CGEvent(keyboardEventSource: src, virtualKey: 0x30, keyDown: true),
-              let tabUp = CGEvent(keyboardEventSource: src, virtualKey: 0x30, keyDown: false) else {
-            logger.error("❌ Failed to create CGEvents")
-            return false
-        }
-
-        // Explicitly clear all modifier flags to ensure it's just Tab, not Cmd+Tab
-        tabDown.flags = []
-        tabUp.flags = []
-
-        tabDown.post(tap: .cghidEventTap)
-        Thread.sleep(forTimeInterval: 0.01)
-        tabUp.post(tap: .cghidEventTap)
-
-        logger.info("✅ Tab sent")
-        return true
-    }
 }

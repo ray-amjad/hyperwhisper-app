@@ -84,6 +84,11 @@ static class ShortcutRecorderPauseRenderTests
         probe.Expect("Ctrl+Shift+F9 refused: message", probe.Named<TextBlock>("SettingsToggleKeyError").Text,
             "This shortcut is already used for Push to Talk (Ctrl+Shift+F9)");
 
+        probe.Named<TextBox>("SettingsCancelKey").Focus();
+        probe.Expect("leaving the refused box clears its message", probe.Named<TextBlock>("SettingsToggleKeyError").IsVisible, false);
+        probe.Expect("leaving the refused box clears its border", box.Classes.Contains("error"), false);
+        box.Focus();
+
         // A free chord is taken and saved, and stays off until the box loses focus.
         Press(box, Key.LeftCtrl); Press(box, Key.F10, KeyModifiers.Control); Release(box, Key.F10, Key.LeftCtrl);
         await MainWindowProbeContext.Settle(900);

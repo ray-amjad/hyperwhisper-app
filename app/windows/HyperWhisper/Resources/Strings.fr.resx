@@ -729,6 +729,9 @@
   </data>
 
   <!-- Error Messages -->
+  <data name="errors.insufficientCredits" xml:space="preserve">
+    <value>Crédits insuffisants. Ajoutez des crédits dans Réglages.</value>
+  </data>
   <data name="errors.noSpeechDetected" xml:space="preserve">
     <value>Aucune parole détectée dans l'enregistrement.</value>
   </data>
@@ -1095,6 +1098,9 @@ Cette action est irréversible.</value>
 
 Vous devez conserver au moins un mode.</value>
   </data>
+  <data name="mode.editor.delete.failed.message" xml:space="preserve">
+    <value>Impossible de supprimer le mode. Réessayez.</value>
+  </data>
   <!-- Settings - Shortcuts (additional) -->
   <data name="settings.shortcuts.toggle.label" xml:space="preserve">
     <value>Activer/désactiver l'enregistrement</value>
@@ -1106,7 +1112,13 @@ Vous devez conserver au moins un mode.</value>
     <value>Changer de mode</value>
   </data>
   <data name="settings.shortcuts.tooltip" xml:space="preserve">
-    <value>Cliquez puis appuyez sur les touches que vous voulez utiliser</value>
+    <value>Cliquez ici, puis appuyez sur une combinaison de touches ou sur le bouton 4 ou 5 de la souris.</value>
+  </data>
+  <data name="settings.shortcuts.mouseButton" xml:space="preserve">
+    <value>Bouton de souris {0}</value>
+  </data>
+  <data name="settings.models.unloadIdle" xml:space="preserve">
+    <value>Libérer la mémoire des modèles vocaux locaux après 1 minute d’inactivité</value>
   </data>
   <data name="settings.shortcuts.error.singleModifier" xml:space="preserve">
     <value>Les raccourcis à modificateur unique comme Ctrl, Alt, Shift ou Win ne sont pas pris en charge. Utilisez une touche avec des modificateurs ou un raccourci à plusieurs modificateurs, par exemple Ctrl+Win.</value>
@@ -1347,6 +1359,9 @@ Vous pourrez le télécharger à nouveau plus tard.</value>
   </data>
   <data name="errors.fileTranscriptionBusy" xml:space="preserve">
     <value>Un enregistrement ou une transcription de fichier est déjà en cours. Réessayez avec le fichier une fois terminé.</value>
+  </data>
+  <data name="errors.audioTooLong" xml:space="preserve">
+    <value>Utilisez un extrait plus court. L’audio dure environ {0} s. La limite pour {2} est de {1} s.</value>
   </data>
   <data name="errors.fileTooLarge" xml:space="preserve">
     <value>Le fichier est trop volumineux pour ce fournisseur. Taille maximale : {0}</value>
@@ -1600,7 +1615,7 @@ Vous pourrez le télécharger à nouveau plus tard.</value>
     <value>Raccourci personnalisé</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.custom.tooltip" xml:space="preserve">
-    <value>Cliquez et appuyez sur les touches pour push-to-talk</value>
+    <value>Cliquez ici, puis appuyez sur une combinaison de touches ou sur le bouton 4 ou 5 de la souris.</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.doublePress" xml:space="preserve">
     <value>Double appui pour verrouiller l'enregistrement</value>

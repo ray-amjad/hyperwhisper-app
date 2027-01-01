@@ -16,6 +16,27 @@ enum TranscribeEngineMapping {
 
     typealias APIInputError = TranscribeEndpoint.APIInputError
 
+    /// Only the saved Mode knows the id when Nemotron reports a missing id.
+    /// The router also reports "Unknown local model" for known engines that
+    /// are unavailable on this Mac. Keep those failures retryable.
+    @MainActor
+    static func savedModeSelectionError(_ error: Error, model: String?) -> Error {
+        guard let failure = error as? TranscriptionError,
+              case .providerNotAvailable(let provider, _) = failure,
+              provider == "Local" || provider == "Nemotron",
+              let id = model?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased(),
+              !modelRoutesToCloud(id),
+              id != "apple-speech-analyzer", id != Qwen3AsrModelManager.Constants.modelId,
+              !CohereTranscribeModels.isCohereModel(id),
+              ParakeetModelManager.Constants.canonicalModelId(for: id) == nil,
+              NemotronModelManager.Constants.canonicalModelId(for: id) == nil
+        else { return error }
+        if id.hasPrefix("nemotron-asr-3.5-") {
+            return APIInputError.unknownNemotronModel(id)
+        }
+        return APIInputError(code: .modelNotFound, message: "Unknown local model: \(id)", hint: nil)
+    }
+
     /// The error the mixed mode_id + engine form throws when
     /// `selectProvider(for: transient)` fails (issue #1919). With `engine`
     /// naming Nemotron, a `.modelNotDownloaded` becomes the same named
@@ -294,8 +315,7 @@ enum TranscribeEngineMapping {
     ///   it to "base".
     /// - `"cloud"` (any case, padded) throws `APIInputError.whisperModelNotLocal`
     ///   (INVALID_REQUEST, issue #1934, Ray's decision 2026-10-18). It used to
-    ///   throw "Unknown local model: <model>" (ENGINE_UNAVAILABLE), the error
-    ///   the engine-only path still gets from `selectLocalProvider`. On the
+    ///   throw "Unknown local model: <model>" (ENGINE_UNAVAILABLE). On the
     ///   mixed path the value would otherwise land on `mode.model`, where
     ///   `selectProvider` reads it as Cloud.
     /// - `nil` (no `model` key) is NOT refused: it keeps the mixed path's
@@ -422,13 +442,17 @@ enum TranscribeEngineMapping {
         if modelString == "cloud" || modelString.isEmpty {
             return mode.cloudProvider ?? "cloud"
         }
-        if modelString.hasPrefix("parakeet-tdt-") { return "parakeet" }
+        return localApiEngineWireLabel(id: engineId(forModelString: modelString))
+    }
+
+    private static func engineId(forModelString modelString: String) -> HwLocalApiEngineId {
+        if modelString.hasPrefix("parakeet-tdt-") { return .parakeet }
         // Cohere Transcribe 2 answers `parakeet`, its Local API engine on every platform.
-        if CohereTranscribeModels.isCohereModel(modelString) { return "parakeet" }
-        if modelString.hasPrefix("nemotron-asr-3.5-") { return "nemotron" }
-        if modelString == "apple-speech-analyzer" { return "appleSpeech" }
-        if modelString == Qwen3AsrModelManager.Constants.modelId { return "qwen3Asr" }
-        return "whisperLocal"
+        if CohereTranscribeModels.isCohereModel(modelString) { return .parakeet }
+        if modelString.hasPrefix("nemotron-asr-3.5-") { return .nemotron }
+        if modelString == "apple-speech-analyzer" { return .appleSpeech }
+        if modelString == Qwen3AsrModelManager.Constants.modelId { return .qwen3Asr }
+        return .whisperLocal
     }
 
     /// The `model` a response carries: the model that ACTUALLY RAN, not the one
@@ -480,6 +504,11 @@ enum TranscribeEngineMapping {
         // same "no client-side model id" the empty string reports elsewhere.
         if provider == .microsoftAzureSpeech {
             return AzureMAIProvider.routedModelId(storedModelId: mode.cloudTranscriptionModel) ?? ""
+        }
+        if provider == .soniox {
+            let id = mode.cloudTranscriptionModel?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            return id.isEmpty ? CloudTranscriptionModels.defaultModel(for: .soniox)
+                : cloudSttResolveModelAlias(modelId: id, provider: CloudProvider.soniox.rawValue)
         }
         // Every other BYOK provider sends this field verbatim, so it is already the model
         // that runs — except when it is unset, where the provider applies its

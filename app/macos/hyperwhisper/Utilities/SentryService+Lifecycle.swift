@@ -61,7 +61,7 @@ extension SentryService {
 
     /// Initialize with explicit DSN (no-op if empty).
     /// Configures:
-    /// - Performance tracing at 100% sample rate
+    /// - Performance tracing and profiling at fixed rates per build configuration
     /// - Release health / session tracking
     /// - App hang detection (10s threshold)
     /// - Device/system tags for filtering
@@ -112,16 +112,14 @@ extension SentryService {
                 options.cacheDirectoryPath = directory.path
             }
 
-            // PERFORMANCE TRACING
-            // Sample 100% of transactions to capture all performance data
-            // This lets us see slow transcriptions, API calls, and UI operations
-            // For a small user base, 100% is fine; reduce if Sentry quota becomes an issue
+            // The profile rate applies only to sampled transactions.
+            #if DEBUG
             options.tracesSampleRate = 1.0
-
-            // PROFILING
-            // CPU profiling for slow operations - helps identify code bottlenecks
-            // Attached to sampled transactions
             options.profilesSampleRate = 1.0
+            #else
+            options.tracesSampleRate = 0.1
+            options.profilesSampleRate = 0.1
+            #endif
 
             // RELEASE HEALTH
             // Tracks crash-free sessions per release
@@ -190,9 +188,8 @@ extension SentryService {
             // Scrub potentially sensitive data from error events
             options.beforeSend = Self.sanitize
 
-            // Tracing samples every transaction, and the SDK's `http.client`
-            // span keeps each request's URL, query and fragment. Scrub keys
-            // out of span data and descriptions (SentryRedaction.swift).
+            // The SDK's `http.client` span keeps the request URL, query and fragment.
+            // Scrub keys out of span data and descriptions (SentryRedaction.swift).
             options.beforeSendSpan = Self.sanitize
 
             // Breadcrumbs are dropped from every event in `sanitize`, but they
@@ -205,6 +202,7 @@ extension SentryService {
             // before opt-out cannot add a new log to the SDK batch afterwards.
             options.beforeSendLog = Self.sanitize
         }
+        replayLocalEngineActivity()
 
         // DEVICE/SYSTEM TAGS
         // Set global tags for filtering issues by hardware/software configuration

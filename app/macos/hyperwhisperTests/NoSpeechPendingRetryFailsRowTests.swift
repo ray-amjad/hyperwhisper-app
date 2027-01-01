@@ -57,7 +57,7 @@ struct NoSpeechPendingRetryFailsRowTests {
     }
 
     private static let audioPath = "/tmp/hw-1815-silent-recording.wav"
-    private static let noSpeech = TranscriptionError.noSpeechDetected.localizedDescription
+    private static let noSpeech = TranscriptionError.noSpeechDetected().localizedDescription
 
     /// The row the stop flow writes when the recorded file cannot be read.
     @MainActor

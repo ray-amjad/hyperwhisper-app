@@ -9,6 +9,7 @@ import KeyboardShortcuts
 struct ShortcutsSettingsSection: View {
     @EnvironmentObject var settingsManager: SettingsManager
 
+    @State private var toggleUsesRightCommand = KeyboardShortcuts.Name.toggleUsesRightCommand
     @State private var showResetShortcutsConfirmation = false
 
     var body: some View {
@@ -16,6 +17,9 @@ struct ShortcutsSettingsSection: View {
             shortcutCard
             pushToTalkCard
             resetRow
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .shortcutDidChange)) { _ in
+            toggleUsesRightCommand = KeyboardShortcuts.Name.toggleUsesRightCommand
         }
     }
 
@@ -27,10 +31,31 @@ struct ShortcutsSettingsSection: View {
                     title: "settings.shortcuts.toggleRecording.title",
                     standalone: false
                 ) {
-                    KeyboardShortcuts.Recorder(for: .toggleRecordingWithTranscription) { _ in
-                        NotificationCenter.default.post(name: .shortcutDidChange, object: nil)
-                        AppLogger.ui.debug("⌨️ Toggle Recording shortcut updated via settings")
+                    if !toggleUsesRightCommand {
+                        KeyboardShortcuts.Recorder(for: .toggleRecordingWithTranscription) { _ in
+                            NotificationCenter.default.post(name: .shortcutDidChange, object: nil)
+                        }
                     }
+                    Picker(selection: Binding(
+                        get: { toggleUsesRightCommand },
+                        set: { useRightCommand in
+                            guard useRightCommand != toggleUsesRightCommand else { return }
+                            KeyboardShortcuts.setShortcut(
+                                useRightCommand ? KeyboardShortcuts.Shortcut(.rightCommand, modifiers: []) : nil,
+                                for: .toggleRecordingWithTranscription
+                            )
+                            NotificationCenter.default.post(name: .shortcutDidChange, object: nil)
+                        }
+                    )) {
+                        Text(PushToTalkMode.custom.localizedName).tag(false)
+                        Text(PushToTalkMode.rightCommand.localizedName).tag(true)
+                            .disabled(settingsManager.pushToTalkMode == .rightCommand)
+                    } label: {
+                        Text("settings.shortcuts.toggleRecording.title")
+                    }
+                    .labelsHidden()
+                    .pickerStyle(.menu)
+                    .frame(width: 180)
                 }
 
                 Divider()
@@ -77,12 +102,10 @@ struct ShortcutsSettingsSection: View {
                     isOn: Binding(
                         get: { settingsManager.pushToTalkMode != .disabled },
                         set: { isEnabled in
-                            if isEnabled {
-                                // Enable with default mode (FN key)
+                            settingsManager.setPushToTalkEnabled(isEnabled)
+                            // The remembered key may have been reassigned while PTT was off.
+                            if toggleUsesRightCommand && settingsManager.pushToTalkMode == .rightCommand {
                                 settingsManager.pushToTalkMode = .fn
-                            } else {
-                                // Disable Push to Talk
-                                settingsManager.pushToTalkMode = .disabled
                             }
                             // Notify app to update monitors
                             NotificationCenter.default.post(name: .shortcutDidChange, object: nil)
@@ -110,6 +133,7 @@ struct ShortcutsSettingsSection: View {
                         )) {
                             ForEach(PushToTalkMode.allCases.filter { $0 != .disabled }, id: \.self) { mode in
                                 Text(mode.localizedName).tag(mode)
+                                    .disabled(mode == .rightCommand && toggleUsesRightCommand)
                             }
                         } label: {
                             EmptyView()

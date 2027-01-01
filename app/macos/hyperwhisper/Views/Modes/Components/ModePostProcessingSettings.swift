@@ -56,7 +56,7 @@ enum LocalPostProcessingCheck {
             mode: mode,
             languageModel: languageModel,
             downloadedIds: Set(localModelManager.downloadedModels.map(\.id)),
-            downloadingIds: localModelManager.downloadingModels,
+            downloadingIds: localModelManager.downloadingModels.union(localModelManager.installedChecks.keys),
             checksumInvalidIds: checksumInvalidIds,
             isAppleSilicon: SystemCapability.current.isAppleSiliconHardware
         )
@@ -191,7 +191,10 @@ struct LanguageProcessingSettingsView: View {
 
     private var languageModelOptions: [LanguageModelOption] {
         if currentProvider == .localLLM {
-            return localModelManager.downloadedModels.map { model in
+            // Keep the current selection while its file is checked, without offering unchecked alternatives.
+            return localModelManager.availableModels.filter {
+                $0.isDownloaded || ($0.id == languageModel && localModelManager.installedChecks[$0.id] != nil)
+            }.map { model in
                 LanguageModelOption(id: model.id, displayName: model.displayName, description: model.notes.isEmpty ? nil : model.notes)
             }
         }

@@ -53,6 +53,9 @@ public partial class HistoryViewModel : ViewModelBase
     /// <summary>All transcript view models (unfiltered, for lookup).</summary>
     private readonly Dictionary<Guid, TranscriptViewModel> _transcriptLookup = new();
 
+    // A retry can start after the snapshot and finish before the UI installs the rows.
+    private Dictionary<Guid, Transcript>? _retryUpdatesDuringLoad;
+
     /// <summary>
     /// Master collection of all transcripts. Populated once at load time and
     /// mutated only when transcripts are added/updated/deleted. Filtering and
@@ -338,30 +341,44 @@ public partial class HistoryViewModel : ViewModelBase
         }
         finally
         {
+            _retryUpdatesDuringLoad = null;
             IsLoading = false;
         }
     }
 
+    internal static List<TranscriptViewModel> LoadHistoryRows(Func<List<Transcript>> read)
+    {
+        // Snapshot before reading SQLite. If a retry finishes during the read,
+        // its live row still receives the result even if the query saw Failed.
+        var retries = TranscriptionRetryHandler.SnapshotActiveRetries();
+        return read().Select(row => retries.GetValueOrDefault(row.Id) ?? new TranscriptViewModel(row)).ToList();
+    }
+
     private void LoadTranscripts()
     {
-        var transcripts = _historyService.GetAllTranscripts();
-        var transcriptViewModels = transcripts
-            .Select(transcript => new TranscriptViewModel(transcript))
-            .ToList();
+        var transcriptViewModels = LoadHistoryRows(_historyService.GetAllTranscripts);
 
-        WpfApplication.Current.Dispatcher.Invoke(() =>
+        WpfApplication.Current.Dispatcher.Invoke(() => InstallHistoryRows(transcriptViewModels));
+
+        LoggingService.Info($"HistoryViewModel: Loaded {transcriptViewModels.Count} transcripts");
+    }
+
+    internal void InstallHistoryRows(List<TranscriptViewModel> rows)
+    {
+        _transcriptLookup.Clear();
+        for (var i = 0; i < rows.Count; i++)
         {
-            _transcriptLookup.Clear();
-            foreach (var vm in transcriptViewModels)
+            var row = rows[i];
+            if (_retryUpdatesDuringLoad?.TryGetValue(row.Id, out var updated) == true
+                && updated.RetryCount > row.RetryCount)
             {
-                _transcriptLookup[vm.Id] = vm;
+                rows[i] = new TranscriptViewModel(updated);
             }
+            _transcriptLookup[row.Id] = rows[i];
+        }
 
-            Transcripts.ReplaceRange(transcriptViewModels);
-            NotifyEmptyStateChanged();
-        });
-
-        LoggingService.Info($"HistoryViewModel: Loaded {transcripts.Count} transcripts");
+        Transcripts.ReplaceRange(rows);
+        NotifyEmptyStateChanged();
     }
 
     // =========================================================================
@@ -771,9 +788,8 @@ public partial class HistoryViewModel : ViewModelBase
     [RelayCommand]
     private async Task RetryTranscriptAsync()
     {
-        if (SelectedTranscript == null || !SelectedTranscript.CanRetry) return;
-
         var transcript = SelectedTranscript;
+        if (transcript == null || !_retryHandler.CanRetry(transcript)) return;
 
         // REFUSAL (#1644, the rule Ray set for macOS in #1440 / #1617): no
         // default-mode fallback. When the mode that made the recording is gone,
@@ -799,13 +815,13 @@ public partial class HistoryViewModel : ViewModelBase
     [RelayCommand]
     private async Task RetryWithModeAsync(Mode? mode)
     {
-        if (SelectedTranscript == null || mode == null) return;
-        if (!_retryHandler.CanRetry(SelectedTranscript)) return;
+        var transcript = SelectedTranscript;
+        if (transcript == null || mode == null || !_retryHandler.CanRetry(transcript)) return;
 
         try
         {
-            await _retryHandler.RetryTranscriptionAsync(SelectedTranscript, mode);
-            LoggingService.Info($"HistoryViewModel: Retry successful for transcript {SelectedTranscript.Id}");
+            await _retryHandler.RetryTranscriptionAsync(transcript, mode);
+            LoggingService.Info($"HistoryViewModel: Retry successful for transcript {transcript.Id}");
         }
         catch (Exception ex)
         {
@@ -918,25 +934,28 @@ public partial class HistoryViewModel : ViewModelBase
         });
     }
 
-    private void OnTranscriptUpdated(object? sender, Transcript transcript)
-    {
-        WpfApplication.Current.Dispatcher.BeginInvoke(() =>
-        {
-            if (_transcriptLookup.TryGetValue(transcript.Id, out var vm))
-            {
-                // Absorb the fresh entity, then refresh. Do NOT reach for
-                // vm.ToEntity() here: it writes the view model's stale snapshot
-                // back into the entity, and `transcript` is usually that very
-                // instance — so the write reverted the update we were handling.
-                vm.ApplyUpdate(transcript);
+    private void OnTranscriptUpdated(object? sender, Transcript transcript) =>
+        WpfApplication.Current.Dispatcher.BeginInvoke(() => ApplyTranscriptUpdate(transcript));
 
-                // If this is the selected transcript, update detail view
-                if (SelectedTranscript?.Id == transcript.Id)
-                {
-                    OnPropertyChanged(nameof(CurrentDisplayText));
-                }
+    internal void ApplyTranscriptUpdate(Transcript transcript)
+    {
+        if (IsLoading && transcript.RetryCount > 0)
+            (_retryUpdatesDuringLoad ??= new())[transcript.Id] = transcript;
+
+        if (_transcriptLookup.TryGetValue(transcript.Id, out var vm))
+        {
+            // Absorb the fresh entity, then refresh. Do NOT reach for
+            // vm.ToEntity() here: it writes the view model's stale snapshot
+            // back into the entity, and `transcript` is usually that very
+            // instance — so the write reverted the update we were handling.
+            vm.ApplyUpdate(transcript);
+
+            // If this is the selected transcript, update detail view
+            if (SelectedTranscript?.Id == transcript.Id)
+            {
+                OnPropertyChanged(nameof(CurrentDisplayText));
             }
-        });
+        }
     }
 
     private void OnTranscriptDeleted(object? sender, Guid id)

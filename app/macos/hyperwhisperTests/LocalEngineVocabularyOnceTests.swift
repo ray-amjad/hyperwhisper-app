@@ -203,7 +203,7 @@ struct LocalEngineVocabularyOnceTests {
         let result = try ProductionSource.slice(
             of: Self.pipelineSource,
             from: "let result = TranscriptionResult(",
-            to: "await MainActor.run"
+            to: "return result"
         )
         #expect(result.contains("rawText: text,"))
     }

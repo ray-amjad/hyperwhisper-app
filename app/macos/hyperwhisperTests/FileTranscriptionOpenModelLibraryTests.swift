@@ -48,7 +48,7 @@ struct FileTranscriptionOpenModelLibraryTests {
             TranscriptionError.apiKeyMissing(provider: "OpenAI"),
             TranscriptionError.providerNotAvailable(provider: "Parakeet", reason: nil),
             TranscriptionError.transientNetwork(details: nil),
-            TranscriptionError.noSpeechDetected,
+            TranscriptionError.noSpeechDetected(),
             FileImportFailure.pipelineUnavailable,
             FileTranscriptionError.cannotReadFile,
             CancellationError(),
@@ -94,6 +94,30 @@ struct FileTranscriptionOpenModelLibraryTests {
         #expect(appState.selectedNavigationItem == .modelLibrary)
     }
 
+    @Test func openingTheLibraryTargetsTheFailedModeEvenWhenAlreadyOnThatPage() {
+        let state = AppState()
+        state.selectedNavigationItem = .modelLibrary
+        FileTranscriptionFlow.openModelLibrary(appState: state, modelID: "tiny") {}
+        #expect(state.modelLibraryFocus == "tiny")
+        state.requestNavigation(to: .history, trigger: .userChosen)
+        #expect(state.modelLibraryFocus == nil)
+    }
+
+    @Test func keepingAnEditCancelsTheModelLookupAndDiscardingPreservesIt() {
+        let state = AppState()
+        state.selectedNavigationItem = .modes
+        let session = UUID()
+        state.modeEditorDidOpen(session: session)
+        state.modeEditor(session: session, hasUnsavedChanges: true)
+        FileTranscriptionFlow.openModelLibrary(appState: state, modelID: "tiny") {}
+        state.keepEditingModeEditor()
+        #expect(state.modelLibraryFocus == nil)
+        FileTranscriptionFlow.openModelLibrary(appState: state, modelID: "tiny.en") {}
+        state.discardModeEditorAndNavigate()
+        #expect(state.selectedNavigationItem == .modelLibrary)
+        #expect(state.modelLibraryFocus == "tiny.en")
+    }
+
     @Test func aModeEditorWithUnsavedChangesAsksFirstLikeASidebarPick() {
         let appState = AppState()
         appState.selectedNavigationItem = .modes
@@ -120,31 +144,28 @@ struct FileTranscriptionOpenModelLibraryTests {
         )
         #expect(catchAll.contains("showErrorAlert("))
         #expect(catchAll.contains("error: failure"))
+        #expect(catchAll.contains("modelID: mode.model"))
 
         let source = try ProductionSource.code(of: Self.fileFlowPath)
         #expect(source.contains("Self.errorAlertButtons(for: error)"))
         #expect(source.contains("Self.performErrorAlertAction(for: response, buttons: buttons)"))
         #expect(source.contains("requestNavigation(to: .modelLibrary, trigger: .userChosen)"))
+        let library = try ProductionSource.code(of: "app/macos/hyperwhisper/Views/ModelLibrary/ModelLibraryView.swift")
+        #expect(library.contains(".onChange(of: appState.modelLibraryFocus, initial: true)"))
+        #expect(library.contains("if let focusedRow { return [focusedRow] }"))
+        #expect(library.contains("appState.modelLibraryFocus = nil"))
     }
 
     // MARK: - Copy
 
     @Test func everyLocaleHasTheButtonRightAfterTheMissingModelText() throws {
-        let localizations = ProductionSource.url("app/macos/hyperwhisper/Localizations")
-        let locales = try FileManager.default.contentsOfDirectory(
-            at: localizations,
-            includingPropertiesForKeys: nil
-        ).filter { $0.pathExtension == "lproj" }
+        let locales = try ProductionSource.localeDirectories()
         #expect(locales.count == 40)
 
         for locale in locales {
-            let lines = try ProductionSource.text(of: locale.appendingPathComponent("Localizable.strings"))
-                .components(separatedBy: .newlines)
-            let matches = lines.indices.filter { lines[$0].hasPrefix("\"\(Self.key)\" = \"") }
-            #expect(matches.count == 1, "\(locale.lastPathComponent) needs exactly one \(Self.key)")
-            guard let index = matches.first else { continue }
+            let lines = try ProductionSource.localizableLines(of: locale)
+            guard let index = ProductionSource.onlyLineIndex(forKey: Self.key, in: lines, locale: locale) else { continue }
             let line = lines[index]
-            #expect(line.trimmingCharacters(in: .whitespaces).hasSuffix("\";"), "\(locale.lastPathComponent)")
             #expect(!line.contains("%"), "\(locale.lastPathComponent) takes no format arguments")
             #expect(line != "\"\(Self.key)\" = \"\";", "\(locale.lastPathComponent) is empty")
             #expect(index > 0 && lines[index - 1].hasPrefix("\"transcription.error.modelNotDownloaded"),

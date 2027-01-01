@@ -101,11 +101,13 @@ public class TranscriptionException : Exception
     /// <summary>
     /// True when a <see cref="TranscriptionErrorCode.QuotaExceeded"/> is the
     /// HyperWhisper Cloud account being out of credits (Cloud's or the routed
-    /// path's 402), not a BYOK provider's quota. The code stays QuotaExceeded so
-    /// the in-app toast routing is unchanged; the Local API reads this to pick
-    /// the Cloud wording (#2089).
+    /// path's 402), not a BYOK provider's quota. The toast and Local API
+    /// use this flag to distinguish the two.
     /// </summary>
     public bool IsInsufficientCredits { get; init; }
+
+    /// <summary>Credits charged for a silent Cloud request, when reported.</summary>
+    public double? CreditsCharged { get; init; }
 
     /// <summary>
     /// A user message that replaces the code's fixed one, for a failure the code alone
@@ -157,7 +159,7 @@ public class TranscriptionException : Exception
         // HyperWhisper Cloud's own 402 has no provider billing page: credits are
         // bought in the app, so point at Settings, as macOS does (#2138).
         TranscriptionErrorCode.QuotaExceeded when IsInsufficientCredits =>
-            "Insufficient credits. Add more credits in Settings.",
+            Loc.S("errors.insufficientCredits"),
 
         TranscriptionErrorCode.QuotaExceeded =>
             $"{ProviderName ?? "Provider"} quota exceeded. Add credits at the provider's billing page.",
@@ -199,6 +201,9 @@ public class TranscriptionException : Exception
 
         TranscriptionErrorCode.DaemonTimeout =>
             "The Parakeet transcription engine timed out. Please try a shorter recording.",
+
+        TranscriptionErrorCode.NoSpeechDetected when CreditsCharged is > 0 =>
+            Loc.S("onboarding.done.summary.cloud", Loc.S("errors.noSpeechDetected"), CreditsCharged.Value.ToString()),
 
         TranscriptionErrorCode.NoSpeechDetected =>
             Loc.S("errors.noSpeechDetected"),

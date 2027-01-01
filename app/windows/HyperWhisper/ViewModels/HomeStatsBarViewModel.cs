@@ -50,7 +50,7 @@ public partial class HomeStatsBarViewModel : ObservableObject
 
     private System.Timers.Timer? _debounceTimer;
     private int _recomputeGeneration;
-    private bool _firstRecomputeApplied;
+    private HomeStatisticsSnapshot? _lastSnapshot;
 
     private static readonly object CachedTotalsGate = new();
     private static bool _cachedTotalsSubscribed;
@@ -92,17 +92,13 @@ public partial class HomeStatsBarViewModel : ObservableObject
         TypingSpeedWpm = wpm;
         _settingsService.TypingSpeedWPM = wpm;
 
-        // If the first recompute hasn't landed yet, _lastWeek* are still 0 — don't
-        // compute (it would briefly flash "0 minutes"). The debounced recompute
-        // below will pick up the new typing speed via the field assignment above.
-        if (!_firstRecomputeApplied)
+        if (_lastSnapshot == null)
         {
             ScheduleRecompute();
             return;
         }
 
-        SavedThisWeekMinutes = HomeStatisticsCalculator.DisplayedSavedMinutes(
-            _lastWeekWords, _lastWeekDurationSeconds, wpm);
+        SavedThisWeekMinutes = _lastSnapshot.SavedThisWeekMinutesAtSpeed(wpm);
     }
 
     public void Detach()
@@ -115,9 +111,6 @@ public partial class HomeStatsBarViewModel : ObservableObject
         _debounceTimer?.Dispose();
         _debounceTimer = null;
     }
-
-    private int _lastWeekWords;
-    private double _lastWeekDurationSeconds;
 
     private void OnTranscriptsChanged(object? sender, Transcript e) => ScheduleRecompute();
     private void OnTranscriptDeleted(object? sender, Guid e) => ScheduleRecompute();
@@ -157,9 +150,6 @@ public partial class HomeStatsBarViewModel : ObservableObject
 
         try
         {
-            // One call now, not three: the shared core buckets every period in a
-            // single pass over the rows.
-            //
             // Task.Run, not just ConfigureAwait(false): Microsoft.Data.Sqlite's
             // async calls complete synchronously, so without the hop the whole
             // read and word count ran on the dispatcher before the first await
@@ -206,15 +196,12 @@ public partial class HomeStatsBarViewModel : ObservableObject
             // Drop stale snapshots — only the latest generation may write.
             if (generation != System.Threading.Volatile.Read(ref _recomputeGeneration)) return;
 
-            _lastWeekWords = applied.ThisWeek.WordCount;
-            _lastWeekDurationSeconds = applied.ThisWeek.DictatedDurationSeconds;
-
+            _lastSnapshot = applied;
             AverageWpm = applied.AverageWordsPerMinute;
             WordsThisWeek = applied.ThisWeek.WordCount;
             WordsThisMonth = applied.ThisMonth.WordCount;
-            SavedThisWeekMinutes = applied.SavedThisWeekMinutes;
-
-            _firstRecomputeApplied = true;
+            // The speed may have changed while the rows were loading.
+            SavedThisWeekMinutes = applied.SavedThisWeekMinutesAtSpeed(TypingSpeedWpm);
         });
     }
 

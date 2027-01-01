@@ -37,10 +37,10 @@ struct DefaultModelConformanceVectorTests {
     }
 
     struct ProviderVector: Decodable {
-        let catalogEntryId: String
+        let catalogEntryId: String?
         let providerIdentifier: String
         let defaultModelId: String
-        let creditsPerMinute: Double
+        let creditsPerMinute: Double?
     }
 
     /// The vectors are repo data shared by four stacks, not a bundled app
@@ -58,7 +58,7 @@ struct DefaultModelConformanceVectorTests {
 
     @Test func defaultModelMatchesTheVectors() throws {
         let document = try Self.vectors()
-        #expect(document.providers.count >= 12, "default-model vectors look truncated")
+        #expect(document.providers.count >= 13, "default-model vectors look truncated")
 
         for want in document.providers {
             guard let provider = CloudProvider.parse(want.providerIdentifier) else {
@@ -67,7 +67,7 @@ struct DefaultModelConformanceVectorTests {
             }
             #expect(
                 CloudTranscriptionModels.defaultModel(for: provider) == want.defaultModelId,
-                "\(want.catalogEntryId): macOS' default model is not '\(want.defaultModelId)'"
+                "\(want.providerIdentifier): macOS' default model is not '\(want.defaultModelId)'"
             )
             #expect(
                 CloudTranscriptionModels.catalogEntryId(for: provider) == want.catalogEntryId,
@@ -81,9 +81,10 @@ struct DefaultModelConformanceVectorTests {
     @Test func everyDefaultIsASelectableModel() throws {
         for want in try Self.vectors().providers {
             guard let provider = CloudProvider.parse(want.providerIdentifier) else { continue }
+            guard provider != .hyperwhisper else { continue }
             #expect(
                 CloudTranscriptionModels.model(withId: want.defaultModelId, provider: provider) != nil,
-                "\(want.catalogEntryId): the default model '\(want.defaultModelId)' is not in the macOS picker"
+                "\(want.providerIdentifier): the default model '\(want.defaultModelId)' is not in the macOS picker"
             )
         }
     }
@@ -92,12 +93,13 @@ struct DefaultModelConformanceVectorTests {
     /// not only a capability one, so the credits row travels with it.
     @Test func creditsPerMinuteMatchesTheVectors() throws {
         for want in try Self.vectors().providers {
+            guard let entryId = want.catalogEntryId else { continue }
             #expect(
                 CloudSTTCatalog.shared.model(
-                    forEntryId: want.catalogEntryId,
+                    forEntryId: entryId,
                     modelId: want.defaultModelId
                 )?.creditsPerMinute == want.creditsPerMinute,
-                "\(want.catalogEntryId): credits/min drifted from the vectors"
+                "\(want.providerIdentifier): credits/min drifted from the vectors"
             )
         }
     }

@@ -1,3 +1,4 @@
+import Darwin
 import Foundation
 import FluidAudio
 
@@ -58,9 +59,11 @@ enum Qwen3AsrRepoDownloader {
 
         for file in files {
             try Task.checkCancellation()
-            let destination = repoDirectory.appendingPathComponent(file.path)
-            if fileSize(at: destination) != file.size {
-                try await fetch(file, remoteRepo: remoteRepo, to: destination)
+            try await fetch(file, subdirectory: subdirectory, to: repoDirectory) {
+                let encodedPath = file.path.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? file.path
+                var request = URLRequest(url: try ModelRegistry.resolveModel(remoteRepo, encodedPath))
+                request.timeoutInterval = requestTimeout
+                return try await ModelHub.session.download(for: request)
             }
             completedBytes += max(file.size, 0)
             progress(min(Double(completedBytes) / Double(totalBytes), 1.0))
@@ -117,11 +120,20 @@ enum Qwen3AsrRepoDownloader {
         return nil
     }
 
-    private static func fetch(_ file: RemoteFile, remoteRepo: String, to destination: URL) async throws {
-        let encodedPath = file.path.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? file.path
-        var request = URLRequest(url: try ModelRegistry.resolveModel(remoteRepo, encodedPath))
-        request.timeoutInterval = requestTimeout
-        let (tempURL, response) = try await ModelHub.session.download(for: request)
+    static func fetch(
+        _ file: RemoteFile,
+        subdirectory: String,
+        to repoDirectory: URL,
+        download: () async throws -> (URL, URLResponse)
+    ) async throws {
+        guard let destination = ModelDownloadPath.destination(
+            for: file.path, under: repoDirectory, subdirectory: subdirectory
+        ), file.path != subdirectory else {
+            throw CocoaError(.fileWriteInvalidFileName)
+        }
+        guard fileSize(at: destination) != file.size else { return }
+
+        let (tempURL, response) = try await download()
         defer { try? FileManager.default.removeItem(at: tempURL) }
 
         let statusCode = (response as? HTTPURLResponse)?.statusCode ?? -1
@@ -132,12 +144,37 @@ enum Qwen3AsrRepoDownloader {
             throw Failure.sizeMismatch(path: file.path, expected: file.size, actual: actual)
         }
 
-        let fileManager = FileManager.default
-        try fileManager.createDirectory(at: destination.deletingLastPathComponent(), withIntermediateDirectories: true)
-        if fileManager.fileExists(atPath: destination.path) {
-            try fileManager.removeItem(at: destination)
+        try install(tempURL, at: destination)
+    }
+
+    // A directory checked before the transfer may now be a link. Open each
+    // component relative to its parent and keep the final parent open through
+    // the rename. renameat replaces the leaf without following it.
+    private static func install(_ tempURL: URL, at destination: URL) throws {
+        let parts = destination.pathComponents
+        guard parts.first == "/", parts.count > 1, let name = parts.last,
+              !parts.contains("."), !parts.contains("..") else {
+            throw CocoaError(.fileWriteInvalidFileName)
         }
-        try fileManager.moveItem(at: tempURL, to: destination)
+        func failure() -> POSIXError { POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
+        let flags = O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC
+        var parent = open("/", flags)
+        guard parent >= 0 else { throw failure() }
+        defer { close(parent) }
+
+        for part in parts.dropFirst().dropLast() {
+            var child = openat(parent, part, flags)
+            if child < 0 && errno == ENOENT {
+                guard mkdirat(parent, part, 0o755) == 0 || errno == EEXIST else { throw failure() }
+                child = openat(parent, part, flags)
+            }
+            guard child >= 0 else { throw failure() }
+            close(parent)
+            parent = child
+        }
+        guard renameat(AT_FDCWD, tempURL.path, parent, name) == 0 else {
+            throw failure()
+        }
     }
 
     private static func fileSize(at url: URL) -> Int64? {

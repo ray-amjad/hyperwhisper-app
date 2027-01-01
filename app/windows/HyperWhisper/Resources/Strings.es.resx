@@ -816,6 +816,9 @@
   </data>
 
   <!-- Error Messages -->
+  <data name="errors.insufficientCredits" xml:space="preserve">
+    <value>Créditos insuficientes. Añade más créditos en Ajustes.</value>
+  </data>
   <data name="errors.noSpeechDetected" xml:space="preserve">
     <value>No se detectó voz en la grabación.</value>
   </data>
@@ -1186,6 +1189,9 @@ Esta acción no se puede deshacer.</value>
 
 Debe tener al menos un modo.</value>
   </data>
+  <data name="mode.editor.delete.failed.message" xml:space="preserve">
+    <value>No se pudo eliminar el modo. Inténtalo de nuevo.</value>
+  </data>
   <!-- Settings - Shortcuts (additional) -->
   <data name="settings.shortcuts.toggle.label" xml:space="preserve">
     <value>Iniciar/Detener grabación</value>
@@ -1197,7 +1203,13 @@ Debe tener al menos un modo.</value>
     <value>Cambiar modo</value>
   </data>
   <data name="settings.shortcuts.tooltip" xml:space="preserve">
-    <value>Haga clic y presione las teclas que desea usar</value>
+    <value>Haz clic aquí y pulsa una combinación de teclas o el botón 4 o 5 del ratón.</value>
+  </data>
+  <data name="settings.shortcuts.mouseButton" xml:space="preserve">
+    <value>Botón del ratón {0}</value>
+  </data>
+  <data name="settings.models.unloadIdle" xml:space="preserve">
+    <value>Liberar de la memoria los modelos de voz locales tras 1 minuto de inactividad</value>
   </data>
   <data name="settings.shortcuts.error.singleModifier" xml:space="preserve">
     <value>Los atajos con un solo modificador como Ctrl, Alt, Shift o Win no son compatibles. Usa una tecla con modificadores o un atajo con varios modificadores, como Ctrl+Win.</value>
@@ -1434,6 +1446,9 @@ Puede volver a descargarlo más tarde.</value>
   </data>
   <data name="errors.fileTranscriptionBusy" xml:space="preserve">
     <value>Ya hay una grabación o una transcripción de archivo en curso. Vuelve a intentarlo con el archivo cuando termine.</value>
+  </data>
+  <data name="errors.audioTooLong" xml:space="preserve">
+    <value>Usa un audio más corto. El audio dura unos {0} s. El límite de {2} es de {1} s.</value>
   </data>
   <data name="errors.fileTooLarge" xml:space="preserve">
     <value>El archivo es demasiado grande para este proveedor. Tamaño máximo: {0}</value>
@@ -1678,7 +1693,7 @@ Puede volver a descargarlo más tarde.</value>
     <value>Atajo personalizado</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.custom.tooltip" xml:space="preserve">
-    <value>Haz clic y pulsa las teclas para push-to-talk</value>
+    <value>Haz clic aquí y pulsa una combinación de teclas o el botón 4 o 5 del ratón.</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.doublePress" xml:space="preserve">
     <value>Doble pulsación para bloquear la grabación</value>

@@ -149,7 +149,7 @@ struct HangSystemContextTests {
     /// sysctl start exactly, and it is strictly before a `Date()` taken
     /// before the recorder was built.
     @Test func theDefaultLaunchDateIsThisProcessStart() throws {
-        let kernelStart = try #require(LocalAPIStagingSweep.processStartTime(getpid()),
+        let kernelStart = try #require(DarwinProcess.startTime(getpid()),
                                        "sysctl must report this process's start")
         let testStart = Date()
         let recorder = SentryService.HangSystemRecorder()

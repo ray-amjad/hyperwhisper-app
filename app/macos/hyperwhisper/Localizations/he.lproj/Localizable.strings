@@ -352,6 +352,8 @@
 "settings.shortcuts.pushToTalk.mode.disabled" = "מושבת";
 "settings.shortcuts.pushToTalk.mode.fn" = "מקש FN";
 "settings.shortcuts.pushToTalk.mode.control" = "מקש Control";
+"settings.shortcuts.pushToTalk.mode.rightCommand" = "מקש Command הימני";
+"settings.shortcuts.pushToTalk.holdRightCommand" = "לחיצה ממושכת על Command הימני";
 "settings.shortcuts.pushToTalk.mode.custom" = "קיצור דרך מותאם אישית";
 
 "settings.shortcuts.pushToTalk.doublePress.title" = "לחץ פעמיים לנעילת הקלטה";
@@ -509,7 +511,7 @@
 "onboarding.tryIt.note" = "הפעילו נגישות בהמשך והטקסט ינחת אצל הסמן שלכם במקום.";
 "onboarding.tryIt.listening" = "מאזין";
 "onboarding.tryIt.empty" = "עדיין אין כלום. התחילו הקלטה כדי לראות את הטקסט מופיע כאן.";
-"onboarding.tryIt.transcriptMeta" = "%1$d מילים · %2$@";
+"onboarding.tryIt.transcriptMeta" = "מילים: %1$d · %2$@";
 "onboarding.tryIt.trySaying" = "נסו לומר";
 "onboarding.tryIt.sampleLine" = "„HyperWhisper הופך את מה שאני אומר לטקסט, בדיוק במקום שבו אני מקליד.”";
 "onboarding.tryIt.detail" = "לחצו על הקיצור, אמרו את המשפט, לחצו שוב.";
@@ -902,6 +904,8 @@
 "transcription.error.providerNotAvailable" = "ספק תמלול אינו זמין. בדוק את ההגדרות שלך ונסה שוב.";
 "transcription.error.providerNotAvailable.provider" = "%@ אינו זמין. בדוק את ההגדרות שלך ונסה שוב.";
 "transcription.error.providerNotAvailable.detail" = "%@ אינו זמין: %@";
+"transcription.error.speechAsset.unsupported" = "אין תמיכה בשפה זו. יש לבחור שפה אחרת.";
+"transcription.error.speechAsset.installation" = "לא ניתן היה להתקין את משאבי זיהוי הדיבור. יש לנסות שוב.";
 "transcription.error.modelNotDownloaded" = "אנא הורד מודל תחילה";
 "transcription.error.modelNotDownloaded.modelAndMode" = "המצב %1$@ משתמש במודל %2$@, שלא הורד. הורד אותו בספריית מודלים.";
 "transcription.error.modelNotDownloaded.model" = "המודל %1$@ לא הורד. הורד אותו בספריית מודלים.";

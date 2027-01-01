@@ -353,6 +353,10 @@ public sealed class ApplicationShellViewModel : ViewModelBase, IDisposable
         catch (FormatException) { return string.Format(System.Globalization.CultureInfo.InvariantCulture, fallback, argument); }
     }
 
+    public void ShowCancellationStatus(bool fileTranscription) => Status.Success(fileTranscription
+        ? Text("status.fileTranscriptionCancelled", "File transcription cancelled")
+        : Text("status.recordingCancelled", "Recording cancelled"));
+
     private string Text(string key, string fallback) => _localize?.Invoke(key) ?? fallback;
 
     public void Dispose()
@@ -384,14 +388,40 @@ public sealed class ApplicationShellViewModel : ViewModelBase, IDisposable
         catch (Exception) { Status.Failure("backup.refresh_failed", "Backup imported, but the views could not be refreshed."); }
     }
 
-    private async void OnTranscriptionSaved(object? sender, EventArgs e)
+    private bool _modesReloadRunning;
+    private bool _modesReloadAgain;
+
+    /// <summary>
+    /// Refresh the page, active mode and retry choices after an editor or Local API write.
+    /// Call on the UI thread. If another write arrives during a read, read once more at the end.
+    /// </summary>
+    public async Task ReloadModesAsync()
+    {
+        if (_disposed) return;
+        if (_modesReloadRunning) { _modesReloadAgain = true; return; }
+        _modesReloadRunning = true;
+        try
+        {
+            do
+            {
+                _modesReloadAgain = false;
+                await Modes.RefreshAsync(_lifetime.Token);
+                if (_disposed) return;
+                History.SetRetryModes(Modes.Items);
+            }
+            while (_modesReloadAgain);
+        }
+        finally { _modesReloadRunning = false; }
+    }
+
+    private async void OnTranscriptionSaved(object? sender, TranscriptionSavedEventArgs e)
     {
         try
         {
             if (_disposed) return;
             var cancellationToken = _lifetime.Token;
-            await Task.WhenAll(History.RefreshAsync(cancellationToken), Home.RefreshAsync(cancellationToken));
-            if (History.Status.HasError || Home.Status.HasError)
+            await Task.WhenAll(History.ApplySavedAsync(e.TranscriptId, cancellationToken), Home.RefreshAsync(cancellationToken));
+            if (Home.Status.HasError)
                 Status.Failure("app.history_refresh_failed", "The transcription was saved, but the library view could not be refreshed.");
         }
         catch (OperationCanceledException) when (_disposed) { }

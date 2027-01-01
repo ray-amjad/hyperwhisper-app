@@ -241,8 +241,8 @@ pub fn local_api_authorize(authorization_header: Option<String>, expected_token:
 /// `hw_localapi::LocalApiErrorCode`.
 ///
 /// Closed is the property that matters: the macOS decoder is a Swift `Codable`
-/// enum, so a client sharing it fails to decode the whole envelope on a
-/// fifteenth code rather than seeing an unknown one. There is no `Other`
+/// enum, so a client sharing it fails to decode the whole envelope on an
+/// unrecognized code. There is no `Other`
 /// variant here for the same reason.
 #[derive(uniffi::Enum, Debug, Clone, Copy, PartialEq, Eq)]
 pub enum HwLocalApiErrorCode {
@@ -260,6 +260,7 @@ pub enum HwLocalApiErrorCode {
     InvalidRequest,
     RateLimited,
     Timeout,
+    WriteFailed,
 }
 
 impl From<hw_localapi::LocalApiErrorCode> for HwLocalApiErrorCode {
@@ -280,6 +281,7 @@ impl From<hw_localapi::LocalApiErrorCode> for HwLocalApiErrorCode {
             Code::InvalidRequest => HwLocalApiErrorCode::InvalidRequest,
             Code::RateLimited => HwLocalApiErrorCode::RateLimited,
             Code::Timeout => HwLocalApiErrorCode::Timeout,
+            Code::WriteFailed => HwLocalApiErrorCode::WriteFailed,
         }
     }
 }
@@ -302,6 +304,7 @@ impl From<HwLocalApiErrorCode> for hw_localapi::LocalApiErrorCode {
             HwLocalApiErrorCode::InvalidRequest => Code::InvalidRequest,
             HwLocalApiErrorCode::RateLimited => Code::RateLimited,
             HwLocalApiErrorCode::Timeout => Code::Timeout,
+            HwLocalApiErrorCode::WriteFailed => Code::WriteFailed,
         }
     }
 }
@@ -315,7 +318,7 @@ pub fn local_api_error_code_wire_value(code: HwLocalApiErrorCode) -> String {
 }
 
 /// Parse a wire string back into the closed set, or `None` when it is not one
-/// of the 14.
+/// of the documented codes.
 ///
 /// This is the conformance check a head runs over the codes it emits: a `None`
 /// names a code that would break the macOS decoder.
@@ -343,7 +346,7 @@ pub struct HwLocalApiFailure {
     /// The status to send. 200 for a business failure; 400/401/403 for the
     /// three protocol cases.
     pub http_status: u16,
-    /// The wire code, always one of the 14.
+    /// The wire code, always one of the documented codes.
     pub code: HwLocalApiErrorCode,
     /// Human-readable, shown to the agent by an MCP wrapper.
     pub message: String,
@@ -459,7 +462,7 @@ pub fn local_api_max_base64_length_for_upload() -> u64 {
 ///
 /// **HTTP 200 carrying `INVALID_REQUEST`, not 413.** #375 suggests a 413, but
 /// a 413 wants a `PAYLOAD_TOO_LARGE` code, and that is one of the four codes
-/// outside the closed 14 — a client sharing the macOS `Codable` decoder cannot
+/// outside the closed set — a client sharing the macOS `Codable` decoder cannot
 /// decode *any* envelope carrying it. See the `failure.rs` module docs.
 #[uniffi::export]
 pub fn local_api_request_too_large_failure() -> HwLocalApiFailure {
@@ -716,7 +719,7 @@ impl From<HwLocalApiModeValidationInput> for hw_localapi::ModeValidationInput {
 /// rule reserves 4xx for protocol failures — a body that is not JSON, a bad
 /// token, a rejected origin — and a body that is well-formed JSON but omits
 /// `preset` is none of those. All three heads now answer it identically.
-/// `INVALID_REQUEST` is in the closed 14; item 5 adds no code.
+/// `INVALID_REQUEST` is in the closed set; item 5 adds no code.
 ///
 /// Lengths are counted in **Unicode scalar values**, which is a deliberate
 /// choice and is client-visible: `string.Length` on .NET is UTF-16 code units,
@@ -770,7 +773,7 @@ pub fn local_api_mode_name_taken_failure(
 /// An **input** enum: the union of macOS's `TranscriptionError`, Windows's
 /// `TranscriptionErrorCode` and the portable head's
 /// `PortableTranscriptionErrorCode`. Every variant maps onto one of the closed
-/// fourteen [`HwLocalApiErrorCode`]s, so #356 item 4 adds no error code —
+/// [`HwLocalApiErrorCode`]s, so #356 item 4 adds no error code —
 /// `transcription.rs` says so and a unit test walks all 26 to prove it.
 ///
 /// Each head keeps its own error type and maps it onto this on the way to the
@@ -931,7 +934,7 @@ impl From<HwLocalApiTranscriptionFailureParams> for hw_localapi::TranscriptionFa
 }
 
 /// The one `(code, message, hint)` table for a transcription failure — HTTP
-/// 200, always, carrying one of the closed fourteen.
+/// 200, always, carrying a code from the closed set.
 ///
 /// **Call sites: all three heads.** macOS's
 /// `LocalAPIResponder.mapTranscriptionError`
@@ -1041,12 +1044,12 @@ mod tests {
         ));
     }
 
-    /// The closed enum survives the mirror: 14 codes, each round-tripping
+    /// The closed enum survives the mirror: 15 codes, each round-tripping
     /// through its wire value in both directions.
     #[test]
-    fn the_error_code_enum_stays_closed_at_fourteen() {
+    fn the_error_code_enum_stays_closed_at_fifteen() {
         let codes = local_api_all_error_codes();
-        assert_eq!(codes.len(), 14);
+        assert_eq!(codes.len(), 15);
         for code in codes {
             let wire = local_api_error_code_wire_value(code);
             assert_eq!(local_api_error_code_from_wire_value(wire), Some(code));
@@ -1156,7 +1159,7 @@ mod tests {
     ///
     /// The 200 is load-bearing and is a deliberate departure from #375's
     /// suggested 413: `PAYLOAD_TOO_LARGE` is one of the four codes outside the
-    /// closed 14, and emitting it makes the whole envelope undecodable for a
+    /// closed set, and emitting it makes the whole envelope undecodable for a
     /// client sharing the macOS `Codable` enum. This test is the guard on that
     /// decision, and it asserts the code stays unparseable.
     #[test]

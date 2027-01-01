@@ -17,6 +17,7 @@
 //
 
 import Foundation
+import Combine
 import Testing
 
 @testable import HyperWhisper
@@ -60,6 +61,58 @@ struct MainWindowCommandsTests {
 
     private static let appPath = "app/macos/hyperwhisper/hyperwhisperApp.swift"
 
+    @MainActor
+    @Test func localDownloadPublishesWithoutInvalidatingTheStatusItem() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let manager = LocalModelManager(directory: directory)
+        let services = HyperWhisperApp.Services(
+            licenseManager: LicenseManager(networkService: StubLicenseNetwork(), loadStoredLicenseOnInit: false),
+            localModelManager: manager
+        )
+        var model = try #require(manager.availableModels.first)
+        model.localURL = directory.appendingPathComponent(model.filename)
+
+        var downloads = 0
+        var sceneChanges = 0
+        var iconChanges = 0
+        let window = services.localModelManager.$downloadedModels.dropFirst().sink { _ in downloads += 1 }
+        let scene = services.objectWillChange.sink { _ in sceneChanges += 1 }
+        let icon = HyperWhisperApp.MenuBarIconView.displayChanges(for: services.appState)
+            .dropFirst().sink { _ in iconChanges += 1 }
+        withExtendedLifetime((window, scene, icon)) {
+            manager.replaceDownloadedModelsForTesting([model])
+        }
+        #expect(downloads == 1)
+        #expect(sceneChanges == 0)
+        #expect(iconChanges == 0)
+
+        let app = try ProductionSource.code(of: Self.appPath)
+        #expect(!app.contains("@StateObject private var localModelManager"))
+        #expect(app.contains(".modifier(LocalModelChanges(manager: localModelManager)"))
+    }
+
+    @MainActor
+    @Test func statusItemUpdatesOnlyForVisibleOrAccessibilityChanges() throws {
+        typealias Display = HyperWhisperApp.MenuBarIconView.Display
+        let states: [RecordingState] = [.idle, .recording, .transcribing, .postProcessing,
+                                        .complete(""), .error(""), .idle]
+        let appState = AppState()
+        var changes: [Display] = []
+        let subscription = HyperWhisperApp.MenuBarIconView.displayChanges(for: appState)
+            .sink { changes.append($0) }
+        appState.showRecordingDialog = true
+        for state in states { appState.recordingState = state }
+        subscription.cancel()
+        #expect(changes == [.idle, .recording, .processing, .idle])
+        let app = try ProductionSource.code(of: Self.appPath)
+        for manager in ["appState", "audioManager", "transcriptionPipeline", "nemotronModelManager"] {
+            #expect(!app.contains("@StateObject private var \(manager)"))
+        }
+        #expect(app.contains("appState.$showRecordingDialog.removeDuplicates().dropFirst()"))
+        #expect(app.contains(".onReceive(Self.displayChanges(for: appState))"))
+    }
+
     @Test func theAppCommandsUseMainWindowCommands() throws {
         let commands = try ProductionSource.slice(
             of: Self.appPath,
@@ -82,7 +135,8 @@ struct MainWindowCommandsTests {
             to: "CommandGroup(replacing: .windowList) {"
         )
         #expect(group.contains("Label(\"menu.settings\".localized, systemImage: \"gearshape\")"))
-        #expect(group.contains("Self.openSettings(appState: appState, showMainWindow: showMainWindow)"))
+        #expect(group.contains("Self.openSettings(appState: appState) {"))
+        #expect(group.contains("MainWindowStore.show(openWindow: openWindow)"))
         #expect(group.contains(".keyboardShortcut(\",\", modifiers: .command)"))
     }
 
@@ -93,19 +147,37 @@ struct MainWindowCommandsTests {
             to: "static func openSettings("
         )
         #expect(group.contains("Button(windowTitle)"))
-        #expect(group.contains("showMainWindow()"))
+        #expect(group.contains("MainWindowStore.show(openWindow: openWindow)"))
         #expect(group.contains(".keyboardShortcut(\"0\", modifiers: .command)"))
         #expect(group.components(separatedBy: "Button(").count == 2)
+    }
+
+    @Test func menuBarHistoryAndSettingsUseTheSameReopenAction() throws {
+        let path = "app/macos/hyperwhisper/Views/MainAppView.swift"
+        let menu = try ProductionSource.slice(
+            of: path,
+            from: "struct MenuBarItems:",
+            to: "Text(localized: \"menu.settings\")"
+        )
+        let buttons = menu.components(separatedBy: "Button {")
+        for page in ["history", "settings"] {
+            let button = try #require(buttons.first { $0.contains("appState.requestNavigation(to: .\(page),") })
+            #expect(button.contains("openMainWindow()"))
+        }
+        let action = try ProductionSource.slice(of: path, from: "private func openMainWindow() {", to: "}")
+        #expect(action.contains("MainWindowStore.show(openWindow: openWindow)"))
     }
 
     @Test func showMainWindowReusesTheWindowOrOpensOne() throws {
         let body = try ProductionSource.slice(
             of: Self.appPath,
-            from: "private func showMainWindow() {",
+            from: "static func show(openWindow: OpenWindowAction) {",
             to: "openWindow(id: \"mainWindow\")"
         )
         #expect(body.contains("HyperWhisperApp.suppressLaunchMinimizedHide()"))
+        #expect(body.contains("NSApp.activate(ignoringOtherApps: true)"))
         #expect(body.contains("MainWindowStore.window"))
+        #expect(body.contains("$0.identifier == .hyperwhisperMainWindow"))
         #expect(body.contains("makeKeyAndOrderFront(nil)"))
     }
 }

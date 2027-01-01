@@ -209,6 +209,14 @@ public sealed class PushToTalkMonitor : IDisposable, PlatformContracts.IPushToTa
         return false;
     }
 
+    // KeyboardShortcutService already matched the modifiers and pairs the
+    // release even when a modifier comes up first. Use the same hold/lock timers.
+    internal void HandleMouseButton(bool down)
+    {
+        if (_disposed) return;
+        Dispatch(down ? PortablePttEvent.KeyDown : PortablePttEvent.KeyUp);
+    }
+
     private void HandleKeyDown(int vkCode)
     {
         TracePttEvent("keyDown", vkCode);
@@ -338,7 +346,7 @@ public sealed class PushToTalkMonitor : IDisposable, PlatformContracts.IPushToTa
 
     private bool IsCustomShortcutPressed()
     {
-        if (_settings.CustomShortcut == null) return false;
+        if (_settings.CustomShortcut == null || _settings.CustomShortcut.IsMouseShortcut) return false;
         if (!IsSatisfied(_settings.CustomShortcut, _hook.PressedKeys)) return false;
 
         if (_settings.CustomShortcut.Key.HasValue)
@@ -368,6 +376,7 @@ public sealed class PushToTalkMonitor : IDisposable, PlatformContracts.IPushToTa
 
         if (_settings.Mode == PushToTalkMode.Custom && _settings.CustomShortcut != null)
         {
+            if (_settings.CustomShortcut.IsMouseShortcut) return Array.Empty<int>();
             if (_settings.CustomShortcut.Key.HasValue)
             {
                 return new[] { KeyInterop.VirtualKeyFromKey(_settings.CustomShortcut.Key.Value) };
@@ -432,6 +441,8 @@ public sealed class PushToTalkMonitor : IDisposable, PlatformContracts.IPushToTa
         if (_settings.Mode == PushToTalkMode.Custom && _settings.CustomShortcut != null)
         {
             var shortcut = _settings.CustomShortcut;
+            // The mouse hook consumes both events, so Windows never sees a held button.
+            if (shortcut.IsMouseShortcut) return false;
             var hasAnyKey = shortcut.Control || shortcut.Alt || shortcut.Shift || shortcut.Win || shortcut.Key.HasValue;
 
             if (!hasAnyKey)

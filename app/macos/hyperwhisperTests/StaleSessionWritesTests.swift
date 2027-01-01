@@ -263,6 +263,33 @@ struct StaleSessionWritesTests {
         }
     }
 
+    @MainActor
+    @Test func confirmedCancelDuringStopPreventsTranscription() throws {
+        let lifecycle = RecordingLifecycle(
+            simpleRecorder: SimpleRecorder(), audioFileConverter: AudioFileConverter(),
+            deviceManager: AudioDeviceManager(registerNotificationListeners: false), sessionManager: RecordingSessionManager(),
+            audioSessionManager: AudioSessionManager.shared
+        )
+        let flow = Flow(
+            recordingLifecycle: lifecycle, autoPasteHandler: AutoPasteHandler(),
+            powerActivityManager: PowerActivityManager(), permissionManager: MicrophonePermissionManager()
+        )
+        flow.stopState = .inProgress
+        flow.toggleRecordingWithTranscription(trigger: .shortcut)
+        flow.toggleRecordingWithTranscription(stopOnly: true, trigger: .onboarding)
+        try flow.stopState.checkCancellation()
+        flow.toggleRecordingWithTranscription(stopOnly: true, trigger: .uiButton)
+        #expect(flow.isStopInProgress)
+        #expect(throws: CancellationError.self) { try flow.stopState.checkCancellation() }
+
+        let beforeTranscription = try ProductionSource.slice(
+            of: "app/macos/hyperwhisper/Managers/AudioRecording/RecordingFlow/RecordingTranscriptionFlow+StopRecording.swift",
+            from: "let transcriptionMode = await",
+            to: "transcriptionMgr.transcribeWithDetails("
+        )
+        #expect(beforeTranscription.contains("try stopState.checkCancellation()"))
+    }
+
     /// The toggle begins a session through the #1276 decision, makes ONE
     /// start/stop decision per run, and releases only on the start side:
     /// on the pre-run cancel (gated by that decision), the pre-start cancel

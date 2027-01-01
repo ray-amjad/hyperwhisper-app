@@ -418,9 +418,7 @@ final class ClipboardSnapshotProgress: @unchecked Sendable {
 }
 
 /// Copies the general pasteboard's data off the main actor, and stops waiting
-/// after a deadline (#879). The ONE implementation of that copy, shared by the
-/// recording-start snapshot (`AccessibilityHelper.startRecordingSession()`) and
-/// the streaming paste (`TextInputService`).
+/// after a deadline at recording start (#879).
 ///
 /// - The read runs on one dedicated serial queue (the `SimpleRecorder.recorderStartQueue`
 ///   pattern), never on the main actor, and never two at once.

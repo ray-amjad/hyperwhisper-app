@@ -17,11 +17,16 @@ public sealed class UiStatus : ViewModelBase
     /// </summary>
     public event EventHandler? FailureWritten;
 
-    public void Busy(string message) { IsBusy = true; ErrorCode = null; Message = message; }
-    public void Success(string message) { IsBusy = false; ErrorCode = null; Message = message; }
-    public void Failure(string code, string message)
+    /// <summary>The head can translate a status code while retaining the original message as a fallback.</summary>
+    public Func<string, string, string>? Localize { get; set; }
+    private string Text(string? code, string message) => code is null ? message : Localize?.Invoke(code, message) ?? message;
+
+    public void Busy(string message, string? code = null) { IsBusy = true; ErrorCode = null; Message = Text(code, message); }
+    public void Success(string message, string? code = null) { IsBusy = false; ErrorCode = null; Message = Text(code, message); }
+    public void Failure(string code, string message, string? detail = null)
     {
-        IsBusy = false; ErrorCode = code; Message = message;
+        IsBusy = false; ErrorCode = code;
+        Message = Text(code, message) + (detail is null ? "" : " " + detail);
         FailureWritten?.Invoke(this, EventArgs.Empty);
     }
     public void Clear() { IsBusy = false; ErrorCode = null; Message = string.Empty; }

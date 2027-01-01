@@ -352,6 +352,8 @@
 "settings.shortcuts.pushToTalk.mode.disabled" = "Dilumpuhkan";
 "settings.shortcuts.pushToTalk.mode.fn" = "Kekunci FN";
 "settings.shortcuts.pushToTalk.mode.control" = "Kekunci Control";
+"settings.shortcuts.pushToTalk.mode.rightCommand" = "Kekunci Command kanan";
+"settings.shortcuts.pushToTalk.holdRightCommand" = "Tekan dan tahan Command kanan";
 "settings.shortcuts.pushToTalk.mode.custom" = "Pintasan Tersuai";
 
 "settings.shortcuts.pushToTalk.doublePress.title" = "Tekan dua kali untuk kunci rakaman";
@@ -509,7 +511,7 @@
 "onboarding.tryIt.note" = "Hidupkan Kebolehcapaian kemudian dan teks akan muncul pada kursor anda sebaliknya.";
 "onboarding.tryIt.listening" = "Mendengar";
 "onboarding.tryIt.empty" = "Belum ada apa-apa. Mulakan rakaman untuk melihat teks muncul di sini.";
-"onboarding.tryIt.transcriptMeta" = "%1$d perkataan · %2$@";
+"onboarding.tryIt.transcriptMeta" = "Perkataan: %1$d · %2$@";
 "onboarding.tryIt.trySaying" = "Cuba sebut";
 "onboarding.tryIt.sampleLine" = "“HyperWhisper menukar apa yang saya cakap kepada teks, tepat di tempat saya sedang menaip.”";
 "onboarding.tryIt.detail" = "Tekan pintasan, sebut ayat, tekan sekali lagi.";
@@ -902,6 +904,8 @@ Kemas kini mod-mod ini untuk menggunakan model yang berbeza sebelum memadam.";
 "transcription.error.providerNotAvailable" = "Pembekal transkripsi tidak tersedia. Periksa tetapan anda dan cuba lagi.";
 "transcription.error.providerNotAvailable.provider" = "%@ tidak tersedia. Periksa tetapan anda dan cuba lagi.";
 "transcription.error.providerNotAvailable.detail" = "%@ tidak tersedia: %@";
+"transcription.error.speechAsset.unsupported" = "Bahasa ini tidak disokong. Pilih bahasa lain.";
+"transcription.error.speechAsset.installation" = "Sumber pengecaman pertuturan tidak dapat dipasang. Cuba lagi.";
 "transcription.error.modelNotDownloaded" = "Sila muat turun model dahulu";
 "transcription.error.modelNotDownloaded.modelAndMode" = "Mod %1$@ menggunakan %2$@, yang belum dimuat turun. Muat turunnya dalam Pustaka Model.";
 "transcription.error.modelNotDownloaded.model" = "%1$@ belum dimuat turun. Muat turunnya dalam Pustaka Model.";

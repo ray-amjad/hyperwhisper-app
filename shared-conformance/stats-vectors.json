@@ -98,8 +98,8 @@
     },
     {
       "name": "a period with words but no spoken time reports 0 WPM, not a division",
-      "decision": "agreed",
-      "was": "",
+      "decision": "neither",
+      "was": "All three copies counted the 3 minutes of typing time as saved time.",
       "typingSpeedWordsPerMinute": 40,
       "nowLocalEpochSeconds": 1787961600,
       "transcripts": [
@@ -116,32 +116,32 @@
           "durationSeconds": 0.0,
           "averageWordsPerMinute": 0,
           "estimatedTypingMinutes": 3.0,
-          "estimatedTimeSavedMinutes": 3.0
+          "estimatedTimeSavedMinutes": 0.0
         },
         "thisMonth": {
           "wordCount": 120,
           "durationSeconds": 0.0,
           "averageWordsPerMinute": 0,
           "estimatedTypingMinutes": 3.0,
-          "estimatedTimeSavedMinutes": 3.0
+          "estimatedTimeSavedMinutes": 0.0
         },
         "thisYear": {
           "wordCount": 120,
           "durationSeconds": 0.0,
           "averageWordsPerMinute": 0,
           "estimatedTypingMinutes": 3.0,
-          "estimatedTimeSavedMinutes": 3.0
+          "estimatedTimeSavedMinutes": 0.0
         },
         "allTime": {
           "wordCount": 120,
           "durationSeconds": 0.0,
           "averageWordsPerMinute": 0,
           "estimatedTypingMinutes": 3.0,
-          "estimatedTimeSavedMinutes": 3.0
+          "estimatedTimeSavedMinutes": 0.0
         },
         "typingSpeedWordsPerMinute": 40,
         "averageWordsPerMinute": 0,
-        "savedThisWeekMinutes": 3
+        "savedThisWeekMinutes": 0
       }
     },
     {
@@ -349,51 +349,57 @@
       }
     },
     {
-      "name": "a words-without-duration row is clamped to one week of minutes",
-      "decision": "dotnet",
-      "was": "HomeStatsBarViewModel.cs:30 and HomeStatistics.cs:67 clamp to 7*24*60 and the Windows comment says why; macOS had no ceiling, so one such row put a five-figure number in the home strip.",
+      "name": "untimed imports count towards words and typing time only",
+      "decision": "neither",
+      "was": "Words from an untimed import inflated both average WPM and time saved.",
       "typingSpeedWordsPerMinute": 40,
       "nowLocalEpochSeconds": 1787961600,
       "transcripts": [
         {
           "createdAtLocalEpochSeconds": 1787961600,
-          "wordCount": 4000000,
+          "wordCount": 1000,
+          "durationSeconds": 600.0,
+          "status": "completed"
+        },
+        {
+          "createdAtLocalEpochSeconds": 1787961600,
+          "wordCount": 9000,
           "durationSeconds": 0.0,
           "status": "completed"
         }
       ],
       "expected": {
         "thisWeek": {
-          "wordCount": 4000000,
-          "durationSeconds": 0.0,
-          "averageWordsPerMinute": 0,
-          "estimatedTypingMinutes": 100000.0,
-          "estimatedTimeSavedMinutes": 100000.0
+          "wordCount": 10000,
+          "durationSeconds": 600.0,
+          "averageWordsPerMinute": 100,
+          "estimatedTypingMinutes": 250.0,
+          "estimatedTimeSavedMinutes": 15.0
         },
         "thisMonth": {
-          "wordCount": 4000000,
-          "durationSeconds": 0.0,
-          "averageWordsPerMinute": 0,
-          "estimatedTypingMinutes": 100000.0,
-          "estimatedTimeSavedMinutes": 100000.0
+          "wordCount": 10000,
+          "durationSeconds": 600.0,
+          "averageWordsPerMinute": 100,
+          "estimatedTypingMinutes": 250.0,
+          "estimatedTimeSavedMinutes": 15.0
         },
         "thisYear": {
-          "wordCount": 4000000,
-          "durationSeconds": 0.0,
-          "averageWordsPerMinute": 0,
-          "estimatedTypingMinutes": 100000.0,
-          "estimatedTimeSavedMinutes": 100000.0
+          "wordCount": 10000,
+          "durationSeconds": 600.0,
+          "averageWordsPerMinute": 100,
+          "estimatedTypingMinutes": 250.0,
+          "estimatedTimeSavedMinutes": 15.0
         },
         "allTime": {
-          "wordCount": 4000000,
-          "durationSeconds": 0.0,
-          "averageWordsPerMinute": 0,
-          "estimatedTypingMinutes": 100000.0,
-          "estimatedTimeSavedMinutes": 100000.0
+          "wordCount": 10000,
+          "durationSeconds": 600.0,
+          "averageWordsPerMinute": 100,
+          "estimatedTypingMinutes": 250.0,
+          "estimatedTimeSavedMinutes": 15.0
         },
         "typingSpeedWordsPerMinute": 40,
-        "averageWordsPerMinute": 0,
-        "savedThisWeekMinutes": 10080
+        "averageWordsPerMinute": 100,
+        "savedThisWeekMinutes": 15
       }
     },
     {
@@ -420,34 +426,34 @@
         "thisWeek": {
           "wordCount": 150,
           "durationSeconds": 60.0,
-          "averageWordsPerMinute": 150,
+          "averageWordsPerMinute": 50,
           "estimatedTypingMinutes": 3.75,
-          "estimatedTimeSavedMinutes": 2.75
+          "estimatedTimeSavedMinutes": 0.25
         },
         "thisMonth": {
           "wordCount": 150,
           "durationSeconds": 60.0,
-          "averageWordsPerMinute": 150,
+          "averageWordsPerMinute": 50,
           "estimatedTypingMinutes": 3.75,
-          "estimatedTimeSavedMinutes": 2.75
+          "estimatedTimeSavedMinutes": 0.25
         },
         "thisYear": {
           "wordCount": 150,
           "durationSeconds": 60.0,
-          "averageWordsPerMinute": 150,
+          "averageWordsPerMinute": 50,
           "estimatedTypingMinutes": 3.75,
-          "estimatedTimeSavedMinutes": 2.75
+          "estimatedTimeSavedMinutes": 0.25
         },
         "allTime": {
           "wordCount": 150,
           "durationSeconds": 60.0,
-          "averageWordsPerMinute": 150,
+          "averageWordsPerMinute": 50,
           "estimatedTypingMinutes": 3.75,
-          "estimatedTimeSavedMinutes": 2.75
+          "estimatedTimeSavedMinutes": 0.25
         },
         "typingSpeedWordsPerMinute": 40,
-        "averageWordsPerMinute": 150,
-        "savedThisWeekMinutes": 3
+        "averageWordsPerMinute": 50,
+        "savedThisWeekMinutes": 0
       }
     },
     {
@@ -474,34 +480,34 @@
         "thisWeek": {
           "wordCount": 60,
           "durationSeconds": 60.0,
-          "averageWordsPerMinute": 60,
+          "averageWordsPerMinute": 50,
           "estimatedTypingMinutes": 1.5,
-          "estimatedTimeSavedMinutes": 0.5
+          "estimatedTimeSavedMinutes": 0.25
         },
         "thisMonth": {
           "wordCount": 60,
           "durationSeconds": 60.0,
-          "averageWordsPerMinute": 60,
+          "averageWordsPerMinute": 50,
           "estimatedTypingMinutes": 1.5,
-          "estimatedTimeSavedMinutes": 0.5
+          "estimatedTimeSavedMinutes": 0.25
         },
         "thisYear": {
           "wordCount": 60,
           "durationSeconds": 60.0,
-          "averageWordsPerMinute": 60,
+          "averageWordsPerMinute": 50,
           "estimatedTypingMinutes": 1.5,
-          "estimatedTimeSavedMinutes": 0.5
+          "estimatedTimeSavedMinutes": 0.25
         },
         "allTime": {
           "wordCount": 60,
           "durationSeconds": 60.0,
-          "averageWordsPerMinute": 60,
+          "averageWordsPerMinute": 50,
           "estimatedTypingMinutes": 1.5,
-          "estimatedTimeSavedMinutes": 0.5
+          "estimatedTimeSavedMinutes": 0.25
         },
         "typingSpeedWordsPerMinute": 40,
-        "averageWordsPerMinute": 60,
-        "savedThisWeekMinutes": 1
+        "averageWordsPerMinute": 50,
+        "savedThisWeekMinutes": 0
       }
     },
     {
@@ -742,41 +748,41 @@
         {
           "createdAtLocalEpochSeconds": 1787961600,
           "wordCount": 500000,
-          "durationSeconds": 0.0,
+          "durationSeconds": 60.0,
           "status": "completed"
         }
       ],
       "expected": {
         "thisWeek": {
           "wordCount": 500000,
-          "durationSeconds": 0.0,
-          "averageWordsPerMinute": 0,
+          "durationSeconds": 60.0,
+          "averageWordsPerMinute": 500000,
           "estimatedTypingMinutes": 12500.0,
-          "estimatedTimeSavedMinutes": 12500.0
+          "estimatedTimeSavedMinutes": 12499.0
         },
         "thisMonth": {
           "wordCount": 500000,
-          "durationSeconds": 0.0,
-          "averageWordsPerMinute": 0,
+          "durationSeconds": 60.0,
+          "averageWordsPerMinute": 500000,
           "estimatedTypingMinutes": 12500.0,
-          "estimatedTimeSavedMinutes": 12500.0
+          "estimatedTimeSavedMinutes": 12499.0
         },
         "thisYear": {
           "wordCount": 500000,
-          "durationSeconds": 0.0,
-          "averageWordsPerMinute": 0,
+          "durationSeconds": 60.0,
+          "averageWordsPerMinute": 500000,
           "estimatedTypingMinutes": 12500.0,
-          "estimatedTimeSavedMinutes": 12500.0
+          "estimatedTimeSavedMinutes": 12499.0
         },
         "allTime": {
           "wordCount": 500000,
-          "durationSeconds": 0.0,
-          "averageWordsPerMinute": 0,
+          "durationSeconds": 60.0,
+          "averageWordsPerMinute": 500000,
           "estimatedTypingMinutes": 12500.0,
-          "estimatedTimeSavedMinutes": 12500.0
+          "estimatedTimeSavedMinutes": 12499.0
         },
         "typingSpeedWordsPerMinute": 40,
-        "averageWordsPerMinute": 0,
+        "averageWordsPerMinute": 500000,
         "savedThisWeekMinutes": 10080
       }
     },

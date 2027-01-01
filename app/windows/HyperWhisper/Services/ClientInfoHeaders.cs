@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Net.Http;
-using System.Net.WebSockets;
 using uniffi.hyperwhisper_core;
 
 namespace HyperWhisper.Services;
@@ -76,12 +75,5 @@ internal static class ClientInfoHeaders
     {
         request.Headers.TryAddWithoutValidation(PlatformHeaderName, Platform);
         request.Headers.TryAddWithoutValidation(VersionHeaderName, Version);
-    }
-
-    /// <summary>Carries both headers into a WebSocket upgrade request.</summary>
-    internal static void Apply(ClientWebSocket webSocket)
-    {
-        webSocket.Options.SetRequestHeader(PlatformHeaderName, Platform);
-        webSocket.Options.SetRequestHeader(VersionHeaderName, Version);
     }
 }

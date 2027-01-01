@@ -32,11 +32,8 @@ public static partial class SentryService
     /// <item><c>Message</c> - <c>CaptureMessage</c> events. <c>Capture()</c> puts the
     /// caller's text in the <c>error_message</c> EXTRA instead, so Message is null
     /// on the events in this issue.</item>
-    /// <item><c>ServerName</c> - the machine name, which <c>SendDefaultPii</c> adds.
-    /// It is NOT deleted: a machine name is not an account name and it is the only
-    /// way to tell two devices apart inside one issue. But Windows offers the
-    /// account name as the default computer name, so "RAY-DESKTOP-PC" is a real
-    /// shape, and the account name comes out of it like anywhere else.</item>
+    /// <item><c>ServerName</c> - remove the machine name that SendDefaultPii adds,
+    /// even when it contains no account name.</item>
     /// <item><c>DebugImages[].CodeFile</c> / <c>.DebugFile</c> - the second door onto
     /// the very path HYPERWHISPER-Y5 / -YF / -Z1 are about. <c>AttachStacktrace</c>
     /// is on by design, so the SDK's own <c>DebugStackTrace</c> adds one debug image
@@ -161,6 +158,17 @@ public static partial class SentryService
             }
         }
 
+        // The SDK can attach install and build paths after a caller has prepared
+        // a safe report. A synthetic block has no original stack to symbolicate.
+        var block = sentryEvent.Tags.TryGetValue("diagnostic_name", out var diagnostic)
+            && diagnostic == "application_control_blocked";
+        if (block || sentryEvent.SentryExceptions.Any(value =>
+            value.Mechanism?.Type is "AppDomain.UnhandledException" or "UnobservedTaskException"))
+        {
+            sentryEvent.DebugImages = null;
+            sentryEvent.SentryThreads = null;
+        }
+
         var sanitizedTags = new Dictionary<string, string>();
         foreach (var kvp in sentryEvent.Tags)
         {
@@ -174,6 +182,10 @@ public static partial class SentryService
 
         foreach (var sentryException in sentryEvent.SentryExceptions)
         {
+            if (block)
+            {
+                sentryException.Stacktrace = null;
+            }
             if (sentryException.Value != null)
             {
                 sentryException.Value = Redact(sentryException.Value, rules);
@@ -196,10 +208,7 @@ public static partial class SentryService
             }
         }
 
-        if (sentryEvent.ServerName != null)
-        {
-            sentryEvent.ServerName = Redact(sentryEvent.ServerName, rules);
-        }
+        sentryEvent.ServerName = null;
 
         // Mutated in place, like the exception values above: the list and the images
         // in it belong to the event, and the SDK has already merged its own images
@@ -356,8 +365,7 @@ public static partial class SentryService
 
         // ApplicationControlDiagnostics block report. blocked_file_name is the
         // sanitized simple name of the app's own DLL or exe, already a tag.
-        "blocked_file_name", "blocked_hresult", "blocked_match", "blocked_exception_type",
-        "outer_exception_type",
+        "blocked_file_name", "blocked_hresult",
 
         // ApplicationControlDiagnostics classifier load failure. Exception TYPE names
         // and HRESULTs only, never a message.
@@ -377,7 +385,7 @@ public static partial class SentryService
         // Not parakeet_stderr_tail: raw process output, see above.
         "parakeet_failure", "parakeet_exit_code", "parakeet_engine", "parakeet_model_id",
         "parakeet_language_hint", "parakeet_ready_timeout_s", "parakeet_elapsed_ms",
-        "parakeet_stderr_line_count",
+        "parakeet_start_stage", "parakeet_stderr_line_count",
 
         // TranscriptionDiagnosticsService.BuildDiagnosticExtras (no-speech /
         // empty-recording transaction). diagnostic_record_id is a GUID the app
@@ -551,6 +559,12 @@ public static partial class SentryService
             value,
             BuildRedactionRules(userProfileDirectory, localAppDataDirectory, userName));
     }
+
+    // Logging runs even before the native core loads and when Windows blocks it.
+    // Cache the process identifiers and use the in-assembly rewrite on this hot path.
+    private static readonly Lazy<WindowsIdentifiers> LogIdentifiers = new(BuildLiveRedactionRules);
+
+    internal static string RedactLogIdentifiers(string value) => RedactManaged(value, LogIdentifiers.Value);
 
     /// <summary>
     /// The three identifiers of the signed-in user, read from the process.

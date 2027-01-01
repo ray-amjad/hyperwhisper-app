@@ -352,6 +352,8 @@
 "settings.shortcuts.pushToTalk.mode.disabled" = "ปิดใช้งาน";
 "settings.shortcuts.pushToTalk.mode.fn" = "FN Key";
 "settings.shortcuts.pushToTalk.mode.control" = "Control Key";
+"settings.shortcuts.pushToTalk.mode.rightCommand" = "ปุ่ม Command ขวา";
+"settings.shortcuts.pushToTalk.holdRightCommand" = "กดปุ่ม Command ขวาค้างไว้";
 "settings.shortcuts.pushToTalk.mode.custom" = "ลัดแป้นพิมพ์ที่กำหนดเอง";
 
 "settings.shortcuts.pushToTalk.doublePress.title" = "กดสองครั้งเพื่อล็อกการบันทึก";
@@ -509,7 +511,7 @@
 "onboarding.tryIt.note" = "เปิดการช่วยการเข้าถึงภายหลัง แล้วข้อความจะไปปรากฏที่เคอร์เซอร์ของคุณแทน";
 "onboarding.tryIt.listening" = "กำลังฟัง";
 "onboarding.tryIt.empty" = "ยังไม่มีอะไร เริ่มการบันทึกเพื่อดูข้อความปรากฏที่นี่";
-"onboarding.tryIt.transcriptMeta" = "%1$d คำ · %2$@";
+"onboarding.tryIt.transcriptMeta" = "จำนวนคำ: %1$d · %2$@";
 "onboarding.tryIt.trySaying" = "ลองพูดว่า";
 "onboarding.tryIt.sampleLine" = "“HyperWhisper แปลงสิ่งที่ฉันพูดให้เป็นข้อความ ตรงตำแหน่งที่ฉันกำลังพิมพ์อยู่”";
 "onboarding.tryIt.detail" = "กดปุ่มลัด พูดประโยค แล้วกดอีกครั้ง";
@@ -902,6 +904,8 @@
 "transcription.error.providerNotAvailable" = "ผู้ให้บริการการสัญลักษณ์ไม่พร้อมใช้งาน ตรวจสอบการตั้งค่าและลองใหม่";
 "transcription.error.providerNotAvailable.provider" = "%@ ไม่พร้อมใช้งาน ตรวจสอบการตั้งค่าและลองใหม่";
 "transcription.error.providerNotAvailable.detail" = "%@ ไม่พร้อมใช้งาน: %@";
+"transcription.error.speechAsset.unsupported" = "ไม่รองรับภาษานี้ โปรดเลือกภาษาอื่น";
+"transcription.error.speechAsset.installation" = "ติดตั้งไฟล์ที่จำเป็นสำหรับการรู้จำเสียงพูดไม่ได้ โปรดลองอีกครั้ง";
 "transcription.error.modelNotDownloaded" = "โปรดดาวน์โหลดโมเดลก่อน";
 "transcription.error.modelNotDownloaded.modelAndMode" = "โหมด %1$@ ใช้โมเดล %2$@ ซึ่งยังไม่ได้ดาวน์โหลด ดาวน์โหลดได้ในคลังโมเดล";
 "transcription.error.modelNotDownloaded.model" = "โมเดล %1$@ ยังไม่ได้ดาวน์โหลด ดาวน์โหลดได้ในคลังโมเดล";

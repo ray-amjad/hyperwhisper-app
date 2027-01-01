@@ -69,7 +69,7 @@ internal static class Program
                 try
                 {
                     var started = Stopwatch.StartNew();
-                    var text = engine.Transcribe(request.AudioPath);
+                    var text = engine.Transcribe(request.AudioPath, request.Command == "warmup");
                     started.Stop();
                     WriteJson(new TranscribeResponse(text, started.ElapsedMilliseconds));
                 }
@@ -490,17 +490,28 @@ internal sealed class EngineSession : IDisposable
         return new EngineSession(options, recognizer, null, vad, provider);
     }
 
-    public string Transcribe(string audioPath)
+    public string Transcribe(string audioPath, bool warmUp = false)
     {
         var audio = Program.ReadAudio(audioPath);
         Program.LogInfo($"Audio: {audio.Samples.Length} samples at {audio.SampleRate} Hz");
 
         if (_isOnline)
         {
-            return DecodeOnline(audio);
+            var recognizer = _onlineRecognizer!;
+            using var stream = recognizer.CreateStream();
+            if (!string.IsNullOrWhiteSpace(_options.Language))
+            {
+                stream.SetOption("language", _options.Language);
+            }
+
+            DecodeOnline(audio, stream.AcceptWaveform, stream.InputFinished, () =>
+            {
+                while (recognizer.IsReady(stream)) recognizer.Decode(stream);
+            });
+            return recognizer.GetResult(stream).Text ?? "";
         }
 
-        if (_vad != null)
+        if (_vad != null && !warmUp)
         {
             return DecodeOfflineWithVad(audio);
         }
@@ -602,35 +613,37 @@ internal sealed class EngineSession : IDisposable
         return stream.Result.Text ?? "";
     }
 
-    private string DecodeOnline(AudioData audio)
+    internal static void DecodeOnline(AudioData audio, Action<int, float[]> acceptWaveform,
+        Action inputFinished, Action decodeReady)
     {
-        using var stream = _onlineRecognizer!.CreateStream();
-        if (!string.IsNullOrWhiteSpace(_options.Language))
+        foreach (var chunk in NemotronChunks(audio))
         {
-            stream.SetOption("language", _options.Language);
+            acceptWaveform(audio.SampleRate, chunk);
+            decodeReady();
         }
 
-        const int chunkSize = Program.TargetSampleRate / 10;
-        for (var offset = 0; offset < audio.Samples.Length; offset += chunkSize)
+        acceptWaveform(audio.SampleRate, new float[audio.SampleRate / 2]);
+        inputFinished();
+        decodeReady();
+    }
+
+    private static IEnumerable<float[]> NemotronChunks(AudioData audio)
+    {
+        if (audio.Samples.Length == 0) yield break;
+
+        // Match the C++ daemon. Warm the fresh stream with one second of
+        // silence so the encoder has context when speech starts at sample zero.
+        const int chunksPerSecond = 5;
+        const int chunkSize = Program.TargetSampleRate / chunksPerSecond;
+        var silence = new float[chunkSize];
+        for (var i = 0; i < chunksPerSecond; i++) yield return silence;
+
+        for (var offset = 0; offset < audio.Samples.Length;)
         {
             var count = Math.Min(chunkSize, audio.Samples.Length - offset);
-            var chunk = new float[count];
-            Array.Copy(audio.Samples, offset, chunk, 0, count);
-            stream.AcceptWaveform(audio.SampleRate, chunk);
-            while (_onlineRecognizer.IsReady(stream))
-            {
-                _onlineRecognizer.Decode(stream);
-            }
+            yield return audio.Samples[offset..(offset + count)];
+            offset += count;
         }
-
-        stream.AcceptWaveform(audio.SampleRate, new float[audio.SampleRate / 2]);
-        stream.InputFinished();
-        while (_onlineRecognizer.IsReady(stream))
-        {
-            _onlineRecognizer.Decode(stream);
-        }
-
-        return _onlineRecognizer.GetResult(stream).Text ?? "";
     }
 
     private static OfflineRecognizer? TryCreateParakeet(string modelDir, string provider, out string activeProvider)

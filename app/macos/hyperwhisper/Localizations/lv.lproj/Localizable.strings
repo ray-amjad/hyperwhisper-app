@@ -352,6 +352,8 @@
 "settings.shortcuts.pushToTalk.mode.disabled" = "Atspējots";
 "settings.shortcuts.pushToTalk.mode.fn" = "FN taustiņš";
 "settings.shortcuts.pushToTalk.mode.control" = "Control taustiņš";
+"settings.shortcuts.pushToTalk.mode.rightCommand" = "Labais Command taustiņš";
+"settings.shortcuts.pushToTalk.holdRightCommand" = "Turiet nospiestu labo Command taustiņu";
 "settings.shortcuts.pushToTalk.mode.custom" = "Pielāgots saīsinājums";
 
 "settings.shortcuts.pushToTalk.doublePress.title" = "Divreiz nospiest, lai bloķētu ierakstīšanu";
@@ -509,7 +511,7 @@
 "onboarding.tryIt.note" = "Vēlāk ieslēdziet Pieejamību, un teksts nonāks pie kursora.";
 "onboarding.tryIt.listening" = "Klausās";
 "onboarding.tryIt.empty" = "Pagaidām nekā nav. Sāciet ierakstu, lai teksts parādītos šeit.";
-"onboarding.tryIt.transcriptMeta" = "%1$d vārdi · %2$@";
+"onboarding.tryIt.transcriptMeta" = "Vārdi: %1$d · %2$@";
 "onboarding.tryIt.trySaying" = "Mēģiniet pateikt";
 "onboarding.tryIt.sampleLine" = "„HyperWhisper pārvērš to, ko es saku, tekstā tieši tur, kur es rakstu.“";
 "onboarding.tryIt.detail" = "Nospiediet saīsni, pasakiet teikumu, nospiediet vēlreiz.";
@@ -902,6 +904,8 @@ Pirms dzēšanas atjauniniet šos režīmus, lai izmantotu citu modeli.";
 "transcription.error.providerNotAvailable" = "Transkripciijas sniedzējs nav pieejams. Pārbaudiet iestatījumus un mēģiniet vēlreiz.";
 "transcription.error.providerNotAvailable.provider" = "%@ nav pieejams. Pārbaudiet iestatījumus un mēģiniet vēlreiz.";
 "transcription.error.providerNotAvailable.detail" = "%@ nav pieejams: %@";
+"transcription.error.speechAsset.unsupported" = "Šī valoda netiek atbalstīta. Izvēlieties citu valodu.";
+"transcription.error.speechAsset.installation" = "Neizdevās instalēt runas atpazīšanai nepieciešamos failus. Mēģiniet vēlreiz.";
 "transcription.error.modelNotDownloaded" = "Lūdzu lejupielādējiet modeli vispirms";
 "transcription.error.modelNotDownloaded.modelAndMode" = "Režīms %1$@ izmanto modeli %2$@, kas nav lejupielādēts. Lejupielādējiet to Modeļu bibliotēkā.";
 "transcription.error.modelNotDownloaded.model" = "Modelis %1$@ nav lejupielādēts. Lejupielādējiet to Modeļu bibliotēkā.";

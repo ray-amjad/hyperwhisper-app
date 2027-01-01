@@ -33,7 +33,7 @@ internal sealed partial class WindowsLocalApiBackend
         var trimmedText = (request.Text ?? "").Trim();
         var workingMode = BuildWorkingMode(request);
 
-        using var svc = new PostProcessingService();
+        using var svc = PostProcessingService.ForLocalApi();
         string? capturedWarning = null;
         EventHandler<ErrorToastEventArgs> warningHandler = (_, e) => capturedWarning = e.Message;
         svc.WarningOccurred += warningHandler;
@@ -256,48 +256,21 @@ internal sealed partial class WindowsLocalApiBackend
 
         var modeId = req.ModeId?.Trim();
 
-        // Branch 1 — saved mode, no overrides
-        if (!string.IsNullOrEmpty(modeId) && !hasOverride)
-        {
-            if (!Guid.TryParse(modeId, out var guid))
-            {
-                throw WindowsLocalApiFailure.Business(
-                    LocalApiErrorCode.InvalidRequest,
-                    $"'{modeId}' is not a valid mode id");
-            }
-            var stored = ModeService.Instance.GetMode(guid);
-            if (stored == null)
-            {
-                throw WindowsLocalApiFailure.Business(
-                    LocalApiErrorCode.ModeNotFound,
-                    $"No mode with id '{modeId}'");
-            }
-            if (stored.PostProcessingMode == 0)
-            {
-                throw WindowsLocalApiFailure.Business(
-                    LocalApiErrorCode.InvalidRequest,
-                    $"Mode '{stored.Name}' has post-processing disabled. Supply an explicit 'provider' or 'preset' to override.");
-            }
-            return stored;
-        }
-
-        // Branch 2 — saved mode + overrides
         Mode mode;
         if (!string.IsNullOrEmpty(modeId))
         {
-            if (!Guid.TryParse(modeId, out var guid))
+            var stored = LoadSavedMode(modeId);
+            if (!hasOverride)
             {
-                throw WindowsLocalApiFailure.Business(
-                    LocalApiErrorCode.InvalidRequest,
-                    $"'{modeId}' is not a valid mode id");
+                if (stored.PostProcessingMode == 0)
+                {
+                    throw WindowsLocalApiFailure.Business(
+                        LocalApiErrorCode.InvalidRequest,
+                        $"Mode '{stored.Name}' has post-processing disabled. Supply an explicit 'provider' or 'preset' to override.");
+                }
+                return stored;
             }
-            var stored = ModeService.Instance.GetMode(guid);
-            if (stored == null)
-            {
-                throw WindowsLocalApiFailure.Business(
-                    LocalApiErrorCode.ModeNotFound,
-                    $"No mode with id '{modeId}'");
-            }
+
             mode = LocalApiTransientMode.Create(
                 stored,
                 "__local_api_pp_transient__",
@@ -308,7 +281,7 @@ internal sealed partial class WindowsLocalApiBackend
             mode = NewDefaultMode();
         }
 
-        // Branch 3 — apply overrides in order: preset → prompt → provider → model
+        // Apply overrides in order: preset → prompt → provider → model
         if (!string.IsNullOrEmpty(preset))
         {
             mode.Preset = preset;

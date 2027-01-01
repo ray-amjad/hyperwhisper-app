@@ -45,7 +45,7 @@ struct RetryTooShortTests {
     }
 
     @Test func aRetryThatFailsForAnotherReasonKeepsRetryFailed() {
-        let error = TranscriptionError.noSpeechDetected
+        let error = TranscriptionError.noSpeechDetected()
         let failure = TranscriptionRetryController.failedRow(after: error, audioDuration: 0.1)
         #expect(failure.failedReason == error.localizedDescription)
         #expect(failure.text == "Retry failed: \(error.localizedDescription)")
@@ -73,7 +73,7 @@ struct RetryTooShortTests {
     @Test func aRetryWithThatFailsForAnotherReasonKeepsTranscriptionFailed() async throws {
         let persistence = PersistenceController(inMemory: true)
         let row = persistence.createProcessingTranscript(duration: 0.1, mode: "LocNemo", audioFilePath: "/test/tiny2.wav")
-        let error = TranscriptionError.noSpeechDetected
+        let error = TranscriptionError.noSpeechDetected()
 
         await TranscriptActionHandler.markRetryWithFailed(
             row.objectID,

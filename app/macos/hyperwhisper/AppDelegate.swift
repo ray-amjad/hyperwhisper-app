@@ -6,6 +6,7 @@
 //
 
 import Cocoa
+import os
 import Sparkle
 
 /// APP DELEGATE WITH ENHANCED UPDATE LOGGING
@@ -40,6 +41,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// .warning/.critical. Retained for the process lifetime; behavior-neutral
     /// when there is no pressure.
     private var memoryPressureMonitor: MemoryPressureMonitor?
+
+    /// Makes `kill <pid>` quit like the Quit menu item (#1699).
+    private var terminationSignalHandler: TerminationSignalHandler?
 
     /// True once `applicationDidFinishLaunching` has run.
     ///
@@ -88,6 +92,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // once, off the main thread, since removing the rows touches disk.
         DispatchQueue.global(qos: .utility).async {
             CredentialNetworkCache.purgeLegacyCachedCredentialsIfNeeded()
+        }
+
+        // SIGTERM: quit the way the Quit menu item does. `performSelector`, not
+        // the main queue: `terminate` never returns, and a quit running inside a
+        // main-queue block would keep every later block from running.
+        let app = NSApplication.shared
+        terminationSignalHandler = TerminationSignalHandler {
+            AppLogger.ui.info("SIGTERM received, quitting")
+            app.performSelector(onMainThread: #selector(NSApplication.terminate(_:)), with: nil, waitUntilDone: false)
         }
 
         // FIX: Monitor window closing to ensure app returns to accessory mode (hidden from Dock)
@@ -304,8 +317,7 @@ extension AppDelegate: SPUUpdaterDelegate {
     /// Called when updater starts checking for updates
     func updater(_ updater: SPUUpdater, didFinishLoading appcast: SUAppcast) {
         logger.info("Appcast loaded successfully", context: [
-            "itemCount": String(appcast.items.count),
-            "appcastURL": updater.feedURL?.absoluteString ?? "unknown"
+            "itemCount": String(appcast.items.count)
         ])
         
         // Log details about available updates
@@ -328,7 +340,6 @@ extension AppDelegate: SPUUpdaterDelegate {
         
         // Log additional update details
         logger.info("Update details", context: [
-            "fileURL": item.fileURL?.absoluteString ?? "unknown",
             "fileSize": String(item.contentLength),
             "criticalUpdate": String(item.isCriticalUpdate)
         ])
@@ -365,7 +376,6 @@ extension AppDelegate: SPUUpdaterDelegate {
         // Log additional context about the failure
         logger.error("Download failure details", error: error as NSError, context: [
             "updateVersion": item.displayVersionString,
-            "fileURL": item.fileURL?.absoluteString ?? "unknown",
             "expectedSize": String(item.contentLength)
         ])
     }
@@ -406,7 +416,6 @@ extension AppDelegate: SPUUpdaterDelegate {
         let phase = determineUpdatePhase(from: nsError)
         let context = [
             "phase": phase,
-            "feedURL": updater.feedURL?.absoluteString ?? "unknown",
             "automaticChecks": String(updater.automaticallyChecksForUpdates),
             "sessionInProgress": String(updater.sessionInProgress)
         ]
@@ -425,9 +434,7 @@ extension AppDelegate: SPUUpdaterDelegate {
         case 1002: // SUAppcastError
             logger.error("Appcast error - check feed URL and server", error: nsError)
         case 1003: // SURunningFromDiskImageError
-            logger.warning("App running from disk image - cannot update", context: [
-                "appPath": Bundle.main.bundlePath
-            ])
+            logger.warning("App running from disk image - cannot update")
         case 2000: // SURelaunchError
             logger.critical("Failed to relaunch after update", error: nsError)
         case 2001: // SUInstallationError

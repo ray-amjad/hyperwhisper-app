@@ -7,6 +7,7 @@ using HyperWhisper.LocalApi;
 using HyperWhisper.Platform.Abstractions;
 using HyperWhisper.PortableApplication.Persistence;
 using HyperWhisper.PortableApplication.Transcription;
+using HyperWhisper.PortableApplication.ViewModels;
 using HyperWhisper.SharedCore;
 using HyperWhisper.TranscriptionRouting;
 using Microsoft.AspNetCore.Routing;
@@ -61,6 +62,8 @@ var tests = new (string Name, Func<Task> Run)[]
     ,("/transcribe never runs another vendor's cloud model", ApplicationBackendForeignCloudModel)
     ,("legacy engine aliases fold onto a HyperWhisper Cloud tier", ApplicationBackendLegacyEngineAliases)
     ,("a written cloudProvider folds on create and on patch", ApplicationBackendModeWriteFoldsLegacyProvider)
+    ,("PATCH clears nullable mode fields and leaves omitted fields alone", ModePatchNulls)
+    ,("switching back from cloud restores the local model", RestoreLocalModel)
     ,("a mode body's model lands in the field of its engine", ApplicationBackendModelRoutesByEngine)
     ,("a local mode matches the catalog's capability keys", ApplicationBackendLocalModeMatchesCatalogKeys)
     ,("size limits and rejection messages match the shared core", SharedSizeLimits)
@@ -69,6 +72,7 @@ var tests = new (string Name, Func<Task> Run)[]
     ,("a deleted mode_id is MODE_NOT_FOUND and an unknown Parakeet model is MODEL_NOT_FOUND, before any work", MissingModeAndModelAreNotFound)
     ,("a JSON route called with a non-JSON Content-Type is 400 INVALID_REQUEST", JsonContentTypeTests.JsonRoutesRefuseANonJsonContentType)
     ,("exactly one default mode, and its name is fixed", DefaultModeInvariant)
+    ,("mode writes refresh the app and survive a page save", ModeWritesReachTheApp)
     ,("SIGTERM and SIGINT end a process hosting the Local API", SignalsEndTheProcess)
     ,("/recordings filters, counts and pages in SQL with the old match rule", () => InTokyo(RecordingsQueryRunsInSql))
     ,("/recordings reads since and until as UTC in every time zone", () => InTokyo(RecordingsSinceUntilAreUtc))
@@ -178,7 +182,7 @@ static Task ErrorCodeParity()
 {
     var shared = uniffi.hyperwhisper_core.HyperwhisperCoreMethods.LocalApiAllErrorCodes()
         .Select(uniffi.hyperwhisper_core.HyperwhisperCoreMethods.LocalApiErrorCodeWireValue).ToArray();
-    Assert(shared.Length == 14, $"the shared closed set is {shared.Length} codes, not 14");
+    Assert(shared.Length == 15, $"the shared closed set is {shared.Length} codes, not 15");
     Assert(LocalApiErrorCodes.All.SequenceEqual(shared, StringComparer.Ordinal),
         $"head codes drifted from the shared set: {string.Join(',', LocalApiErrorCodes.All)}");
 
@@ -1246,6 +1250,62 @@ static async Task DoubleDispose()
     Assert(!File.Exists(host.DiscoveryPath), "double dispose left discovery behind");
 }
 
+static async Task ModeWritesReachTheApp()
+{
+    using var paths = new TempPaths();
+    var database = new ApplicationDb(paths);
+    var files = new DiskPrivateFiles();
+    var settings = new PortableSettingsService(files, paths);
+    using var shell = new ApplicationShellViewModel(database, settings);
+    await shell.InitializeAsync();
+    var hyper = shell.Modes.Items.Single();
+    var repository = new ModeRepository(database);
+    var history = new HistoryRepository(database);
+    using var workflow = new TranscriptionWorkflow(new NoRecorder(), new NoDevices(), new UnavailableTranscriber(), history);
+    Task? reload = null;
+    var backend = new ApplicationLocalApiBackend(repository, history, workflow, new EmptyCatalog(), files, paths, "1.0",
+        modesChanged: () => reload = shell.ReloadModesAsync());
+
+    async Task AssertReloaded(string step)
+    {
+        await (reload ?? throw new InvalidOperationException($"{step} did not notify the app"));
+        reload = null;
+        var stored = await repository.ListAsync();
+        Assert(stored.Select(m => (m.Id, m.Name, m.Language, m.CustomInstructions, m.IsDefault))
+            .SequenceEqual(shell.Modes.Items.Select(m => (m.Id, m.Name, m.Language, m.CustomInstructions, m.IsDefault))),
+            $"{step} left the Modes page out of sync");
+        Assert(shell.History.AvailableRetryModes.Select(m => m.Id).Order().SequenceEqual(stored.Select(m => m.Id).Order()),
+            $"{step} left stale retry choices");
+    }
+
+    using var create = JsonDocument.Parse(ModeBody("ApiMode"));
+    await backend.CreateModeAsync(create.RootElement, default);
+    await AssertReloaded("POST");
+    var created = shell.Modes.Items.Single(mode => mode.Name == "ApiMode");
+
+    var id = hyper.Id.ToString("D");
+    await backend.PatchModeAsync(id, JsonSerializer.SerializeToElement(new { language = "ja", customInstructions = "Keep names" }), default);
+    await AssertReloaded("PATCH");
+    var editor = shell.Modes.CreateEditor(shell.Modes.Selected);
+    Assert(editor.Language == "ja", "the editor missed the API patch");
+    editor.CustomVocabulary = "Kubernetes";
+    await editor.SaveAsync();
+    var saved = (await repository.ListAsync()).Single(mode => mode.Id == hyper.Id);
+    Assert(saved.Language == "ja" && saved.CustomInstructions == "Keep names" && (saved.CustomVocabulary ?? []).SequenceEqual(["Kubernetes"]),
+        "the page save reverted the API patch");
+
+    Assert(await backend.DeleteModeAsync(id, default), "the API delete failed");
+    await AssertReloaded("DELETE");
+    Assert(shell.Modes.Selected?.Id == created.Id && settings.Get<string>("selectedModeId") == created.Id.ToString("D"),
+        "the remembered selection still names the deleted mode");
+    await shell.Modes.CreateEditor(shell.Modes.Selected).SaveAsync();
+    Assert((await repository.ListAsync()).Single() is { IsDefault: true } remaining && remaining.Id == created.Id,
+        "a page save brought the deleted mode back or moved the default");
+    await backend.PatchModeAsync(id, JsonSerializer.SerializeToElement(new { language = "en" }), default);
+    await backend.DeleteModeAsync(id, default);
+    Assert(reload is null, "a missing-mode write notified the app");
+}
+
 // Issue #536. `PATCH /modes/{id}` is the documented write path, and its rules
 // listed only non-empty / unique / normalize — so it could rename the default
 // mode and flag a second one, leaving the editor showing a disabled Name field
@@ -2186,6 +2246,13 @@ static async Task ApplicationBackendModeContract()
     var created = (await modes.ListAsync()).Single();
     Assert(created.Name == "Ignored", "the ignored-key create stored the wrong name");
 
+    foreach (var key in new[] { "name", "punctuation", "sortOrder" })
+    {
+        var invalid = await Patch(created.Id.ToString("D"), $$"""{"{{key}}":null}""");
+        Assert(invalid.StatusCode == HttpStatusCode.BadRequest && await FailureCode(invalid) == LocalApiErrorCodes.InvalidRequest,
+            $"PATCH accepted null for {key}");
+    }
+
     // --- The wrong-typed boolean. -----------------------------------------
     // `GetBoolean()` raised `InvalidOperationException`, which this head's
     // middleware answers with HTTP 200 ENGINE_UNAVAILABLE — a caller who sent a
@@ -2640,8 +2707,7 @@ static async Task ApplicationBackendForeignCloudModel()
     Assert(pinnedWire == "nova-3-medical" && pinnedLabel == pinnedWire,
         "re-asserting the mode's own engine dropped its saved sub-model");
 
-    // 5. HyperWhisper Cloud is exempt from the guard, because the send path
-    //    validates the column against the mode's ACCURACY TIER instead. The tier
+    // 5. HyperWhisper Cloud validates the inherited model against the tier. The tier
     //    is seeded explicitly in both halves: leaving it to the entity default
     //    would make the first assertion pass for a reason that has nothing to do
     //    with the behaviour being pinned.
@@ -2651,8 +2717,7 @@ static async Task ApplicationBackendForeignCloudModel()
         "deepgram", "nova-3-general", "cloud", storedTier: "elevenLabsScribeV2");
     Assert(cloudWire == "scribe_v2" && cloudLabel == cloudWire,
         $"engine 'cloud' dispatched '{cloudWire}' rather than the Scribe v2 tier's model");
-    //    b. An id the tier DOES serve is kept — the exemption is real, not an
-    //       accident of which tier the test happened to seed.
+    //    b. An id the tier DOES serve is kept, even across a provider switch.
     var (cloudPinnedLabel, cloudPinnedWire) = await Mixed(
         "deepgram", "nova-3-medical", "cloud", storedTier: "deepgramNova3");
     Assert(cloudPinnedWire == "nova-3-medical" && cloudPinnedLabel == cloudPinnedWire,
@@ -2862,6 +2927,19 @@ static async Task ApplicationBackendLegacyEngineAliases()
     // 7. `engine: "cloud"` keeps its own meaning. It is NOT a catalog alias, so
     //    it must reach HyperWhisper Cloud without inferring any tier — the
     //    baseline mode's tier is what runs.
+    var fresh = await Run("hyperwhisper");
+    Assert(fresh.Mode.CloudTranscriptionModel == "" && fresh.Wire.RoutedModel == "scribe_v2",
+        "the empty Cloud default and the tier's wire model must stay distinct");
+    var switched = await Run("hyperwhisper", useStoredMode: true, seed: mode =>
+        mode.CloudAccuracyTier = "elevenLabsScribeV2");
+    Assert(switched.Mode.CloudTranscriptionModel == "" && switched.Wire.RoutedModel == "scribe_v2",
+        "switching from Deepgram kept a foreign model or changed the tier's wire model");
+    var legacy = await Run("hyperwhisper", useStoredMode: true, seed: mode =>
+    {
+        mode.CloudProvider = "hyperwhisper";
+        mode.CloudTranscriptionModel = "default";
+    });
+    Assert(legacy.Mode.CloudTranscriptionModel == "default", "reasserting Cloud rewrote its legacy id");
     var plain = await Run("cloud", useStoredMode: true, seed: mode =>
         mode.CloudAccuracyTier = "elevenLabsScribeV2");
     Assert(plain.Mode.CloudProvider == "hyperwhisper" && plain.Mode.CloudAccuracyTier == "elevenLabsScribeV2",
@@ -3012,6 +3090,86 @@ static async Task ApplicationBackendModeWriteFoldsLegacyProvider()
         "an explicit null cloudProvider was not cleared");
 }
 
+static async Task ModePatchNulls()
+{
+    using var paths = new TempPaths();
+    var database = new ApplicationDb(paths);
+    await using (var context = database.CreateContext()) await context.Database.EnsureCreatedAsync();
+    var history = new HistoryRepository(database);
+    using var workflow = new TranscriptionWorkflow(new NoRecorder(), new NoDevices(), new UnavailableTranscriber(), history);
+    var backend = new ApplicationLocalApiBackend(new ModeRepository(database), history, workflow, new EmptyCatalog(), new DiskPrivateFiles(), paths, "1.0");
+    var created = await backend.CreateModeAsync(Json(ModeBody("Nullable", model: "cloud", extra: """
+        "customInstructions":"brief","userSystemPrompt":"formal","languageModel":"example",
+        "cloudTranscriptionModel":"example","cloudTranscriptionDomain":"medical","cloudProvider":"deepgram",
+        "postProcessingMode":1,"postProcessingProvider":"openai","englishSpelling":"british","geminiCustomPrompt":"names"
+        """)), default);
+    var id = created.GetProperty("id").GetString()!;
+    async Task<JsonElement> Patch(string body) => (await backend.PatchModeAsync(id, Json(body), default))!.Value;
+    var repeated = await Patch("""{"postProcessingMode":1,"postProcessingProvider":null}""");
+    Assert(repeated.GetProperty("postProcessingMode").GetInt32() == 1
+        && repeated.GetProperty("postProcessingProvider").ValueKind == JsonValueKind.Null,
+        "repeating the enabled mode prevented clearing its provider");
+    await Patch("""{"postProcessingProvider":"openai"}""");
+    var tier = await Patch("""{"cloudAccuracyTier":null}""");
+    Assert(tier.GetProperty("cloudAccuracyTier").ValueKind == JsonValueKind.Null &&
+        tier.GetProperty("cloudPostProcessingModel").ValueKind == JsonValueKind.String, "null and omission were confused");
+    var model = await Patch("""{"cloudPostProcessingModel":null}""");
+    Assert(model.GetProperty("cloudPostProcessingModel").ValueKind == JsonValueKind.Null, "cloud model did not clear");
+    var folded = await Patch("""{"cloudProvider":"googlespeech","cloudAccuracyTier":null}""");
+    Assert(folded.GetProperty("cloudAccuracyTier").ValueKind == JsonValueKind.Null, "inference overrode explicit null");
+    string[] fields = ["customInstructions", "userSystemPrompt", "languageModel", "cloudTranscriptionModel",
+        "cloudTranscriptionDomain", "cloudProvider", "postProcessingProvider", "englishSpelling", "geminiCustomPrompt"];
+    await Patch(JsonSerializer.Serialize(fields.ToDictionary(key => key, _ => (string?)null)));
+    await Patch("""{"language":"fr","unknownField":null}""");
+    var saved = (await backend.GetModeAsync(id, default))!.Value;
+    foreach (var key in fields.Append("cloudAccuracyTier").Append("cloudPostProcessingModel"))
+        Assert(created.GetProperty(key).ValueKind == JsonValueKind.String && saved.GetProperty(key).ValueKind == JsonValueKind.Null,
+            $"cleared {key} did not survive a later PATCH and GET");
+    Assert(saved.GetProperty("language").GetString() == "fr", "an unknown null field blocked an unrelated edit");
+    await AssertThrowsAsync<ArgumentException>(() => Patch("""{"postProcessingMode":2}"""));
+    foreach (var key in new[] { "cloudAccuracyTier", "cloudPostProcessingModel" })
+        await AssertThrowsAsync<ArgumentException>(() => backend.CreateModeAsync(
+            Json(ModeBody("Invalid", extra: $$""" "{{key}}":null """)), default).AsTask());
+}
+
+static async Task RestoreLocalModel()
+{
+    using var paths = new TempPaths();
+    var database = new ApplicationDb(paths);
+    await using (var context = database.CreateContext()) await context.Database.EnsureCreatedAsync();
+    var history = new HistoryRepository(database);
+    using var workflow = new TranscriptionWorkflow(new NoRecorder(), new NoDevices(), new UnavailableTranscriber(), history);
+    var backend = new ApplicationLocalApiBackend(new ModeRepository(database), history, workflow, new FullCatalog(), new DiskPrivateFiles(), paths, "1.0");
+    foreach (var (engine, model) in new[] { ("whisper", "medium"), ("parakeet", "parakeet-v2") })
+    {
+        var created = await backend.CreateModeAsync(Json(ModeBody(engine, model: model,
+            extra: $$""" "localEngine":"{{engine}}" """)), default);
+        var id = created.GetProperty("id").GetString()!;
+        foreach (var cloudPatch in new[] { """{"providerType":"cloud"}""", """{"model":"cloud"}""" })
+        {
+            var cloud = (await backend.PatchModeAsync(id, Json(cloudPatch), default))!.Value;
+            Assert(cloud.GetProperty("model").GetString() == "cloud", "cloud sentinel missing");
+            var local = (await backend.PatchModeAsync(id, Json("""{"providerType":"local"}"""), default))!.Value;
+            var saved = (await backend.GetModeAsync(id, default))!.Value;
+            foreach (var mode in new[] { local, saved })
+                Assert(mode.GetProperty("providerType").GetString() == "local" && mode.GetProperty("model").GetString() == model,
+                    $"returning from cloud lost {model}");
+        }
+    }
+    var legacy = new HyperWhisper.Data.Entities.Mode { Name = "Legacy", ProviderType = "local", Model = "tiny" };
+    await new ModeRepository(database).UpsertAsync(legacy);
+    await backend.PatchModeAsync(legacy.Id.ToString(), Json("""{"model":"cloud"}"""), default);
+    var restored = (await backend.PatchModeAsync(legacy.Id.ToString(), Json("""{"providerType":"local"}"""), default))!.Value;
+    Assert(restored.GetProperty("model").GetString() == "tiny", "the cloud sentinel overwrote the only local id");
+
+    var cloudOnly = await backend.CreateModeAsync(Json(ModeBody("No previous model", model: "cloud")), default);
+    var cloudId = cloudOnly.GetProperty("id").GetString()!;
+    await AssertThrowsAsync<ArgumentException>(() => backend.PatchModeAsync(cloudId,
+        Json("""{"providerType":"local"}"""), default).AsTask());
+    var named = (await backend.PatchModeAsync(cloudId, Json("""{"providerType":"local","model":"small"}"""), default))!.Value;
+    Assert(named.GetProperty("model").GetString() == "small", "an explicit model did not override the cloud sentinel");
+}
+
 // Issue #1687. `model` was written into `Model` and `ModelType` (the Whisper
 // field) for every engine, and `NormalizeMode` then put the stored Parakeet
 // model back into `Model`. So a PATCH that changed a Parakeet mode's model
@@ -3052,7 +3210,11 @@ static async Task ApplicationBackendModelRoutesByEngine()
     //    to the engine the same PATCH asks for, and the Whisper model stays.
     var whisper = LocalMode("Whisper", 1, "whisper", null, "small");
     await modes.UpsertAsync(whisper);
-    _ = await backend.PatchModeAsync(whisper.Id.ToString(), Json(""" {"model":"parakeet-v2","localEngine":"parakeet"} """), CancellationToken.None);
+    var switched = (await backend.PatchModeAsync(whisper.Id.ToString(), Json(""" {"model":"parakeet-v2","localEngine":"parakeet"} """), CancellationToken.None))!.Value;
+    var fetched = (await backend.GetModeAsync(whisper.Id.ToString(), default))!.Value;
+    var listed = (await backend.GetModesAsync(default)).Single(item => item.GetProperty("id").GetGuid() == whisper.Id);
+    foreach (var mode in new[] { switched, fetched, listed })
+        Assert(mode.GetProperty("model").GetString() == "parakeet-v2", "the API returned the inactive Whisper model");
     row = await Stored(whisper.Id);
     Assert(row.LocalEngine == "parakeet" && row.LocalParakeetModel == "parakeet-v2",
         $"PATCH localEngine+model stored '{row.LocalEngine}'/'{row.LocalParakeetModel}' (issue #1687)");

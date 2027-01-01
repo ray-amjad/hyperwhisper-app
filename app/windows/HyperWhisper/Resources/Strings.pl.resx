@@ -729,6 +729,9 @@
   </data>
 
   <!-- Error Messages -->
+  <data name="errors.insufficientCredits" xml:space="preserve">
+    <value>Niewystarczające kredyty. Dodaj więcej kredytów w Ustawieniach.</value>
+  </data>
   <data name="errors.noSpeechDetected" xml:space="preserve">
     <value>Nie wykryto mowy w nagraniu.</value>
   </data>
@@ -1095,6 +1098,9 @@ Tej operacji nie można cofnąć.</value>
 
 Musisz mieć co najmniej jeden tryb.</value>
   </data>
+  <data name="mode.editor.delete.failed.message" xml:space="preserve">
+    <value>Nie udało się usunąć trybu. Spróbuj ponownie.</value>
+  </data>
   <!-- Settings - Shortcuts (additional) -->
   <data name="settings.shortcuts.toggle.label" xml:space="preserve">
     <value>Przełącz nagrywanie</value>
@@ -1106,7 +1112,13 @@ Musisz mieć co najmniej jeden tryb.</value>
     <value>Zmień tryb</value>
   </data>
   <data name="settings.shortcuts.tooltip" xml:space="preserve">
-    <value>Kliknij i naciśnij klawisze, których chcesz użyć</value>
+    <value>Kliknij tutaj i naciśnij kombinację klawiszy lub przycisk myszy 4 albo 5.</value>
+  </data>
+  <data name="settings.shortcuts.mouseButton" xml:space="preserve">
+    <value>Przycisk myszy {0}</value>
+  </data>
+  <data name="settings.models.unloadIdle" xml:space="preserve">
+    <value>Zwolnij pamięć zajmowaną przez lokalne modele mowy po 1 minucie bezczynności</value>
   </data>
   <data name="settings.shortcuts.error.singleModifier" xml:space="preserve">
     <value>Skróty z jednym klawiszem modyfikującym, takim jak Ctrl, Alt, Shift lub Win, nie są obsługiwane. Użyj klawisza z modyfikatorami albo skrótu z kilkoma modyfikatorami, na przykład Ctrl+Win.</value>
@@ -1347,6 +1359,9 @@ Możesz pobrać go ponownie później.</value>
   </data>
   <data name="errors.fileTranscriptionBusy" xml:space="preserve">
     <value>Trwa już nagrywanie lub transkrypcja pliku. Spróbuj ponownie z plikiem, gdy się zakończy.</value>
+  </data>
+  <data name="errors.audioTooLong" xml:space="preserve">
+    <value>Użyj krótszego nagrania. Nagranie trwa około {0} s. Limit dla {2} wynosi {1} s.</value>
   </data>
   <data name="errors.fileTooLarge" xml:space="preserve">
     <value>Plik jest za duży dla tego dostawcy. Maksymalny rozmiar: {0}</value>
@@ -1600,7 +1615,7 @@ Możesz pobrać go ponownie później.</value>
     <value>Niestandardowy skrót</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.custom.tooltip" xml:space="preserve">
-    <value>Kliknij i naciśnij klawisze dla push-to-talk</value>
+    <value>Kliknij tutaj i naciśnij kombinację klawiszy lub przycisk myszy 4 albo 5.</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.doublePress" xml:space="preserve">
     <value>Podwójne naciśnięcie blokuje nagrywanie</value>

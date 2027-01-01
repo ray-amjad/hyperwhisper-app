@@ -729,6 +729,9 @@
   </data>
 
   <!-- Error Messages -->
+  <data name="errors.insufficientCredits" xml:space="preserve">
+    <value>額度不足。請在設定中新增更多額度。</value>
+  </data>
   <data name="errors.noSpeechDetected" xml:space="preserve">
     <value>錄音中未偵測到語音。</value>
   </data>
@@ -1095,6 +1098,9 @@
 
 您必須至少保留一個模式。</value>
   </data>
+  <data name="mode.editor.delete.failed.message" xml:space="preserve">
+    <value>無法刪除此模式。請再試一次。</value>
+  </data>
   <!-- Settings - Shortcuts (additional) -->
   <data name="settings.shortcuts.toggle.label" xml:space="preserve">
     <value>切換錄音</value>
@@ -1106,7 +1112,13 @@
     <value>變更模式</value>
   </data>
   <data name="settings.shortcuts.tooltip" xml:space="preserve">
-    <value>點擊後按下你想使用的按鍵</value>
+    <value>按一下這裡，然後按下組合鍵或滑鼠按鍵 4 或 5。</value>
+  </data>
+  <data name="settings.shortcuts.mouseButton" xml:space="preserve">
+    <value>滑鼠按鍵 {0}</value>
+  </data>
+  <data name="settings.models.unloadIdle" xml:space="preserve">
+    <value>本機語音模型閒置 1 分鐘後從記憶體卸載</value>
   </data>
   <data name="settings.shortcuts.error.singleModifier" xml:space="preserve">
     <value>不支援僅使用 Ctrl、Alt、Shift 或 Win 等單一修飾鍵的快速鍵。請使用搭配修飾鍵的按鍵，或 Ctrl+Win 這類多修飾鍵的快速鍵。</value>
@@ -1347,6 +1359,9 @@
   </data>
   <data name="errors.fileTranscriptionBusy" xml:space="preserve">
     <value>已有錄音或檔案轉錄正在進行。完成後請重新嘗試該檔案。</value>
+  </data>
+  <data name="errors.audioTooLong" xml:space="preserve">
+    <value>請使用較短的音訊。這段音訊約為 {0} 秒。{2} 最多支援 {1} 秒。</value>
   </data>
   <data name="errors.fileTooLarge" xml:space="preserve">
     <value>檔案過大，此服務商無法處理。檔案大小上限：{0}</value>
@@ -1599,7 +1614,7 @@
     <value>自訂快捷鍵</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.custom.tooltip" xml:space="preserve">
-    <value>點擊並按下按鍵以設定 Push-to-Talk</value>
+    <value>按一下這裡，然後按下組合鍵或滑鼠按鍵 4 或 5。</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.doublePress" xml:space="preserve">
     <value>雙擊鎖定錄音</value>

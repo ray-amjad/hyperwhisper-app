@@ -374,7 +374,7 @@ class KeychainManager {
                         migrationSuccess = false
                     }
                 } catch {
-                    AppLogger.settings.error("Failed to migrate \(keyType.displayName, privacy: .public): \(error, privacy: .public)")
+                    AppLogger.settings.error("Failed to migrate \(keyType.displayName, privacy: .public): \(AppLogger.errorSummary(error), privacy: .public)")
                     migrationSuccess = false
                 }
             }

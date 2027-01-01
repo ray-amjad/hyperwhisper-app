@@ -103,7 +103,8 @@ public sealed record CloudTranscriptionFailure(
     string Message,
     CloudTranscriptionProvider Provider,
     int? HttpStatus = null,
-    int? RetryAfterSeconds = null);
+    int? RetryAfterSeconds = null,
+    double? CreditsCharged = null);
 
 public sealed record CloudTranscript(
     string Text,

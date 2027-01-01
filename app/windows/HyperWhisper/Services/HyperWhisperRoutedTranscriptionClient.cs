@@ -165,7 +165,7 @@ internal static class HyperWhisperRoutedTranscriptionClient
                 buildRequest: () => ClientInfoHeaders.Apply(
                     BuildRoutedRequest(sttProviderHeader, coreParams with { @licenseKey = licenseKey })),
                 // Not on RustSingleShot: this sequence needs its own give-up
-                // mapper — MapRoutedError below adds the 402 credit / 413 size
+                // mapper — MapRoutedError below adds the 402 credit / 413 upload limit
                 // context from the body — and its own tail, the single
                 // "  Completed · totalMs=… · chars=…" line at the end of this
                 // method.
@@ -230,7 +230,7 @@ internal static class HyperWhisperRoutedTranscriptionClient
 
     /// <summary>
     /// Map a non-2xx routed response into a TranscriptionException, enriching the
-    /// 402 credit context + 413 size context from the response body (mirrors the
+    /// 402 credit context + 413 upload limit context from the response body (mirrors the
     /// deleted native handleHTTPError). Called by the retry wrapper on give-up.
     /// </summary>
     private static TranscriptionException MapRoutedError(
@@ -244,17 +244,7 @@ internal static class HyperWhisperRoutedTranscriptionClient
         }
         catch (HwTranscriptionException ex)
         {
-            var (remaining, required) = RustCoreMapping.CreditContext(resp);
-            var (tooBigBytes, tooBigLimit) = RustCoreMapping.FileTooLargeContext(resp);
-            return RustCoreMapping.MapTranscriptionError(
-                ex,
-                providerDisplayName,
-                httpStatusCode: (int)resp.@status,
-                insufficientCredits: resp.@status == 402,
-                creditsRemaining: remaining,
-                creditsRequired: required,
-                fileTooLargeBytes: tooBigBytes,
-                fileTooLargeLimit: tooBigLimit);
+            return RustCoreMapping.MapBackendError(ex, providerDisplayName, resp);
         }
     }
 

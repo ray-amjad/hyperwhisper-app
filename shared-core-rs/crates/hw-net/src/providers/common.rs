@@ -48,7 +48,7 @@ pub enum VocabularyMode {
 
 /// Replace every whitespace run and comma in `term` with a single `_`.
 /// See [`VocabularyMode::Terms`] for why Mistral needs this.
-fn underscore_separators(term: &str) -> String {
+pub(super) fn underscore_separators(term: &str) -> String {
     // Split on the characters Voxtral forbids and rejoin with a single "_".
     // Working on segments rather than substituting in place is what preserves a
     // term's OWN underscores: "__init__" contains no whitespace and no comma, so

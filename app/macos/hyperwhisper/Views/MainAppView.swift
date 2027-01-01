@@ -628,7 +628,10 @@ struct MenuBarItems: View {
     /// Called on appear and when shortcuts change.
     private func updateShortcutDisplay() {
         // First, check if there's a configured toggle recording shortcut
-        if let shortcut = KeyboardShortcuts.getShortcut(for: .toggleRecordingWithTranscription),
+        if KeyboardShortcuts.Name.toggleUsesRightCommand {
+            menuKeyboardShortcut = nil
+            pttHintText = PushToTalkMode.rightCommand.localizedName
+        } else if let shortcut = KeyboardShortcuts.getShortcut(for: .toggleRecordingWithTranscription),
            let keyboardShortcut = makeKeyboardShortcut(from: shortcut) {
             // User has a valid toggle shortcut configured - show it
             menuKeyboardShortcut = keyboardShortcut
@@ -664,6 +667,8 @@ struct MenuBarItems: View {
             return "Hold ⌥"
         case .rightOption:
             return "Hold ⌥"
+        case .rightCommand:
+            return "settings.shortcuts.pushToTalk.holdRightCommand".localized
         case .fnControl:
             return "Hold FN+⌃"
         case .fnOption:
@@ -926,35 +931,8 @@ struct MenuBarItems: View {
         }
     }
     
-    /// Opens the main window and brings the app to front
     private func openMainWindow() {
-        // The user asked for this window, so `launchMinimized` must not take it
-        // away 0.3s later. On a login-item launch the WindowGroup is never
-        // rendered, so THIS can be the first main-window appearance of the
-        // process — see HyperWhisperApp.suppressLaunchMinimizedHide().
-        HyperWhisperApp.suppressLaunchMinimizedHide()
-
-        // Activate the app
-        NSApp.activate(ignoringOtherApps: true)
-
-        // STEP 1: Check the stored window reference first (most reliable)
-        // This avoids timing issues where the window exists but hasn't had its identifier set yet
-        if let mainWindow = MainWindowStore.window {
-            mainWindow.makeKeyAndOrderFront(nil)
-            return
-        }
-
-        // STEP 2: Fallback - search by identifier
-        if let mainWindow = NSApplication.shared.windows.first(where: { window in
-            window.identifier == .hyperwhisperMainWindow
-        }) {
-            mainWindow.makeKeyAndOrderFront(nil)
-            return
-        }
-
-        // STEP 3: If no main window exists (e.g., when showInDock is false and the last window was closed),
-        // ask SwiftUI to create/open the WindowGroup identified as "mainWindow".
-        openWindow(id: "mainWindow")
+        MainWindowStore.show(openWindow: openWindow)
     }
 
     /// Opens file picker and starts transcription with the selected mode

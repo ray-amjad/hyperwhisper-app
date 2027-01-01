@@ -15,9 +15,10 @@ import Foundation
 import ApplicationServices
 
 /// Sentence-terminal characters. If the last non-whitespace character before
-/// the caret is one of these, the caret is treated as start-of-sentence.
+/// the caret is one of these, the caret is treated as start-of-sentence. A line
+/// break is one too, but it is whitespace, so `classifyPreceding` checks it first.
 fileprivate let autocapitalizeSentenceTerminators: Set<Character> = [
-    ".", "!", "?", "…", "¡", "¿", ";", "\n", "\r"
+    ".", "!", "?", "…", "¡", "¿", ";"
 ]
 
 enum AutocapitalizeInsert {
@@ -89,21 +90,25 @@ extension AccessibilityHelper {
                 &valueRef
             )
             guard valueResult == .success, let full = valueRef as? String else { return .unknown }
-            // Approximate slice: AX offsets are UTF-16 but for "what's the last
-            // non-whitespace char before the caret" the exact alignment doesn't
-            // matter — we only need a representative tail.
-            let endOffset = max(0, min(range.location, full.count))
-            let endIdx = full.index(full.startIndex, offsetBy: endOffset, limitedBy: full.endIndex) ?? full.endIndex
-            preceding = String(full[..<endIdx])
+            preceding = Self.textBeforeCaret(full, utf16Offset: range.location)
         }
 
         return Self.classifyPreceding(preceding)
     }
 
+    /// AX offsets count UTF-16 units. Counting characters instead reads past the caret when
+    /// an emoji stands before it, and a line break found there would decide wrongly (#3118).
+    static func textBeforeCaret(_ text: String, utf16Offset: Int) -> String {
+        let text = text as NSString
+        return text.substring(to: max(0, min(utf16Offset, text.length)))
+    }
+
     /// Pure helper exposed for unit testing.
     static func classifyPreceding(_ preceding: String) -> CursorContext {
-        // Walk back over whitespace; first non-whitespace char decides.
+        // Walk back over whitespace; a line break or the first non-whitespace
+        // char decides. The caret on a new line starts a sentence (#3118).
         for char in preceding.reversed() {
+            if char.isNewline { return .startOfSentence }
             if char.isWhitespace { continue }
             if autocapitalizeSentenceTerminators.contains(char) {
                 return .startOfSentence

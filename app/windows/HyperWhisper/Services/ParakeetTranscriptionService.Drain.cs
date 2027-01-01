@@ -171,6 +171,7 @@ public partial class ParakeetTranscriptionService
                 {
                     _inFlightDrainCts = null;
                     _inFlightDrainTask = null;
+                    RestartIdleTimerLocked();
                 }
             }
 

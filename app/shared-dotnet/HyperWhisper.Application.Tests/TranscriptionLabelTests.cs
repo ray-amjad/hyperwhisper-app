@@ -85,6 +85,9 @@ static class TranscriptionLabelTests
         // #1908: the retired 1.0 id reads as its successor.
         var retired = TranscriptionLabels.ForMode(Cloud("grok", model: "grok-voice-transcribe-1.0"))!;
         Check(retired.ModelName == "Grok Voice Transcribe 2", $"retired Grok id read '{retired.ModelName}'");
+        var soniox = TranscriptionLabels.ForMode(Cloud("soniox", model: "STT-ASYNC-V5"))!;
+        Check(soniox.ModelId == "stt-async-v6" && soniox.ModelName == "Async v6",
+            $"retired Soniox id read '{soniox.ModelId}' / '{soniox.ModelName}'");
         var openai = TranscriptionLabels.ForMode(Cloud("openai", model: "gpt-4o-transcribe"))!;
         Check(openai.VendorName == "OpenAI" && openai.ModelName == "GPT-4o Transcribe" && openai.LogoAssetName == "providerOpenAI",
             $"OpenAI own key read {openai.VendorName} / {openai.ModelName} / {openai.LogoAssetName}");

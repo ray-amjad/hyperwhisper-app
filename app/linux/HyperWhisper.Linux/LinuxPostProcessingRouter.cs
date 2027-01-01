@@ -37,6 +37,24 @@ internal sealed class LinuxPostProcessingRouter : ITranscriptionPostProcessor, I
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
         ArgumentNullException.ThrowIfNull(mode);
+        var result = await ProcessProviderAsync(transcript, mode, applicationContext, recordingId, cancellationToken)
+            .ConfigureAwait(false);
+        if (result.WasApplied && SharedCoreBridge.CleanupDroppedContent(
+                mode.Preset, mode.UserSystemPrompt, transcript, result.Text))
+        {
+            return PortablePostProcessingResult.Skipped(
+                transcript, "postprocessing.rejectedresponse", "The cleanup omitted part of the transcript.");
+        }
+        return result;
+    }
+
+    private async Task<PortablePostProcessingResult> ProcessProviderAsync(
+        string transcript,
+        Mode mode,
+        ApplicationContextSnapshot? applicationContext,
+        Guid? recordingId,
+        CancellationToken cancellationToken)
+    {
         if (mode.PostProcessingMode == 2
             && string.Equals(mode.PostProcessingProvider, "local_llm", StringComparison.OrdinalIgnoreCase))
             return await _local.ProcessAsync(transcript, mode, applicationContext, cancellationToken).ConfigureAwait(false);

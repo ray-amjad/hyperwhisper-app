@@ -320,7 +320,10 @@ enum RustCoreMapping {
             // ProviderUnavailable): a `per-platform` row in the vectors.
             return .serverError(statusCode: status ?? 0, message: "Provider unavailable")
         case .noSpeech:
-            return .noSpeechDetected
+            if case .ChargedNoSpeech(let credits) = error {
+                return .noSpeechDetected(credits: credits)
+            }
+            return .noSpeechDetected()
         case .invalidRequest:
             // 400-class. Surface as a server error carrying the upstream message
             // and the HTTP status (the status is diagnostic). The .NET heads say

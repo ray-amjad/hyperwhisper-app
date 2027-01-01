@@ -10,6 +10,11 @@ using HyperWhisper.SharedCore;
 
 namespace HyperWhisper.PortableApplication.ViewModels;
 
+public sealed class TranscriptionSavedEventArgs(Guid transcriptId) : EventArgs
+{
+    public Guid TranscriptId { get; } = transcriptId;
+}
+
 public sealed class TranscriptionWorkflowViewModel : ViewModelBase, IDisposable
 {
     private readonly TranscriptionWorkflow _workflow;
@@ -150,7 +155,7 @@ public sealed class TranscriptionWorkflowViewModel : ViewModelBase, IDisposable
     public ICommand TranscribeFileCommand { get; }
     public ICommand RefreshDevicesCommand { get; }
     /// <summary>Raised once for each transcription the workflow completes, during an import too.</summary>
-    public event EventHandler? TranscriptionSaved;
+    public event EventHandler<TranscriptionSavedEventArgs>? TranscriptionSaved;
 
     public void RefreshDevices() => _workflow.RefreshDevices();
     public Task StartAsync(CancellationToken cancellationToken = default) => _workflow.StartRecordingAsync(cancellationToken);
@@ -461,7 +466,7 @@ public sealed class TranscriptionWorkflowViewModel : ViewModelBase, IDisposable
         ((AsyncCommand)StopCommand).RaiseCanExecuteChanged();
         ((AsyncCommand)CancelCommand).RaiseCanExecuteChanged();
         ((AsyncCommand)TranscribeFileCommand).RaiseCanExecuteChanged();
-        if (completedNow) TranscriptionSaved?.Invoke(this, EventArgs.Empty);
+        if (completedNow) TranscriptionSaved?.Invoke(this, new(snapshot.CompletedTranscriptId));
     }
 
     private void BeginImport()

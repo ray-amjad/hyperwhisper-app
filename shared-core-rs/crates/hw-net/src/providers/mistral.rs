@@ -41,6 +41,7 @@
 //! so this is a benign, intentional unification with the other providers.
 
 use crate::contract::{HttpRequest, HttpResponse, TranscribeParams, Transcript, TranscriptionError};
+use crate::helpers::keyword_boost_terms;
 use crate::providers::common::{self, Auth, OpenAiStyleSpec, VocabularyMode};
 
 /// Mistral transcription endpoint.
@@ -85,9 +86,53 @@ pub fn build_transcribe_request(
     common::build_openai_style(params, &spec())
 }
 
-/// Parse the Mistral transcription response (`{ "text": "..." }`).
-pub fn parse_transcribe_response(resp: &HttpResponse) -> Result<Transcript, TranscriptionError> {
-    common::parse_text_response(resp)
+/// Parse the response with the same vocabulary used to build the request.
+pub fn parse_transcribe_response(
+    resp: &HttpResponse,
+    vocabulary: &[String],
+) -> Result<Transcript, TranscriptionError> {
+    let mut transcript = common::parse_text_response(resp)?;
+    if transcript.text.contains('_') && !vocabulary.is_empty() {
+        restore_bias_terms(&mut transcript.text, vocabulary);
+    }
+    Ok(transcript)
+}
+
+/// Voxtral can echo a joined phrase verbatim. Prefer literal underscores and
+/// match the longest whole term first, scanning only the original transcript.
+fn restore_bias_terms(text: &mut String, vocabulary: &[String]) {
+    let terms = keyword_boost_terms(vocabulary, Some(MAX_CONTEXT_BIAS_TERMS));
+    let mut replacements = Vec::new();
+    for term in &terms {
+        let sent = common::underscore_separators(term);
+        if sent.contains('_') && !terms.contains(&sent) {
+            replacements.push((sent, term));
+        }
+    }
+    if replacements.is_empty() {
+        return;
+    }
+    replacements.sort_by_key(|(sent, _)| std::cmp::Reverse(sent.len()));
+
+    let is_word = |c: char| c.is_alphanumeric() || c == '_';
+    let mut restored = String::with_capacity(text.len());
+    let mut cursor = 0;
+    for (start, _) in text.char_indices() {
+        if start < cursor || text[..start].chars().next_back().is_some_and(is_word) {
+            continue;
+        }
+        if let Some((sent, term)) = replacements.iter().find(|(sent, _)| {
+            text[start..]
+                .strip_prefix(sent)
+                .is_some_and(|tail| !tail.starts_with(is_word))
+        }) {
+            restored.push_str(&text[cursor..start]);
+            restored.push_str(term);
+            cursor = start + sent.len();
+        }
+    }
+    restored.push_str(&text[cursor..]);
+    *text = restored;
 }
 
 #[cfg(test)]
@@ -234,7 +279,52 @@ mod tests {
             headers: vec![],
             body: br#"{"text":"bonjour"}"#.to_vec(),
         };
-        assert_eq!(parse_transcribe_response(&resp).unwrap().text, "bonjour");
+        assert_eq!(
+            parse_transcribe_response(&resp, &[]).unwrap().text,
+            "bonjour"
+        );
+    }
+
+    #[test]
+    fn restores_only_whole_exact_bias_terms_once() {
+        let vocabulary = [
+            "HyperWhisper  Cloud",
+            "my_var name",
+            "my var",
+            "snake case",
+            "snake_case",
+            "New York",
+            "New York-based team",
+            "Smith, Jr.",
+        ]
+        .map(String::from);
+        let resp = HttpResponse {
+            status: 200,
+            headers: vec![],
+            body: r#"{"text":"HyperWhisper_Cloud, my_var_name snake_case New_York-based_team Smith_Jr. new_york éNew_York New_York_2"}"#
+                .as_bytes().to_vec(),
+        };
+        assert_eq!(
+            parse_transcribe_response(&resp, &vocabulary).unwrap().text,
+            "HyperWhisper Cloud, my_var name snake_case New York-based team Smith, Jr. new_york éNew_York New_York_2"
+        );
+    }
+
+    #[test]
+    fn restores_only_terms_within_the_request_cap() {
+        let mut vocabulary: Vec<_> = (0..MAX_CONTEXT_BIAS_TERMS)
+            .map(|i| format!("term {i}"))
+            .collect();
+        vocabulary.push("term 100".into());
+        let resp = HttpResponse {
+            status: 200,
+            headers: vec![],
+            body: br#"{"text":"term_99 term_100"}"#.to_vec(),
+        };
+        assert_eq!(
+            parse_transcribe_response(&resp, &vocabulary).unwrap().text,
+            "term 99 term_100"
+        );
     }
 
     #[test]
@@ -245,7 +335,7 @@ mod tests {
             body: br#"{"message":"Unauthorized"}"#.to_vec(),
         };
         assert_eq!(
-            parse_transcribe_response(&unauthorized).unwrap_err(),
+            parse_transcribe_response(&unauthorized, &[]).unwrap_err(),
             TranscriptionError::Unauthorized
         );
 
@@ -255,7 +345,7 @@ mod tests {
             body: br#"{"message":"invalid audio"}"#.to_vec(),
         };
         assert_eq!(
-            parse_transcribe_response(&bad).unwrap_err(),
+            parse_transcribe_response(&bad, &[]).unwrap_err(),
             TranscriptionError::BadRequest {
                 status: 422,
                 message: "invalid audio".to_string()

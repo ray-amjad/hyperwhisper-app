@@ -366,7 +366,7 @@ enum TranscriptionDiagnosticsService {
 
         var extras: [String: Any] = [
             "audio_file_exists": audioFileExists,
-            "audio_file_extension": audioFileExtension,
+            "audio_file_extension": AudioConstants.diagnosticAudioFormat(audioFileExtension),
             "audio_file_size_bytes": audio.fileSizeBytes,
             "audio_duration_seconds": audio.durationSeconds,
             "audio_peak_dbfs": audio.peakDbfs,
@@ -485,7 +485,7 @@ enum TranscriptionDiagnosticsService {
         var peak: Float = 0
         var sumSquares: Double = 0
         var nonSilentCount: UInt64 = 0
-        for sample in samples {
+        for sample in samples where sample.isFinite {
             let amplitude = abs(sample)
             if amplitude > peak { peak = amplitude }
             sumSquares += Double(amplitude) * Double(amplitude)

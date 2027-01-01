@@ -30,16 +30,17 @@ public sealed partial class ApplicationLocalApiBackend
         var saved = await _modes.SaveAtomicallyAsync(null, (existing, _) =>
         {
             var mode = new Mode { Id = Guid.NewGuid(), IsDefault = existing.Count == 0, CreatedDate = DateTime.UtcNow, ModifiedDate = DateTime.UtcNow };
-            var facts = ApplyModeDocument(mode, document, allowIdentity: false);
+            var facts = ApplyModeDocument(mode, document, HwLocalApiModeOperation.Create);
             if (existing.Count == 0) mode.IsDefault = true;
             ApplyInferredAccuracyTier(mode, facts, HwLocalApiModeOperation.Create);
-            NormalizeMode(mode);
+            NormalizeMode(mode, facts);
             ValidateMode(mode, facts, HwLocalApiModeOperation.Create);
             EnsureUniqueName(mode, existing, HwLocalApiModeOperation.Create);
             // The repository applies the shared default-mode invariant (issue #536) and writes the
             // rows it moved with this one.
             return mode;
         }, cancellationToken).ConfigureAwait(false);
+        NotifyModesChanged();
         return ToModeJson(saved!);
     }
 
@@ -55,11 +56,13 @@ public sealed partial class ApplicationLocalApiBackend
             // the patch is applied (issue #536).
             var wasDefault = mode.IsDefault;
             var storedName = mode.Name;
-            var facts = ApplyModeDocument(mode, patch, allowIdentity: false);
+            var previousPostProcessingMode = mode.PostProcessingMode;
+            var facts = ApplyModeDocument(mode, patch, HwLocalApiModeOperation.Patch);
             ApplyInferredAccuracyTier(mode, facts, HwLocalApiModeOperation.Patch);
-            NormalizeMode(mode);
+            NormalizeMode(mode, facts);
+            ModePatchNulls.Apply(mode, patch);
             mode.ModifiedDate = DateTime.UtcNow;
-            ValidateMode(mode, facts, HwLocalApiModeOperation.Patch);
+            ValidateMode(mode, facts, HwLocalApiModeOperation.Patch, previousPostProcessingMode);
             EnsureUniqueName(mode, existing, HwLocalApiModeOperation.Patch);
             if (SharedCoreBridge.CheckModeNameChange(wasDefault, storedName, mode.Name)
                 == PortableModeNameChange.RejectedDefaultIsFixed)
@@ -69,6 +72,7 @@ public sealed partial class ApplicationLocalApiBackend
                 throw new ArgumentException("At least one mode must remain the default.");
             return mode;
         }, cancellationToken).ConfigureAwait(false);
+        if (saved is not null) NotifyModesChanged();
         return saved is null ? null : ToModeJson(saved);
     }
 
@@ -81,12 +85,24 @@ public sealed partial class ApplicationLocalApiBackend
         // answers false, and the last-mode refusal is still an ArgumentException with this text.
         try
         {
-            return await _modes.DeleteSafelyAsync(modeId, cancellationToken).ConfigureAwait(false);
+            var deleted = await _modes.DeleteSafelyAsync(modeId, cancellationToken).ConfigureAwait(false);
+            if (deleted) NotifyModesChanged();
+            return deleted;
         }
         catch (ModeRuleViolationException rule)
         {
             throw new ArgumentException(rule.Message, rule);
         }
+    }
+
+    /// <summary>
+    /// Tells the app a mode write committed (issue #3000). The write has already landed, so a
+    /// listener that throws must not turn it into an error reply the caller would retry.
+    /// </summary>
+    private void NotifyModesChanged()
+    {
+        try { _modesChanged?.Invoke(); }
+        catch (Exception) { /* the app reloads on its next write or launch; the reply stays ok */ }
     }
 
     private static void EnsureUniqueName(Mode mode, IReadOnlyList<Mode> existing, HwLocalApiModeOperation operation)
@@ -116,16 +132,26 @@ public sealed partial class ApplicationLocalApiBackend
     }
 
 
-    private static void NormalizeMode(Mode mode)
+    private static void NormalizeMode(Mode mode, ModeDocumentFacts facts)
     {
         mode.LocalEngine = string.IsNullOrWhiteSpace(mode.LocalEngine) ? "whisper" : mode.LocalEngine.Trim().ToLowerInvariant();
         if (string.Equals(mode.Model, "cloud", StringComparison.OrdinalIgnoreCase)) mode.ProviderType = "cloud";
         mode.ProviderType = string.Equals(mode.ProviderType, "cloud", StringComparison.OrdinalIgnoreCase) ? "cloud" : "local";
-        if (mode.ProviderType == "cloud") mode.Model = "cloud";
+        if (mode.ProviderType == "cloud")
+        {
+            // Older rows can carry the local id only in Model. Save it before writing the sentinel.
+            if (mode.LocalEngine == "parakeet" && mode.Model is { } parakeet && ParakeetModels.Contains(parakeet))
+                mode.LocalParakeetModel ??= parakeet;
+            else if (mode.LocalEngine == "whisper" && mode.Model is { } whisper && WhisperModels.Contains(whisper))
+                mode.ModelType ??= whisper;
+            mode.Model = "cloud";
+        }
         else if (mode.LocalEngine == "parakeet") mode.Model = mode.LocalParakeetModel ?? mode.Model ?? "parakeet-v3";
         else { mode.Model = string.IsNullOrWhiteSpace(mode.Model) ? "base" : mode.Model; mode.ModelType = mode.Model; }
-        mode.CloudAccuracyTier = string.IsNullOrWhiteSpace(mode.CloudAccuracyTier) ? "elevenLabsScribeV2" : mode.CloudAccuracyTier;
-        mode.CloudPostProcessingModel = string.IsNullOrWhiteSpace(mode.CloudPostProcessingModel) ? "anthropic:claude-haiku-5-5" : mode.CloudPostProcessingModel;
+        if (facts.PresentKeys.Contains("cloudAccuracyTier") && string.IsNullOrWhiteSpace(mode.CloudAccuracyTier))
+            mode.CloudAccuracyTier = "elevenLabsScribeV2";
+        if (facts.PresentKeys.Contains("cloudPostProcessingModel") && string.IsNullOrWhiteSpace(mode.CloudPostProcessingModel))
+            mode.CloudPostProcessingModel = "anthropic:claude-haiku-5-5";
     }
 
     /// <summary>
@@ -171,7 +197,7 @@ public sealed partial class ApplicationLocalApiBackend
     /// closes.
     /// </para>
     /// </remarks>
-    private void ValidateMode(Mode mode, ModeDocumentFacts facts, HwLocalApiModeOperation operation)
+    private void ValidateMode(Mode mode, ModeDocumentFacts facts, HwLocalApiModeOperation operation, int previousPostProcessingMode = 0)
     {
         mode.Name = mode.Name.Trim();
         var failure = HyperwhisperCoreMethods.LocalApiValidateMode(new HwLocalApiModeValidationInput(
@@ -193,7 +219,11 @@ public sealed partial class ApplicationLocalApiBackend
             // same fault as bounding a stored `sortOrder` (see above).
             mode.CustomVocabulary?.Where(term => term is not null).ToList()));
         if (failure is not null) throw LocalApiFailureException.From(failure);
-        if (mode.PostProcessingMode != 0 && string.IsNullOrWhiteSpace(mode.PostProcessingProvider)) throw new ArgumentException("An enabled post-processing mode requires a provider.");
+        // Enabling post-processing still requires a provider. A PATCH may clear the provider
+        // independently, and an unrelated edit must leave that cleared field alone.
+        if (mode.PostProcessingMode != 0 && string.IsNullOrWhiteSpace(mode.PostProcessingProvider)
+            && (mode.PostProcessingMode != previousPostProcessingMode || mode.PostProcessingProvider is not null))
+            throw new ArgumentException("An enabled post-processing mode requires a provider.");
         if (mode.ProviderType == "cloud")
         {
             // `openapi.yaml` lets a cloud mode omit `cloudProvider`; the shared rule reads that as
@@ -210,7 +240,7 @@ public sealed partial class ApplicationLocalApiBackend
         {
             if (mode.LocalEngine is not ("whisper" or "parakeet"))
                 throw new ArgumentException("Local transcription engine is invalid.");
-            var model = mode.LocalEngine == "parakeet" ? mode.LocalParakeetModel ?? mode.Model : mode.ModelType ?? mode.Model;
+            var model = LocalModelId(mode);
             var known = mode.LocalEngine == "parakeet" ? ParakeetModels : WhisperModels;
             if (string.IsNullOrWhiteSpace(model) || !known.Contains(model))
                 throw new ArgumentException("Local transcription model is invalid.");
@@ -254,7 +284,7 @@ public sealed partial class ApplicationLocalApiBackend
         long? PostProcessingMode,
         string? InferredAccuracyTier);
 
-    private static ModeDocumentFacts ApplyModeDocument(Mode mode, JsonElement document, bool allowIdentity)
+    private static ModeDocumentFacts ApplyModeDocument(Mode mode, JsonElement document, HwLocalApiModeOperation operation)
     {
         if (document.ValueKind != JsonValueKind.Object) throw new ArgumentException("Mode body must be a JSON object.");
         var presentKeys = new List<string>();
@@ -264,6 +294,7 @@ public sealed partial class ApplicationLocalApiBackend
         // `model` and `localParakeetModel` are held and applied after the walk
         // (issue #1687), because `model` is routed by the engine and the engine
         // may come later in the same body.
+        var switchToLocal = false;
         var hasModel = false;
         string? model = null;
         var hasLocalParakeetModel = false;
@@ -271,9 +302,11 @@ public sealed partial class ApplicationLocalApiBackend
         foreach (var property in document.EnumerateObject())
         {
             presentKeys.Add(property.Name);
+            // Only the two required cloud columns defer PATCH clears until after normalization.
+            if (operation == HwLocalApiModeOperation.Patch && property.Value.ValueKind == JsonValueKind.Null
+                && property.Name is "cloudAccuracyTier" or "cloudPostProcessingModel") continue;
             switch (property.Name)
             {
-                case "id" when allowIdentity: mode.Id = GuidValue(property); break;
                 case "id" or "createdDate" or "modifiedDate" or "isSystemProvided": break;
                 case "name": mode.Name = RequiredString(property); break;
                 case "preset": mode.Preset = RequiredString(property); break;
@@ -318,7 +351,10 @@ public sealed partial class ApplicationLocalApiBackend
                     break;
                 case "cloudTranscriptionModel": mode.CloudTranscriptionModel = OptionalString(property); break;
                 case "cloudTranscriptionDomain": mode.CloudTranscriptionDomain = OptionalString(property); break;
-                case "providerType": mode.ProviderType = OptionalString(property); break;
+                case "providerType":
+                    mode.ProviderType = OptionalString(property);
+                    switchToLocal = string.Equals(mode.ProviderType, "local", StringComparison.OrdinalIgnoreCase);
+                    break;
                 case "cloudAccuracyTier": mode.CloudAccuracyTier = RequiredString(property); break;
                 case "geminiCustomPrompt": mode.GeminiCustomPrompt = OptionalString(property); break;
                 case "punctuation": mode.Punctuation = BooleanValue(property); break;
@@ -367,6 +403,13 @@ public sealed partial class ApplicationLocalApiBackend
         if (hasModel) ApplyModel(mode, model);
         // An explicit `localParakeetModel` still wins over `model`, as on Windows.
         if (hasLocalParakeetModel) mode.LocalParakeetModel = localParakeetModel;
+        // Restore the engine's last local id before normalization sees the stored cloud sentinel.
+        if (switchToLocal && !hasModel && string.Equals(mode.Model, "cloud", StringComparison.OrdinalIgnoreCase))
+        {
+            mode.Model = LocalModelId(mode);
+            if (string.IsNullOrWhiteSpace(mode.Model) || string.Equals(mode.Model, "cloud", StringComparison.OrdinalIgnoreCase))
+                throw new ArgumentException("Specify a local model to switch to on-device transcription.");
+        }
         return new ModeDocumentFacts(presentKeys, sortOrder, postProcessingMode, inferredAccuracyTier);
     }
 
@@ -388,15 +431,17 @@ public sealed partial class ApplicationLocalApiBackend
     /// </remarks>
     private static void ApplyModel(Mode mode, string? model)
     {
-        var parakeet = string.Equals(mode.LocalEngine?.Trim(), "parakeet", StringComparison.OrdinalIgnoreCase);
-        if (parakeet && !string.Equals(model, "cloud", StringComparison.OrdinalIgnoreCase))
+        if (string.Equals(model, "cloud", StringComparison.OrdinalIgnoreCase))
         {
-            mode.Model = model;
-            if (model is not null) mode.LocalParakeetModel = model;
+            mode.ProviderType = "cloud";
             return;
         }
         mode.Model = model;
-        mode.ModelType = model;
+        if (string.Equals(mode.LocalEngine?.Trim(), "parakeet", StringComparison.OrdinalIgnoreCase))
+        {
+            if (model is not null) mode.LocalParakeetModel = model;
+        }
+        else mode.ModelType = model;
     }
 
     /// <summary>
@@ -404,53 +449,8 @@ public sealed partial class ApplicationLocalApiBackend
     /// the two native heads use (issue #575).
     /// </summary>
     /// <remarks>
-    /// <para>
-    /// The two halves are asymmetric on Windows and macOS alike, and this head
-    /// mirrors them rather than picking one:
-    /// </para>
-    /// <list type="bullet">
-    /// <item><description>
-    /// <b>Create</b> — the inferred tier WINS over one in the same body.
-    /// Windows: <c>normalized.AccuracyTier ?? dto.CloudAccuracyTier ?? "elevenLabsScribeV2"</c>
-    /// (<c>ModesEndpoints.cs:141</c>); macOS: <c>normalized.accuracyTier ?? dto.cloudAccuracyTier</c>
-    /// (<c>ModesEndpoint.swift:148</c>).
-    /// </description></item>
-    /// <item><description>
-    /// <b>Patch</b> — an explicit <c>cloudAccuracyTier</c> in the same PATCH
-    /// wins, so a client that sends the pair lands as it wrote it. Windows:
-    /// <c>patch.CloudAccuracyTier ?? inferredAccuracyTier</c>
-    /// (<c>ModesEndpoints.cs:497</c>); macOS: the <c>.omitted</c> arm of the
-    /// switch on <c>patch.$cloudAccuracyTier</c> (<c>ModesEndpoint.swift:531</c>).
-    /// </description></item>
-    /// </list>
-    /// <para>
-    /// The key SET is what makes the patch half work here. macOS really is
-    /// tri-state (<c>patch.$cloudAccuracyTier</c> is a property wrapper whose
-    /// <c>.value(nil)</c> case clears the column); WINDOWS IS NOT — its
-    /// <c>ModePatchDto.CloudAccuracyTier</c> is a plain <c>string?</c> and
-    /// <c>??</c> cannot tell an explicit JSON null from an omitted key. So
-    /// <c>PATCH {"cloudProvider": "googlespeech", "cloudAccuracyTier": null}</c>
-    /// is the one body where the three heads still disagree: Windows infers the
-    /// tier, macOS clears it, and this head refuses the request because
-    /// <c>cloudAccuracyTier</c> is parsed with <c>RequiredString</c>. Reading the
-    /// PRESENT-KEY set rather than the value is what makes this head agree with
-    /// both of them on every body where they agree with each other; the null
-    /// case is pre-existing and is not this issue's to reconcile.
-    /// </para>
-    /// <para>
-    /// The tier is written without asking whether the merged mode is a cloud
-    /// mode, which is what both native heads do:
-    /// <c>{"providerType": "local", "cloudProvider": "googlespeech",
-    /// "cloudAccuracyTier": "deepgramNova3"}</c> keeps the local engine and
-    /// stores the inferred tier over the caller's. That body is incoherent
-    /// either way, and gating on <c>ProviderType</c> here would be a fourth
-    /// answer to a question the other two heads already answer the same way.
-    /// </para>
-    /// <para>
-    /// It runs BEFORE <see cref="NormalizeMode"/>, so the tier is already set
-    /// when the blank-tier default (<c>elevenLabsScribeV2</c>) is considered and
-    /// a folded create cannot be overwritten by it.
-    /// </para>
+    /// On create the inferred tier wins. On patch, an explicit tier (including null)
+    /// wins over the inferred one, regardless of key order.
     /// </remarks>
     private static void ApplyInferredAccuracyTier(
         Mode mode, ModeDocumentFacts facts, HwLocalApiModeOperation operation)
@@ -498,11 +498,6 @@ public sealed partial class ApplicationLocalApiBackend
         _ => throw new ArgumentException($"'{property.Name}' must be true or false."),
     };
 
-    private static Guid GuidValue(JsonProperty property) =>
-        property.Value.ValueKind == JsonValueKind.String && property.Value.TryGetGuid(out var value)
-            ? value
-            : throw new ArgumentException($"'{property.Name}' must be a UUID string.");
-
     /// <summary>
     /// A JSON integer, as written. Out-of-range is the shared bound's answer,
     /// not a parse error — see <see cref="ModeDocumentFacts"/>.
@@ -542,16 +537,21 @@ public sealed partial class ApplicationLocalApiBackend
         return items;
     }
 
+    private static string? LocalModelId(Mode mode) =>
+        string.Equals(mode.LocalEngine?.Trim(), "parakeet", StringComparison.OrdinalIgnoreCase)
+            ? mode.LocalParakeetModel ?? mode.Model
+            : mode.ModelType ?? mode.Model;
+
     private static JsonElement ToModeJson(Mode mode) => JsonSerializer.SerializeToElement(new
     {
-        id = mode.Id.ToString("D"), mode.Name, mode.Preset, mode.Language, model = mode.ProviderType == "cloud" ? "cloud" : mode.ModelType ?? mode.Model ?? "base",
+        id = mode.Id.ToString("D"), mode.Name, mode.Preset, mode.Language, model = mode.ProviderType == "cloud" ? "cloud" : LocalModelId(mode) ?? "base",
         mode.Punctuation, mode.Capitalization, mode.ProfanityFilter, mode.CustomInstructions,
         mode.UserSystemPrompt, mode.IsDefault, mode.IsSystemProvided, mode.SortOrder,
         mode.CreatedDate, mode.ModifiedDate, mode.LanguageModel, mode.CloudTranscriptionModel,
         mode.CloudTranscriptionDomain, mode.CloudProvider, mode.PostProcessingMode,
         mode.PostProcessingProvider, mode.EnglishSpelling, useStreamingTranscription = false,
-        mode.CloudAccuracyTier, mode.RemoveTrailingPeriod, mode.EnableScreenOCR,
-        mode.GeminiCustomPrompt, mode.CloudPostProcessingModel, mode.LocalEngine,
+        cloudAccuracyTier = ModePatchNulls.ToWire(mode.CloudAccuracyTier), mode.RemoveTrailingPeriod, mode.EnableScreenOCR,
+        mode.GeminiCustomPrompt, cloudPostProcessingModel = ModePatchNulls.ToWire(mode.CloudPostProcessingModel), mode.LocalEngine,
         mode.LocalParakeetModel, mode.LocalPostProcessingModel, mode.CustomVocabulary, mode.ProviderType,
     }, WebJson);
 

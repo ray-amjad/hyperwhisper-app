@@ -352,6 +352,8 @@
 "settings.shortcuts.pushToTalk.mode.disabled" = "Nonaktif";
 "settings.shortcuts.pushToTalk.mode.fn" = "Tombol FN";
 "settings.shortcuts.pushToTalk.mode.control" = "Tombol Control";
+"settings.shortcuts.pushToTalk.mode.rightCommand" = "Tombol Command kanan";
+"settings.shortcuts.pushToTalk.holdRightCommand" = "Tahan Command kanan";
 "settings.shortcuts.pushToTalk.mode.custom" = "Pintasan Khusus";
 
 "settings.shortcuts.pushToTalk.doublePress.title" = "Tekan dua kali untuk mengunci perekaman";
@@ -509,7 +511,7 @@
 "onboarding.tryIt.note" = "Aktifkan Aksesibilitas nanti dan teks akan muncul di kursor Anda sebagai gantinya.";
 "onboarding.tryIt.listening" = "Mendengarkan";
 "onboarding.tryIt.empty" = "Belum ada apa-apa. Mulai rekaman untuk melihat teks muncul di sini.";
-"onboarding.tryIt.transcriptMeta" = "%1$d kata · %2$@";
+"onboarding.tryIt.transcriptMeta" = "Kata: %1$d · %2$@";
 "onboarding.tryIt.trySaying" = "Coba ucapkan";
 "onboarding.tryIt.sampleLine" = "“HyperWhisper mengubah apa yang saya ucapkan menjadi teks, tepat di tempat saya sedang mengetik.”";
 "onboarding.tryIt.detail" = "Tekan pintasan, ucapkan kalimatnya, tekan lagi.";
@@ -902,6 +904,8 @@ Perbarui mode-mode ini untuk menggunakan model yang berbeda sebelum menghapus.";
 "transcription.error.providerNotAvailable" = "Penyedia transkripsi tidak tersedia. Periksa pengaturan Anda dan coba lagi.";
 "transcription.error.providerNotAvailable.provider" = "%@ tidak tersedia. Periksa pengaturan Anda dan coba lagi.";
 "transcription.error.providerNotAvailable.detail" = "%@ tidak tersedia: %@";
+"transcription.error.speechAsset.unsupported" = "Bahasa ini tidak didukung. Pilih bahasa lain.";
+"transcription.error.speechAsset.installation" = "Sumber daya pengenalan ucapan tidak dapat diinstal. Coba lagi.";
 "transcription.error.modelNotDownloaded" = "Silakan unduh model terlebih dahulu";
 "transcription.error.modelNotDownloaded.modelAndMode" = "Mode %1$@ menggunakan %2$@, yang belum diunduh. Unduh di Perpustakaan Model.";
 "transcription.error.modelNotDownloaded.model" = "%1$@ belum diunduh. Unduh di Perpustakaan Model.";

@@ -639,6 +639,18 @@
     }
 
     #[test]
+    fn hyperwhisper_cloud_no_speech_retains_fractional_credits() {
+        let error = expect_error(
+            hyperwhisper_cloud_parse_transcribe_response(response(
+                200,
+                r#"{"no_speech_detected":true,"cost":{"credits":7.5}}"#,
+            )),
+            "charged silence must not be a transcript",
+        );
+        assert!(matches!(error, HwTranscriptionError::ChargedNoSpeech { credits } if credits == 7.5));
+    }
+
+    #[test]
     fn provider_parse_failures_surface_as_typed_errors() {
         let unauthorized = expect_error(openai_parse_transcribe_response(response(401, r#"{"error":"nope"}"#)), "401 must fail");
         assert!(matches!(unauthorized, HwTranscriptionError::Unauthorized));

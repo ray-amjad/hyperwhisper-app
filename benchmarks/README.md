@@ -133,3 +133,25 @@ benchmarks/
 - Long clips (>60s) on local Whisper large-v3 can take 10+ seconds. The sweep request timeout is 900s (15 min) so even a 12-minute clip through large-v3 completes.
 - Some providers' health probes return 200 (key valid) but reject the actual transcribe POST. We've hit this twice: AssemblyAI's deprecated `speech_model` field, and Google's deprecated Gemini 2.0 Flash. Diagnose by running one sample directly via `curl` against the provider's live API, bypassing HyperWhisper.
 - `samples.json` is committed with absolute paths. They only resolve on Ray's machine. To re-run on a fresh machine, run `select_samples.py` to pick a new corpus.
+
+## Local Whisper Auto timing (#2767)
+
+The Linux measurements from #2767 used Whisper.net 1.9.1 on two vCPUs,
+one inference thread, and the median of three runs on the #2766 build.
+
+| Model and language | 2.4 s clip | 10.7 s clip |
+|---|---:|---:|
+| Multilingual base, Auto | 5,659 ms | 7,403 ms |
+| base.en, English | 947 ms | 2,792 ms |
+
+Auto missed the half-time target. The two rows use different models, so
+their difference does not isolate detection time. whisper.cpp runs language
+detection before applying the current call's `audio_ctx`. Its
+`whisper_lang_auto_detect_with_state` API has no window argument.
+Whisper.net's `WithAudioContextSize` can shorten transcription only.
+
+On macOS the bundled `whisper_full_with_state` returns from the detect-only
+pass before reading `audio_ctx`. The provider retries with the detected
+language, where eligible clips already use 384 and 896 frames respectively.
+Setting the window on the first pass cannot shorten detection. macOS timing
+and English fixture accuracy remain unmeasured.

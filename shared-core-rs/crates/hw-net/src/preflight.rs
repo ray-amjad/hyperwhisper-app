@@ -251,7 +251,9 @@ pub fn map_error(
         TranscriptionError::ProviderUnavailable { status } => {
             plain(ErrorKind::ProviderUnavailable, Some(*status))
         }
-        TranscriptionError::NoSpeech => plain(ErrorKind::NoSpeech, http_status),
+        TranscriptionError::NoSpeech | TranscriptionError::ChargedNoSpeech { .. } => {
+            plain(ErrorKind::NoSpeech, http_status)
+        }
         TranscriptionError::BadRequest { status, message } => ErrorMapping {
             kind: ErrorKind::InvalidRequest,
             status: Some(*status),

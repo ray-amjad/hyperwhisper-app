@@ -291,7 +291,7 @@ struct WaveformVisualizer: View {
             }
 
         } catch {
-            waveformLogger.error("Error loading audio file for waveform: \(error, privacy: .public)")
+            waveformLogger.error("Error loading audio file for waveform: \(AppLogger.errorSummary(error), privacy: .public)")
             await MainActor.run {
                 self.isLoading = false
                 self.waveformSamples = []

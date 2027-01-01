@@ -200,6 +200,7 @@ var tests = new (string Name, Func<Task> Run)[]
         Assert.Equal(3, providers.Count(value => value.IsMultiStep));
         return Task.CompletedTask;
     }),
+    ("silent Cloud requests preserve only credits actually charged", TestSilentCloudChargeAsync),
     ("single-shot providers use Rust request and response contracts", TestSingleShotProvidersAsync),
     ("Dictation uses one request, validates audio, and never falls back", TestDictationAsync),
     ("multi-step providers execute upload poll parse and cleanup flows", TestMultiStepProvidersAsync),
@@ -537,6 +538,26 @@ static PortablePostProcessingPrompt Prompt(
 // The Linux composition suite covers `false` end to end.
 static bool Sharing() => true;
 
+static async Task TestSilentCloudChargeAsync()
+{
+    var audio = TempWaveAudio();
+    try
+    {
+        foreach (var credits in new[] { 9.1, 0.0 })
+        {
+            var body = JsonSerializer.Serialize(new { no_speech_detected = true, cost = new { credits } });
+            using var service = new CloudTranscriptionService(
+                new RecordingHandler((_, _) => Json(body)), new StaticCredentials(), Sharing);
+            var result = await service.TranscribeAsync(new(
+                CloudTranscriptionProvider.HyperWhisperCloud, audio, "", BaseUrl: "https://routing.test"));
+            Assert.Equal(1, result.Attempts);
+            Assert.Equal(CloudTranscriptionErrorCode.NoSpeech, result.Failure!.Code);
+            Assert.True(result.Failure.CreditsCharged == (credits > 0 ? credits : (double?)null));
+        }
+    }
+    finally { File.Delete(audio); }
+}
+
 static async Task TestSingleShotProvidersAsync()
 {
     var cases = new[]
@@ -544,7 +565,7 @@ static async Task TestSingleShotProvidersAsync()
         new ProviderCase(CloudTranscriptionProvider.OpenAi, "whisper-1", "{\"text\":\"openai text\"}", "openai text"),
         new ProviderCase(CloudTranscriptionProvider.Groq, "whisper-large-v3", "{\"text\":\"groq text\"}", "groq text"),
         new ProviderCase(CloudTranscriptionProvider.ElevenLabs, "scribe_v2", "{\"text\":\"eleven text\"}", "eleven text"),
-        new ProviderCase(CloudTranscriptionProvider.Mistral, "voxtral-mini-latest", "{\"text\":\"mistral text\"}", "mistral text"),
+        new ProviderCase(CloudTranscriptionProvider.Mistral, "voxtral-mini-latest", "{\"text\":\"HyperWhisper_Cloud\"}", "HyperWhisper Cloud"),
         new ProviderCase(CloudTranscriptionProvider.Grok, "grok-2-audio", "{\"text\":\"grok text\"}", "grok text"),
         new ProviderCase(CloudTranscriptionProvider.Deepgram, "nova-3", "{\"results\":{\"channels\":[{\"alternatives\":[{\"transcript\":\"deepgram text\"}]}]}}", "deepgram text"),
         new ProviderCase(CloudTranscriptionProvider.AzureMai, "mai-1.5", "{\"text\":\"azure text\",\"cost\":{\"credits\":1.0}}", "azure text", true),
@@ -566,7 +587,7 @@ static async Task TestSingleShotProvidersAsync()
                 audio,
                 value.Model,
                 Language: "en",
-                Vocabulary: ["UniFFI"],
+                Vocabulary: value.Provider == CloudTranscriptionProvider.Mistral ? ["HyperWhisper Cloud"] : ["UniFFI"],
                 BaseUrl: value.UsesLicense ? "https://routing.test" : null,
                 RoutedProvider: value.Provider switch
                 {

@@ -60,4 +60,304 @@
   <data name="linux.modes.provider.needsKey" xml:space="preserve">
     <value>يحتاج {0} إلى مفتاح صالح.</value>
   </data>
+  <data name="linux.window.caption.maximize" xml:space="preserve">
+    <value>تكبير</value>
+  </data>
+  <data name="linux.window.caption.restore" xml:space="preserve">
+    <value>استعادة</value>
+  </data>
+  <data name="linux.uiStatus.backup.read_failed" xml:space="preserve">
+    <value>تعذّرت قراءة ملف النسخة الاحتياطية.</value>
+  </data>
+  <data name="linux.uiStatus.backup.read_denied" xml:space="preserve">
+    <value>اسمح لتطبيق HyperWhisper بقراءة ملف النسخة الاحتياطية.</value>
+  </data>
+  <data name="linux.uiStatus.backup.cancelled" xml:space="preserve">
+    <value>أُلغيت عملية النسخة الاحتياطية.</value>
+  </data>
+  <data name="linux.uiStatus.backup.inspect_failed" xml:space="preserve">
+    <value>تعذّر فحص النسخة الاحتياطية.</value>
+  </data>
+  <data name="linux.uiStatus.backup.inspect_required" xml:space="preserve">
+    <value>افحص النسخة الاحتياطية قبل معاينة الاستيراد.</value>
+  </data>
+  <data name="linux.uiStatus.backup.preview_failed" xml:space="preserve">
+    <value>تعذّر عرض معاينة الاستيراد.</value>
+  </data>
+  <data name="linux.uiStatus.backup.plaintext_acknowledgement_required" xml:space="preserve">
+    <value>أقرّ بالتحذير بشأن مفاتيح API غير المشفّرة قبل تصديرها.</value>
+  </data>
+  <data name="linux.uiStatus.backup.export_failed" xml:space="preserve">
+    <value>تعذّر تصدير النسخة الاحتياطية.</value>
+  </data>
+  <data name="linux.uiStatus.backup.export_denied" xml:space="preserve">
+    <value>اختر مجلدًا يمكنك حفظ النسخة الاحتياطية فيه.</value>
+  </data>
+  <data name="linux.uiStatus.backup.export_invalid" xml:space="preserve">
+    <value>لم تجتز النسخة المصدّرة التحقق من الصحة.</value>
+  </data>
+  <data name="linux.uiStatus.backup.confirmation_required" xml:space="preserve">
+    <value>عاين الاستيراد قبل تأكيده.</value>
+  </data>
+  <data name="linux.uiStatus.backup.custom_endpoints_not_applied" xml:space="preserve">
+    <value>تم استيراد النسخة الاحتياطية. تعذّر تحديث بعض نقاط النهاية المخصصة. راجع إعداداتها وأعد إدخال مفاتيح API المفقودة.</value>
+  </data>
+  <data name="linux.uiStatus.backup.import_failed" xml:space="preserve">
+    <value>فشل الاستيراد</value>
+  </data>
+  <data name="linux.uiStatus.backup.path_required" xml:space="preserve">
+    <value>اختر ملف نسخة احتياطية.</value>
+  </data>
+  <data name="linux.uiStatus.backup.invalid_settings" xml:space="preserve">
+    <value>تحتوي النسخة الاحتياطية على إعدادات Linux غير صالحة.</value>
+  </data>
+  <data name="linux.uiStatus.backup.settings_write_failed" xml:space="preserve">
+    <value>لا يستطيع HyperWhisper الكتابة في مجلد الإعدادات. تحقّق من أذوناته وحاول مجددًا.</value>
+  </data>
+  <data name="linux.uiStatus.backup.invalid_selection" xml:space="preserve">
+    <value>اختر الأوضاع المراد دمجها.</value>
+  </data>
+  <data name="linux.uiStatus.backup.no_modes" xml:space="preserve">
+    <value>لاستبدال كل الأوضاع، اختر نسخة احتياطية فيها وضع واحد على الأقل.</value>
+  </data>
+  <data name="linux.uiStatus.backup.selected_modes_missing" xml:space="preserve">
+    <value>بعض الأوضاع المحددة غير موجودة في النسخة الاحتياطية.</value>
+  </data>
+  <data name="linux.uiStatus.backup.mode_name_conflict" xml:space="preserve">
+    <value>يحمل أحد الأوضاع المحددة اسم وضع موجود.</value>
+  </data>
+  <data name="linux.uiStatus.backup.invalid_json" xml:space="preserve">
+    <value>ملف النسخة الاحتياطية ليس ملف JSON صالحًا.</value>
+  </data>
+  <data name="linux.uiStatus.backup.unsupported_version" xml:space="preserve">
+    <value>إصدار النسخة الاحتياطية غير مدعوم.</value>
+  </data>
+  <data name="linux.uiStatus.backup.invalid" xml:space="preserve">
+    <value>النسخة الاحتياطية غير صالحة.</value>
+  </data>
+  <data name="linux.uiStatus.backup.invalid_records" xml:space="preserve">
+    <value>تحتوي النسخة الاحتياطية على إدخالات غير صالحة أو مكررة.</value>
+  </data>
+  <data name="linux.uiStatus.backup.invalid_credentials" xml:space="preserve">
+    <value>تحقّق من مفاتيح API وأسماء مقدّمي الخدمة في النسخة الاحتياطية.</value>
+  </data>
+  <data name="linux.uiStatus.backup.credential_store_unavailable" xml:space="preserve">
+    <value>التخزين الآمن لبيانات الاعتماد غير متاح.</value>
+  </data>
+  <data name="linux.uiStatus.backup.credential_store_failed" xml:space="preserve">
+    <value>تعذّر استعادة مفاتيح API بأمان.</value>
+  </data>
+  <data name="linux.uiStatus.backup.inspecting" xml:space="preserve">
+    <value>جارٍ فحص النسخة الاحتياطية…</value>
+  </data>
+  <data name="linux.uiStatus.backup.inspected" xml:space="preserve">
+    <value>تم فحص النسخة الاحتياطية.</value>
+  </data>
+  <data name="linux.uiStatus.backup.previewing" xml:space="preserve">
+    <value>جارٍ إعداد معاينة الاستيراد…</value>
+  </data>
+  <data name="linux.uiStatus.backup.preview_ready" xml:space="preserve">
+    <value>معاينة الاستيراد جاهزة.</value>
+  </data>
+  <data name="linux.uiStatus.backup.exporting" xml:space="preserve">
+    <value>جارٍ التصدير...</value>
+  </data>
+  <data name="linux.uiStatus.backup.exported" xml:space="preserve">
+    <value>تم تصدير النسخة الاحتياطية بنجاح.</value>
+  </data>
+  <data name="linux.uiStatus.backup.importing" xml:space="preserve">
+    <value>جارٍ الاستيراد...</value>
+  </data>
+  <data name="linux.uiStatus.backup.imported" xml:space="preserve">
+    <value>تم استيراد النسخة الاحتياطية بنجاح.</value>
+  </data>
+  <data name="linux.uiStatus.credentials.value_required" xml:space="preserve">
+    <value>اختر مقدّم خدمة وأدخل مفتاح API الخاص به.</value>
+  </data>
+  <data name="linux.uiStatus.credentials.selection_required" xml:space="preserve">
+    <value>اختر مقدّم خدمة.</value>
+  </data>
+  <data name="linux.uiStatus.credentials.saved" xml:space="preserve">
+    <value>تم حفظ بيانات الاعتماد بأمان</value>
+  </data>
+  <data name="linux.uiStatus.credentials.deleted" xml:space="preserve">
+    <value>تم حذف بيانات الاعتماد</value>
+  </data>
+  <data name="linux.uiStatus.credential.write_failed" xml:space="preserve">
+    <value>تعذّر حفظ مفتاح API بأمان.</value>
+  </data>
+  <data name="linux.uiStatus.credential.delete_failed" xml:space="preserve">
+    <value>تعذّر حذف مفتاح API.</value>
+  </data>
+  <data name="linux.uiStatus.modes.load_failed" xml:space="preserve">
+    <value>تعذّر تحميل الأوضاع.</value>
+  </data>
+  <data name="linux.uiStatus.modes.save_failed" xml:space="preserve">
+    <value>تعذّر حفظ الوضع أو الإعدادات الآمنة لنقطة النهاية.</value>
+  </data>
+  <data name="linux.uiStatus.modes.dictation_selection" xml:space="preserve">
+    <value>اختر لغة إملاء مدعومة وأوقف المجال الطبي.</value>
+  </data>
+  <data name="linux.uiStatus.modes.name_required" xml:space="preserve">
+    <value>أدخل اسمًا للوضع.</value>
+  </data>
+  <data name="linux.uiStatus.modes.local_llm_model_required" xml:space="preserve">
+    <value>أدخل اسم ملف GGUF من مجلد نماذج LLM المحلية.</value>
+  </data>
+  <data name="linux.uiStatus.modes.prompt_too_long" xml:space="preserve">
+    <value>اجعل موجّه النظام في حدود 8000 حرف.</value>
+  </data>
+  <data name="linux.uiStatus.modes.instructions_too_long" xml:space="preserve">
+    <value>اجعل التعليمات المخصصة في حدود 4000 حرف.</value>
+  </data>
+  <data name="linux.uiStatus.modes.postprocessing_provider_invalid" xml:space="preserve">
+    <value>اختر مقدّم خدمة معالجة لاحقة مدعومًا.</value>
+  </data>
+  <data name="linux.uiStatus.modes.gemini_prompt_too_long" xml:space="preserve">
+    <value>اجعل موجّه Gemini في حدود 2000 حرف.</value>
+  </data>
+  <data name="linux.uiStatus.modes.cloud_provider_required" xml:space="preserve">
+    <value>اختر مقدّم خدمة سحابية مدعومًا.</value>
+  </data>
+  <data name="linux.uiStatus.modes.local_model_invalid" xml:space="preserve">
+    <value>اختر نموذجًا من الدليل المحلي.</value>
+  </data>
+  <data name="linux.uiStatus.modes.no_selection" xml:space="preserve">
+    <value>اختر وضعًا لحذفه.</value>
+  </data>
+  <data name="linux.uiStatus.modes.delete_failed" xml:space="preserve">
+    <value>تعذّر حذف الوضع.</value>
+  </data>
+  <data name="linux.uiStatus.modes.not_found" xml:space="preserve">
+    <value>لم يعد الوضع موجودًا.</value>
+  </data>
+  <data name="linux.uiStatus.modes.last_mode" xml:space="preserve">
+    <value>أبقِ وضعًا واحدًا على الأقل.</value>
+  </data>
+  <data name="linux.uiStatus.modes.name_taken" xml:space="preserve">
+    <value>يوجد وضع بهذا الاسم بالفعل.</value>
+  </data>
+  <data name="linux.uiStatus.modes.default_name_fixed" xml:space="preserve">
+    <value>هذا هو الوضع الافتراضي، لذا لا يمكن تغيير اسمه. يمكنك إعادة تسمية أي وضع آخر.</value>
+  </data>
+  <data name="linux.uiStatus.modes.last_default" xml:space="preserve">
+    <value>أبقِ وضعًا افتراضيًا واحدًا على الأقل.</value>
+  </data>
+  <data name="linux.uiStatus.modes.custom_endpoint_invalid" xml:space="preserve">
+    <value>أدخل اسمًا وعنوان HTTP(S) بلا بيانات اعتماد مضمّنة ونموذجًا.</value>
+  </data>
+  <data name="linux.uiStatus.modes.custom_endpoint_unavailable" xml:space="preserve">
+    <value>التخزين الآمن لنقاط النهاية غير متاح.</value>
+  </data>
+  <data name="linux.uiStatus.modes.saved" xml:space="preserve">
+    <value>تم حفظ الوضع</value>
+  </data>
+  <data name="linux.uiStatus.modes.deleted" xml:space="preserve">
+    <value>تم حذف الوضع</value>
+  </data>
+  <data name="linux.uiStatus.settings.loaded" xml:space="preserve">
+    <value>تم تحميل الإعدادات</value>
+  </data>
+  <data name="linux.uiStatus.settings.saved" xml:space="preserve">
+    <value>تم حفظ الإعدادات</value>
+  </data>
+  <data name="linux.uiStatus.settings.shortcuts_reset" xml:space="preserve">
+    <value>احفظ الإعدادات لتطبيق الاختصارات الافتراضية.</value>
+  </data>
+  <data name="linux.uiStatus.settings.recordings_directory_relative" xml:space="preserve">
+    <value>اختر مسارًا مطلقًا للتسجيلات.</value>
+  </data>
+  <data name="linux.uiStatus.settings.push_to_talk_mode_invalid" xml:space="preserve">
+    <value>اختر وضعًا لميزة الضغط للتحدث.</value>
+  </data>
+  <data name="linux.uiStatus.settings.push_to_talk_modifier_invalid" xml:space="preserve">
+    <value>اختر مفتاح تعديل لميزة الضغط للتحدث.</value>
+  </data>
+  <data name="linux.uiStatus.settings.shortcut_invalid" xml:space="preserve">
+    <value>أدخل اختصارًا صالحًا لميزة الضغط للتحدث.</value>
+  </data>
+  <data name="linux.uiStatus.settings.shortcut_conflict" xml:space="preserve">
+    <value>اختر اختصارًا مختلفًا لكل إجراء.</value>
+  </data>
+  <data name="linux.uiStatus.settings.shortcut_modifiers_invalid" xml:space="preserve">
+    <value>استخدم Control أو Alt أو Shift أو Meta فقط كمفاتيح تعديل.</value>
+  </data>
+  <data name="linux.uiStatus.settings.shortcut_bare_modifier" xml:space="preserve">
+    <value>إذا اقتصر الاختصار على مفاتيح التعديل، فاستخدم مفتاحين على الأقل.</value>
+  </data>
+  <data name="linux.uiStatus.settings.shortcut_typing_key" xml:space="preserve">
+    <value>بدون مفاتيح تعديل، استخدم F1–F24 أو Escape.</value>
+  </data>
+  <data name="linux.uiStatus.settings.cancel_key_required" xml:space="preserve">
+    <value>أضف مفتاحًا غير مفاتيح التعديل إلى اختصار الإلغاء.</value>
+  </data>
+  <data name="linux.uiStatus.settings.invalid_json" xml:space="preserve">
+    <value>ملف الإعدادات غير صالح.</value>
+  </data>
+  <data name="linux.uiStatus.private_file_write_failed" xml:space="preserve">
+    <value>تعذّر حفظ الملف. تحقّق من أذونات المجلد.</value>
+  </data>
+  <data name="linux.uiStatus.private_file_read_failed" xml:space="preserve">
+    <value>تعذّر قراءة الملف.</value>
+  </data>
+  <data name="linux.uiStatus.private_file_delete_failed" xml:space="preserve">
+    <value>تعذّر حذف الملف.</value>
+  </data>
+  <data name="linux.uiStatus.private_file_permissions" xml:space="preserve">
+    <value>اقصر الوصول إلى الملف على حسابك وحاول مجددًا.</value>
+  </data>
+  <data name="linux.uiStatus.invalid_path" xml:space="preserve">
+    <value>اختر مسار ملف صالحًا.</value>
+  </data>
+  <data name="linux.uiStatus.desktop_settings.apply_failed" xml:space="preserve">
+    <value>تعذّر تطبيق إعدادات سطح المكتب.</value>
+  </data>
+  <data name="linux.uiStatus.local_api.apply_failed" xml:space="preserve">
+    <value>تعذّر تطبيق إعدادات واجهة API المحلية.</value>
+  </data>
+  <data name="linux.uiStatus.local_api.start_failed" xml:space="preserve">
+    <value>تعذّر بدء تشغيل واجهة API المحلية.</value>
+  </data>
+  <data name="linux.uiStatus.local_api.cancelled" xml:space="preserve">
+    <value>أُلغيت عملية واجهة API المحلية.</value>
+  </data>
+  <data name="linux.uiStatus.local_api.token" xml:space="preserve">
+    <value>تعذّر الوصول بأمان إلى مفتاح واجهة API المحلية.</value>
+  </data>
+  <data name="linux.uiStatus.local_api.cleanup" xml:space="preserve">
+    <value>تعذّر تأكيد إزالة ملف اكتشاف واجهة API المحلية.</value>
+  </data>
+  <data name="linux.uiStatus.local_api.discovery" xml:space="preserve">
+    <value>تعذّر حفظ ملف اكتشاف واجهة API المحلية بخصوصية.</value>
+  </data>
+  <data name="linux.uiStatus.local_api.shutdown" xml:space="preserve">
+    <value>تعذّر إيقاف واجهة API المحلية.</value>
+  </data>
+  <data name="linux.uiStatus.storage.folder_picker_failed" xml:space="preserve">
+    <value>تعذّر فتح منتقي المجلدات.</value>
+  </data>
+  <data name="linux.uiStatus.storage.path_invalid" xml:space="preserve">
+    <value>اختر مجلد تسجيلات صالحًا.</value>
+  </data>
+  <data name="linux.uiStatus.storage.path_root" xml:space="preserve">
+    <value>اختر مجلد تسجيلات غير جذر نظام الملفات.</value>
+  </data>
+  <data name="linux.uiStatus.storage.path_symlink" xml:space="preserve">
+    <value>اختر مجلد تسجيلات ليس رابطًا رمزيًا.</value>
+  </data>
+  <data name="linux.uiStatus.storage.path_unwritable" xml:space="preserve">
+    <value>اختر مجلد تسجيلات خاصًا يمكنك الكتابة فيه.</value>
+  </data>
+  <data name="linux.uiStatus.autostart.executable_missing" xml:space="preserve">
+    <value>تعذّر العثور على HyperWhisper لتشغيله عند تسجيل الدخول.</value>
+  </data>
+  <data name="linux.uiStatus.sound_effects.disposed" xml:space="preserve">
+    <value>المؤثرات الصوتية غير متاحة.</value>
+  </data>
+  <data name="linux.uiStatus.sound_effects.invalid_volume" xml:space="preserve">
+    <value>اختر مستوى صوت للمؤثرات بين 0 و100 بالمئة.</value>
+  </data>
+  <data name="linux.uiStatus.clipboard.copy_failed" xml:space="preserve">
+    <value>تعذّر النسخ إلى الحافظة.</value>
+  </data>
 </root>

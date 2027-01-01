@@ -127,8 +127,7 @@ struct HomeView: View {
     
     /// Get the formatted string for the toggle recording shortcut
     private var toggleRecordingShortcutString: String? {
-        // Use the built-in description from KeyboardShortcuts
-        return KeyboardShortcuts.getShortcut(for: .toggleRecordingWithTranscription)?.description
+        return KeyboardShortcuts.Name.toggleShortcutDescription
     }
     
     // MARK: - Body
@@ -346,7 +345,7 @@ struct HomeView: View {
                 }
             } catch {
                 // Keep what is showing; the next appear or save reads again.
-                homeViewLogger.error("Get started read failed: \(error.localizedDescription, privacy: .public)")
+                homeViewLogger.error("Get started read failed: \(AppLogger.errorSummary(error), privacy: .public)")
             }
         }
     }

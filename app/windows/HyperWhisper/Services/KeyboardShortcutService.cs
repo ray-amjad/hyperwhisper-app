@@ -80,14 +80,24 @@ public sealed class KeyboardShortcutService : IDisposable, PlatformContracts.IGl
     private readonly Dictionary<string, ModifierChordGate> _chordGates = new();
 
     /// <summary>
-    /// Keys whose key-down this hook swallowed (the Win key of a matched Ctrl+Win)
+    /// Keys whose key-down this hook swallowed (bare cancel or the Win key of a matched Ctrl+Win)
     /// and that have not come up yet. Windows never saw them go down, so
     /// GetAsyncKeyState reads them as up; DropKeysNoLongerDown must not take
     /// that for a lost key-up.
     /// </summary>
     private readonly HashSet<int> _suppressedKeyDowns = new();
 
+    // Keep the original decision for repeats and release, even if cancellation
+    // resets keyboard state or the user releases the modifiers of Ctrl+Shift+Esc.
+    private (int Key, bool Swallow)? _heldBareCancel;
+    internal Func<bool>? CanCancel { get; init; }
+    // Smoke tests replay held modifiers without touching the physical keyboard.
+    internal Func<int, bool> IsDown { get; init; } = IsKeyPhysicallyDown;
+
     private readonly LowLevelKeyboardHook _hook;
+    private Action<KeyboardShortcut>? _mouseRecorder;
+    // Pair each swallowed down with its own up, even after a rebind or modifier release.
+    private readonly Dictionary<ShortcutButton, (string? Name, KeyboardShortcut Shortcut)> _heldButtons = new();
 
     private HwndSource? _hwndSource;
     private readonly ConcurrentDictionary<int, string> _hotkeyIdToName = new();
@@ -110,7 +120,7 @@ public sealed class KeyboardShortcutService : IDisposable, PlatformContracts.IGl
 
     public KeyboardShortcutService()
     {
-        _hook = new LowLevelKeyboardHook(nameof(KeyboardShortcutService), OnHookKey);
+        _hook = new LowLevelKeyboardHook(nameof(KeyboardShortcutService), OnHookKey) { OnButton = OnButton };
         Current = this;
     }
 
@@ -246,8 +256,9 @@ public sealed class KeyboardShortcutService : IDisposable, PlatformContracts.IGl
 
         var results = new Dictionary<string, Result>();
 
-        // Unregister removed shortcuts
-        var removed = _shortcuts.Keys.Except(shortcuts.Keys).ToList();
+        // Release old mouse bindings up front so a chord can move between actions in one batch.
+        var removed = _shortcuts.Where(pair => pair.Value.IsMouseShortcut || !shortcuts.ContainsKey(pair.Key))
+            .Select(pair => pair.Key).ToList();
         foreach (var name in removed)
         {
             _shortcuts.Remove(name);
@@ -263,15 +274,21 @@ public sealed class KeyboardShortcutService : IDisposable, PlatformContracts.IGl
             results[kvp.Key] = result;
         }
 
+        UpdateMouseHook();
         return results;
     }
 
     public Result RegisterShortcut(string name, KeyboardShortcut shortcut)
     {
+        bool replacingButton = _shortcuts.TryGetValue(name, out var previous) && previous.IsMouseShortcut;
         var result = RegisterShortcutCore(name, shortcut);
+        if (replacingButton && !shortcut.IsMouseShortcut) UpdateMouseHook();
         _lastRegistrationResults[name] = result;
         return result;
     }
+
+    internal string? FindMouseShortcutOwner(KeyboardShortcut shortcut) =>
+        shortcut.IsMouseShortcut ? _shortcuts.FirstOrDefault(pair => pair.Value == shortcut).Key : null;
 
     private Result RegisterShortcutCore(string name, KeyboardShortcut shortcut)
     {
@@ -286,6 +303,17 @@ public sealed class KeyboardShortcutService : IDisposable, PlatformContracts.IGl
         {
             LoggingService.Warn($"KeyboardShortcutService: Rejecting unsafe single-modifier shortcut '{name}' = {shortcut}");
             return Result.Failure($"Unsafe single modifier shortcut: {shortcut}");
+        }
+
+        if (shortcut.IsMouseShortcut)
+        {
+            if (FindMouseShortcutOwner(shortcut) is { } owner)
+                return Result.Failure($"Mouse shortcut {shortcut} is already registered for '{owner}'");
+
+            var result = _hook.SetMouseEnabled(true);
+            if (result.IsFailure) return result;
+            _shortcuts[name] = shortcut;
+            return Result.Success();
         }
 
         // Shortcuts that cannot/should-not be registered with RegisterHotKey are handled via low-level hook.
@@ -363,7 +391,11 @@ public sealed class KeyboardShortcutService : IDisposable, PlatformContracts.IGl
         _activeShortcuts.Clear();
         _hook.ClearPressedKeys();
         _suppressedKeyDowns.Clear();
+        _heldBareCancel = null;
         _lastRegistrationResults.Clear();
+        _mouseRecorder = null;
+        _heldButtons.Clear();
+        _hook.SetMouseEnabled(false);
     }
 
     /// <summary>
@@ -372,8 +404,12 @@ public sealed class KeyboardShortcutService : IDisposable, PlatformContracts.IGl
     /// </summary>
     public void ResetKeyboardState()
     {
-        _hook.ClearPressedKeys();
+        // Windows never saw the swallowed down. Only its matching up can
+        // tell us when it stops interfering with modifier-only shortcuts.
+        int? cancel = _heldBareCancel is { Swallow: true } held ? held.Key : null;
+        _hook.ClearPressedKeys(cancel);
         _suppressedKeyDowns.Clear();
+        if (cancel is int vk) _suppressedKeyDowns.Add(vk);
         _activeShortcuts.Clear();
         foreach (var gate in _chordGates.Values) gate.Reset();
     }
@@ -406,6 +442,61 @@ public sealed class KeyboardShortcutService : IDisposable, PlatformContracts.IGl
         }
     }
 
+    internal void SetMouseRecorder(Action<KeyboardShortcut>? recorder)
+    {
+        if (_disposed) return;
+        _mouseRecorder = recorder;
+        UpdateMouseHook();
+    }
+
+    private void UpdateMouseHook() =>
+        _hook.SetMouseEnabled(_mouseRecorder != null || _heldButtons.Count != 0 ||
+            _shortcuts.Values.Any(shortcut => shortcut.IsMouseShortcut));
+
+    private bool OnButton(ShortcutButton button, bool down)
+    {
+        if (!down)
+        {
+            if (!_heldButtons.Remove(button, out var held)) return false;
+            if (held.Name != null)
+                RaiseShortcutEvent(ShortcutReleased, PlatformShortcutReleased, held.Name, held.Shortcut);
+            UpdateMouseHook();
+            return true;
+        }
+
+        if (_heldButtons.ContainsKey(button)) return true;
+        DropKeysNoLongerDown(exceptVk: -1);
+        var keys = _hook.PressedKeys;
+        // A button completes a chord just like a non-modifier key.
+        if (_chordGates.Count != 0)
+        {
+            var withButton = new HashSet<int>(keys) { button == ShortcutButton.Mouse4 ? 0x05 : 0x06 };
+            foreach (var gate in _chordGates.Values) gate.KeyDown(withButton);
+        }
+
+        if (_mouseRecorder is { } record)
+        {
+            var chord = new KeyboardShortcut
+            {
+                Button = button, Control = IsAnyCtrlDown(keys), Alt = IsAnyAltDown(keys),
+                Shift = IsAnyShiftDown(keys), Win = IsAnyWinDown(keys)
+            };
+            _heldButtons[button] = (null, chord);
+            record(chord);
+            return true;
+        }
+
+        foreach (var (name, shortcut) in _shortcuts)
+        {
+            if (shortcut.Button != button || !IsExact(shortcut, keys)) continue;
+            if (name == "cancel" && CanCancel?.Invoke() == false) return false;
+            _heldButtons[button] = (name, shortcut);
+            RaiseShortcutEvent(ShortcutPressed, PlatformShortcutPressed, name, shortcut);
+            return true;
+        }
+        return false;
+    }
+
     /// <summary>
     /// The hook's callback: it has already added a key-down to, or removed a
     /// key-up from, the pressed set. Returns true to swallow the key.
@@ -414,8 +505,14 @@ public sealed class KeyboardShortcutService : IDisposable, PlatformContracts.IGl
     {
         if (isKeyDown)
         {
+            if (_heldBareCancel is { } held && held.Key == vkCode) return held.Swallow;
             DropKeysNoLongerDown(exceptVk: vkCode);
             EvaluateShortcuts(justPressedVk: vkCode);
+            if (_heldBareCancel == (vkCode, true))
+            {
+                _suppressedKeyDowns.Add(vkCode);
+                return true;
+            }
             if (ShouldSuppressMatchedWinShortcutKeyDown(vkCode))
             {
                 _suppressedKeyDowns.Add(vkCode);
@@ -425,9 +522,12 @@ public sealed class KeyboardShortcutService : IDisposable, PlatformContracts.IGl
         }
         else
         {
+            bool swallowed = _heldBareCancel == (vkCode, true);
+            if (_heldBareCancel?.Key == vkCode) _heldBareCancel = null;
             _suppressedKeyDowns.Remove(vkCode);
             DropKeysNoLongerDown(exceptVk: -1);
             EvaluateShortcuts(justReleasedVk: vkCode);
+            return swallowed;
         }
         return false;
     }
@@ -447,7 +547,7 @@ public sealed class KeyboardShortcutService : IDisposable, PlatformContracts.IGl
         if (_hook.PressedKeys.Count == 0) return;
 
         foreach (var vk in KeysNoLongerDown(
-                     _hook.PressedKeys, exceptVk, _suppressedKeyDowns, IsKeyPhysicallyDown))
+                     _hook.PressedKeys, exceptVk, _suppressedKeyDowns, IsDown))
         {
             _hook.ForgetKey(vk);
         }
@@ -469,11 +569,26 @@ public sealed class KeyboardShortcutService : IDisposable, PlatformContracts.IGl
         {
             var name = kvp.Key;
             var shortcut = kvp.Value;
+            if (shortcut.IsMouseShortcut) continue;
 
             if (_chordGates.TryGetValue(name, out var gate))
             {
                 EvaluateModifierOnlyChord(name, shortcut, gate, justPressedVk, justReleasedVk);
                 continue;
+            }
+
+            // Only a lone key-down can cancel. Releasing Ctrl or Shift while
+            // holding Ctrl+Shift+Esc must not turn it into a bare Esc.
+            if (name == "cancel" && CanCancel != null && shortcut.Key is { } key && !HasAnyModifier(shortcut))
+            {
+                int vk = KeyInterop.VirtualKeyFromKey(key);
+                if (justPressedVk == vk)
+                {
+                    bool swallow = _hook.PressedKeys.Count == 1 && CanCancel();
+                    _heldBareCancel = (vk, swallow);
+                    if (!swallow) continue;
+                }
+                else if (justReleasedVk != vk) continue;
             }
 
             bool shouldBeActive = IsShortcutPressed(shortcut, justPressedVk);
@@ -578,9 +693,9 @@ public sealed class KeyboardShortcutService : IDisposable, PlatformContracts.IGl
             // is not updated until after the hook chain completes (see PushToTalkMonitor docs).
             // Without this skip, bare-key shortcuts like Esc fail because GetAsyncKeyState
             // returns "not pressed" for the key that is actively being pressed.
-            if (vk != justPressedVk && !IsKeyPhysicallyDown(vk))
+            if (vk != justPressedVk && !IsDown(vk))
             {
-                _hook.ForgetKey(vk);
+                if (!_suppressedKeyDowns.Contains(vk)) _hook.ForgetKey(vk);
                 return false;
             }
         }

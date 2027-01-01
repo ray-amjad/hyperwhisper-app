@@ -6,6 +6,7 @@
 using System.Windows;
 using System.Windows.Data;
 using System.Windows.Input;
+using HyperWhisper.Localization;
 using HyperWhisper.Models;
 using HyperWhisper.Services;
 
@@ -441,6 +442,13 @@ public partial class ShortcutRecorderBox : WpfUserControl
             settings.CancelShortcut,
             settings.ChangeModeShortcut);
 
+        if (shortcut.IsMouseShortcut && Role != "PushToTalkCustom" &&
+            settings.PushToTalk is { Mode: PushToTalkMode.Custom, CustomShortcut: { } custom } && custom == shortcut)
+        {
+            validationError = Loc.S("settings.shortcuts.error.duplicate",
+                Loc.S("settings.shortcuts.pushToTalk.title"), custom.ToDisplayString());
+        }
+
         if (validationError != null)
         {
             ShowError(validationError);
@@ -500,6 +508,19 @@ public partial class ShortcutRecorderBox : WpfUserControl
     private void Field_GotKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)
     {
         HandleFocusGained();
+        KeyboardShortcutService.Current?.SetMouseRecorder(RecordButton);
+    }
+
+    private void RecordButton(KeyboardShortcut shortcut)
+    {
+        // Close the gesture before any modifier key-up. Keep validation and
+        // settings I/O out of the low-level hook.
+        ResetGesture();
+        if (Dispatcher.HasShutdownStarted) return;
+        Dispatcher.BeginInvoke(() =>
+        {
+            if (Field.IsKeyboardFocused) Commit(shortcut);
+        });
     }
 
     /// <summary>
@@ -534,6 +555,7 @@ public partial class ShortcutRecorderBox : WpfUserControl
     /// </summary>
     private void Field_LostKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)
     {
+        KeyboardShortcutService.Current?.SetMouseRecorder(null);
         HandleFocusLost();
     }
 

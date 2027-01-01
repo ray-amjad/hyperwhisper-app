@@ -106,6 +106,12 @@ static class ShortcutRefusalRenderTests
             Expect($"{name}, fixed: footer error", settings.Status.ErrorCode, null, failures);
             Expect($"{name}, fixed: conflict banner", shell.Home.HasShortcutConflicts, false, failures);
         }
+
+        settings.PushToTalkMode = "CustomShortcut";
+        settings.PushToTalkShortcutModifiers = "Control, Shift";
+        await Settle();
+        var pushToTalk = Private<LinuxInteractionConfiguration>(interaction, "_configuration").PushToTalk;
+        Expect("modifier-only push-to-talk reached the monitor", pushToTalk.CustomShortcut is { IsModifierOnly: true }, true, failures);
     }
 
     private static void Expect<T>(string label, T actual, T expected, List<string> failures)

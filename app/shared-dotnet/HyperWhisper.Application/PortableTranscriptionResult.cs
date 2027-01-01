@@ -36,6 +36,9 @@ public sealed record PortableTranscriptionResult(
     /// </summary>
     public string? WorkflowErrorCode { get; init; }
 
+    /// <summary>Credits the server charged even though it detected no speech.</summary>
+    public double? CreditsCharged { get; init; }
+
     public static PortableTranscriptionResult Success(string text, string provider) =>
         new(text, provider, null);
 

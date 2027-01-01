@@ -352,6 +352,8 @@
 "settings.shortcuts.pushToTalk.mode.disabled" = "Desactivat";
 "settings.shortcuts.pushToTalk.mode.fn" = "FN Key";
 "settings.shortcuts.pushToTalk.mode.control" = "Tecla Control";
+"settings.shortcuts.pushToTalk.mode.rightCommand" = "Tecla Ordre dreta";
+"settings.shortcuts.pushToTalk.holdRightCommand" = "Mantén premuda la tecla Ordre dreta";
 "settings.shortcuts.pushToTalk.mode.custom" = "Drecera personalitzada";
 
 "settings.shortcuts.pushToTalk.doublePress.title" = "Doble pulsació per bloquejar la gravació";
@@ -509,7 +511,7 @@
 "onboarding.tryIt.note" = "Activa Accessibilitat més tard i el text apareixerà al teu cursor.";
 "onboarding.tryIt.listening" = "Escoltant";
 "onboarding.tryIt.empty" = "Encara res. Comença una gravació per veure el text aparèixer aquí.";
-"onboarding.tryIt.transcriptMeta" = "%1$d paraules · %2$@";
+"onboarding.tryIt.transcriptMeta" = "Paraules: %1$d · %2$@";
 "onboarding.tryIt.trySaying" = "Prova de dir";
 "onboarding.tryIt.sampleLine" = "“HyperWhisper converteix el que dic en text, just on estic escrivint.”";
 "onboarding.tryIt.detail" = "Prem la drecera, digues la frase, torna a prémer-la.";
@@ -902,6 +904,8 @@ Actualitza aquests modes per utilitzar un model diferent abans d'eliminar-lo.";
 "transcription.error.providerNotAvailable" = "El proveïdor de transcripció no està disponible. Comproveu la configuració i torneu-ho a provar.";
 "transcription.error.providerNotAvailable.provider" = "%@ no està disponible. Comproveu la configuració i torneu-ho a provar.";
 "transcription.error.providerNotAvailable.detail" = "%@ no està disponible: %@";
+"transcription.error.speechAsset.unsupported" = "Aquest idioma no és compatible. Tria’n un altre.";
+"transcription.error.speechAsset.installation" = "No s’han pogut instal·lar els recursos de reconeixement de veu. Torna-ho a provar.";
 "transcription.error.modelNotDownloaded" = "Descarregueu primer un model";
 "transcription.error.modelNotDownloaded.modelAndMode" = "El mode %1$@ utilitza %2$@, que no està descarregat. Descarregueu-lo a Biblioteca de models.";
 "transcription.error.modelNotDownloaded.model" = "%1$@ no està descarregat. Descarregueu-lo a Biblioteca de models.";

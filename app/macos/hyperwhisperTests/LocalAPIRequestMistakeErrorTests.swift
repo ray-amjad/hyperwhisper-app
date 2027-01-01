@@ -28,9 +28,8 @@
 //
 //  The seams are the production functions the endpoints call, rendered through
 //  `LocalAPIResponder.mapTranscriptionError`, which turns a throw into the
-//  `(code, message, hint)` the envelope carries. `TranscribeEndpoint.handle`
-//  needs a live `TranscriptionPipeline`, which no test in this target stands
-//  up, so its `resolve` wiring is pinned by reading the source back.
+//  `(code, message, hint)` the envelope carries. The pure mode_id cases call
+//  `resolve` with an in-memory store and the real provider router.
 //
 
 import CoreData
@@ -130,7 +129,7 @@ struct LocalAPIRequestMistakeErrorTests {
     @Test func bothEndpointsLookTheModeUpThroughStoredMode() throws {
         let resolveBody = try ProductionSource.slice(
             of: Self.transcribeEndpointPath,
-            from: "private static func resolve(",
+            from: "static func resolve(",
             to: "static func storedMode("
         )
         #expect(resolveBody.contains("try storedMode(forId: modeId"))
@@ -281,7 +280,7 @@ struct LocalAPIRequestMistakeErrorTests {
     @Test func resolveSendsTheMixedFormThroughTheRewrite() throws {
         let resolveBody = try ProductionSource.slice(
             of: Self.transcribeEndpointPath,
-            from: "private static func resolve(",
+            from: "static func resolve(",
             to: "static func storedMode("
         )
         let mixedCatch = try ProductionSource.slice(
@@ -435,7 +434,7 @@ struct LocalAPIRequestMistakeErrorTests {
     /// Issue #1934 row 2: `mode_id` + a Whisper engine + `model: "cloud"` is
     /// INVALID_REQUEST — `cloud` is a real model, just not a local one. It was
     /// ENGINE_UNAVAILABLE "Unknown local model: cloud", "Try again later".
-    @Test func mixedFormWhisperWithTheCloudModelIsInvalidRequest() throws {
+    @Test func whisperWithTheCloudModelIsInvalidRequestOnBothForms() async throws {
         for engine in ["whisperLocal", "whisper", "libwhisper", " WhisperLocal "] {
             for model in ["cloud", "CLOUD", " Cloud "] {
                 let trimmed = model.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -449,6 +448,11 @@ struct LocalAPIRequestMistakeErrorTests {
                 #expect(failure.message == "'\(trimmed)' is not a local Whisper model")
                 #expect(failure.hint == "Send a Whisper model such as base.en, or send engine: cloud to use HyperWhisper Cloud.")
                 #expect(failure.hint?.contains("Try again later") != true)
+                let engineOnly = await Self.engineOnlyRefusal(engine: engine, model: model)
+                let refusal = Self.wire(try #require(engineOnly))
+                #expect(refusal.code == failure.code)
+                #expect(refusal.message == failure.message)
+                #expect(refusal.hint == failure.hint)
             }
         }
     }
@@ -535,22 +539,21 @@ struct LocalAPIRequestMistakeErrorTests {
         }
     }
 
-    /// Row 4 through the real router, the way a pure `mode_id` runs:
-    /// `selectProvider(for: savedMode)` reaches `ParakeetProvider`, which
-    /// rejects the id before it looks at the disk, and the Local API renders
-    /// the throw as MODEL_NOT_FOUND naming the saved id.
-    @Test func aPureModeIdWithAnUnknownParakeetIdIsModelNotFoundThroughTheRouter() async throws {
+    /// Resolve a pure mode_id against an in-memory store. A known model whose
+    /// provider is unavailable must keep ENGINE_UNAVAILABLE.
+    @Test func pureModeIdDistinguishesUnknownLocalModelsFromUnavailableEngines() async throws {
         let persistence = PersistenceController(inMemory: true)
         let context = persistence.container.viewContext
         let saved = Mode(context: context)
-        saved.id = UUID()
+        let modeId = UUID()
+        saved.id = modeId
         saved.name = "Saved for #1934"
-        saved.model = "parakeet-tdt-0.6b-v9"
         saved.sortOrder = 0
         saved.createdDate = Date()
         saved.modifiedDate = Date()
-        persistence.save()
-        try #require(!context.hasChanges, "the fixture save failed")
+        let request = try LocalAPIResponder.decoder.decode(
+            TranscribeRequest.self, from: Data(#"{"mode_id":"\#(modeId.uuidString)"}"#.utf8)
+        )
 
         let whisperModels = WhisperModelManager()
         let whisper = LibWhisperProvider(modelManager: whisperModels)
@@ -563,21 +566,35 @@ struct LocalAPIRequestMistakeErrorTests {
             speechAnalyzerProvider: nil,
             qwen3AsrProvider: nil,
             qwen3AsrModelManager: nil,
-            nemotronProvider: nil,
+            nemotronProvider: NemotronProvider(),
             nemotronModelManager: nil
         )
 
-        var thrown: Error?
-        do {
-            _ = try await router.selectProvider(for: saved, vocabulary: [], stageWhisperModel: false)
-        } catch {
-            thrown = error
+        let cases: [(String, String?)] = [
+            ("parakeet-tdt-0.6b-v9", "Unknown Parakeet model 'parakeet-tdt-0.6b-v9'"),
+            ("nemotron-asr-3.5-bogus", "Unknown Nemotron model 'nemotron-asr-3.5-bogus'"),
+            ("retired-local-id", "Unknown local model: retired-local-id"),
+            (Qwen3AsrModelManager.Constants.modelId, nil),
+        ]
+        for (id, expected) in cases {
+            saved.model = id
+            persistence.save()
+            try #require(!context.hasChanges, "the fixture save failed")
+            do {
+                _ = try await TranscribeEndpoint.resolve(req: request, router: router, persistence: persistence)
+                Issue.record("Unexpectedly resolved '\(id)'")
+            } catch {
+                let failure = Self.wire(error)
+                if let expected {
+                    #expect(failure.code == .modelNotFound)
+                    #expect(failure.message == expected)
+                    #expect(failure.hint?.contains("Try again later") != true)
+                } else {
+                    #expect(failure.code == .engineUnavailable)
+                }
+            }
         }
-        let error = try #require(thrown, "an unknown Parakeet id resolved")
-        let failure = Self.wire(error)
-        #expect(failure.code == .modelNotFound, "answered \(failure.code)")
-        #expect(failure.message == "Unknown Parakeet model 'parakeet-tdt-0.6b-v9'")
-        #expect(failure.hint?.contains("Try again later") != true)
+        withExtendedLifetime(parakeet) {}
         withExtendedLifetime(whisper) {}
     }
 }

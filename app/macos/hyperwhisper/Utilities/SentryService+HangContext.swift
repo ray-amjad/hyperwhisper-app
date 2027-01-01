@@ -199,7 +199,7 @@ extension SentryService {
 
         init(launchedAt: Date? = nil) {
             self.launchedAt = launchedAt
-                ?? LocalAPIStagingSweep.processStartTime(getpid())
+                ?? DarwinProcess.startTime(getpid())
                 ?? Date()
         }
 

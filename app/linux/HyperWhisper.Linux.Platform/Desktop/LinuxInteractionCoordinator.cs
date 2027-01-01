@@ -52,6 +52,8 @@ public interface IInteractionRecordingSession
         InteractionRecordingKind kind,
         CancellationToken cancellationToken = default);
     ValueTask<InteractionStopOutcome> StopAsync(CancellationToken cancellationToken = default);
+    ValueTask<InteractionStopOutcome> StopDictationAsync(LinuxInteractionCoordinator coordinator,
+        CancellationToken cancellationToken) => StopAsync(cancellationToken);
     ValueTask CancelAsync(CancellationToken cancellationToken = default);
     async ValueTask<bool> RequestCancelAsync(CancellationToken cancellationToken = default)
     {
@@ -128,6 +130,9 @@ public sealed class LinuxInteractionCoordinator : IDisposable
     private sealed class DictationSession
     {
         public bool Ended { get; set; }
+        public CancellationTokenSource? PendingStart;
+        public bool StopStarted;
+        public volatile bool ApiCancelRequested;
     }
 
     // Read by a press on any thread; written only under _operation. Null while none is open.
@@ -184,7 +189,8 @@ public sealed class LinuxInteractionCoordinator : IDisposable
     }
 
     /// <summary>
-    /// A failure keeps the previous shortcuts and push-to-talk. A valid restore delay is applied either way.
+    /// A failure keeps the previous shortcuts and push-to-talk. On first launch the other shortcuts
+    /// can start without push-to-talk. A valid restore delay is applied either way.
     /// </summary>
     public PlatformResult ConfigureAndStart(LinuxInteractionConfiguration configuration)
     {
@@ -194,6 +200,14 @@ public sealed class LinuxInteractionCoordinator : IDisposable
             SetClipboardRestoreDelay(configuration.ClipboardRestoreDelay);
         var validated = Validate(configuration);
         if (validated.IsFailure) return validated;
+        // A bad stored push-to-talk chord must not disarm the other shortcuts on first launch.
+        // On reconfiguration, keep the previous working set intact.
+        var pushToTalkValidation = ValidatePushToTalk(configuration);
+        if (pushToTalkValidation.IsFailure)
+        {
+            if (_started) return pushToTalkValidation;
+            configuration = configuration with { PushToTalk = new(PushToTalkMode.Disabled) };
+        }
 
         var wasStarted = _started;
         var previousSessionCancelArmed = _sessionCancelArmed;
@@ -223,14 +237,19 @@ public sealed class LinuxInteractionCoordinator : IDisposable
         var pushToTalkStart = _pushToTalk.Start();
         if (pushToTalkStart.IsFailure)
         {
-            RestoreConfiguration(previous, wasStarted, previousSessionCancelArmed);
-            return pushToTalkStart;
+            if (wasStarted)
+            {
+                RestoreConfiguration(previous, wasStarted, previousSessionCancelArmed);
+                return pushToTalkStart;
+            }
+            DisablePushToTalk();
+            configuration = configuration with { PushToTalk = new(PushToTalkMode.Disabled) };
         }
         _configuration = configuration;
         _sessionCancelArmed = armSessionCancel;
         _started = true;
         if (_paused) DisablePushToTalk();
-        return PlatformResult.Success();
+        return pushToTalkStart.IsFailure ? pushToTalkStart : pushToTalkValidation;
     }
 
     /// <summary>
@@ -312,12 +331,17 @@ public sealed class LinuxInteractionCoordinator : IDisposable
         for (var right = left + 1; right < bindings.Count; right++)
             if (SameShortcut(bindings[left].Shortcut, bindings[right].Shortcut))
                 return PlatformResult.Failure("interaction.shortcut_conflict", "Interaction shortcuts must be different.");
+        return PlatformResult.Success();
+    }
+
+    private static PlatformResult ValidatePushToTalk(LinuxInteractionConfiguration configuration)
+    {
         if (configuration.PushToTalk.Mode == PushToTalkMode.CustomShortcut
-            && configuration.PushToTalk.CustomShortcut is { } customPushToTalk
-            && IsBareModifier(customPushToTalk))
-            return PlatformResult.Failure("interaction.push_to_talk_invalid", "A custom modifier-only push-to-talk shortcut needs at least two modifiers.");
+            && (configuration.PushToTalk.CustomShortcut is not { IsEmpty: false } customPushToTalk
+                || IsBareModifier(customPushToTalk)))
+            return PlatformResult.Failure("interaction.push_to_talk_invalid", "Choose a valid push-to-talk shortcut.");
         if (ConfiguredPushToTalkShortcut(configuration.PushToTalk) is { } pushToTalk
-            && bindings.Any(binding => SameShortcut(binding.Shortcut, pushToTalk)))
+            && Bindings(configuration, includeSessionCancel: true).Any(binding => SameShortcut(binding.Shortcut, pushToTalk)))
             return PlatformResult.Failure("interaction.shortcut_conflict", "Interaction and push-to-talk shortcuts must be different.");
         return PlatformResult.Success();
     }
@@ -540,6 +564,52 @@ public sealed class LinuxInteractionCoordinator : IDisposable
     public Task StopRecordingAsync(CancellationToken cancellationToken = default) =>
         RunGuardedAsync(token => StopCoreAsync(token), cancellationToken);
 
+    /// <summary>Route an external stop through the same UI and clipboard lifecycle as a hotkey.
+    /// Return null for a recording we did not start. Never stop a later session queued ahead of us.</summary>
+    public Task? TryStopDictationAsync(Func<CancellationToken, ValueTask<InteractionStopOutcome>> stop,
+        CancellationToken cancellationToken) =>
+        TryEndDictationAsync(stop, cancellationToken);
+
+    public Task? TryCancelDictationAsync(CancellationToken cancellationToken) =>
+        TryEndDictationAsync(null, cancellationToken);
+
+    public bool ApiCancelRequested => _session is { ApiCancelRequested: true };
+
+    private Task? TryEndDictationAsync(Func<CancellationToken, ValueTask<InteractionStopOutcome>>? stop,
+        CancellationToken cancellationToken)
+    {
+        var session = _session;
+        if (session is null) return null;
+        // A queued stop can still run cancel instead. Once stop owns cleanup, return null
+        // so the API interrupts the workflow even while stop is awaiting diagnostics.
+        if (stop is null)
+        {
+            lock (session)
+            {
+                if (cancellationToken.IsCancellationRequested) return Task.FromCanceled(cancellationToken);
+                if (!session.StopStarted && _recording.IsProcessing) return null;
+                if (session.PendingStart is null && !_recording.IsActive) return null;
+                session.ApiCancelRequested = true;
+                if (session.StopStarted) return null;
+                // Context capture and OCR hold _operation until startup unwinds.
+                session.PendingStart?.Cancel();
+            }
+            // Once marked, the session must finish cancelling even if the caller disconnects.
+            cancellationToken = CancellationToken.None;
+        }
+        return _dispatcher.InvokeAsync(async () =>
+        {
+            await _operation.WaitAsync(cancellationToken);
+            try
+            {
+                if (_disposed || session != _session) return;
+                if (stop is not null) await StopCoreAsync(cancellationToken, stop);
+                else await ConfirmCancelCoreAsync(session, cancellationToken);
+            }
+            finally { _operation.Release(); }
+        }, cancellationToken).AsTask();
+    }
+
     public Task CancelRecordingAsync(CancellationToken cancellationToken = default)
     {
         var session = _session;
@@ -576,7 +646,8 @@ public sealed class LinuxInteractionCoordinator : IDisposable
         CancellationToken cancellationToken)
     {
         if (_recording.HasOpenSession) return;
-        _session = new DictationSession();
+        using var start = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        var session = _session = new DictationSession { PendingStart = start };
         var recording = false;
         // On Wayland this launches the AT-SPI walk that records the focused field and returns without
         // waiting for its answer; the paste awaits it, so the walk no longer delays the recording start.
@@ -584,7 +655,7 @@ public sealed class LinuxInteractionCoordinator : IDisposable
         _textInjection.StartSession();
         try
         {
-            var started = await _recording.StartAsync(kind, cancellationToken);
+            var started = await _recording.StartAsync(kind, start.Token);
             if (started.IsSuccess)
             {
                 recording = true;
@@ -597,8 +668,10 @@ public sealed class LinuxInteractionCoordinator : IDisposable
             DisarmDurationLimit();
             RaiseFailure(started.Error!);
         }
+        catch (OperationCanceledException) when (session.ApiCancelRequested && !cancellationToken.IsCancellationRequested) { }
         finally
         {
+            lock (session) session.PendingStart = null;
             if (!recording) EndDictationSession();
             if (!_recording.HasOpenSession)
             {
@@ -609,17 +682,31 @@ public sealed class LinuxInteractionCoordinator : IDisposable
         }
     }
 
-    private async ValueTask StopCoreAsync(CancellationToken cancellationToken)
+    private ValueTask StopCoreAsync(CancellationToken cancellationToken) =>
+        StopCoreAsync(cancellationToken, token => _recording.StopDictationAsync(this, token));
+
+    private async ValueTask StopCoreAsync(CancellationToken cancellationToken,
+        Func<CancellationToken, ValueTask<InteractionStopOutcome>> stop)
     {
         DisarmSessionCancel();
         DisarmDurationLimit();
         // Only a live recording can be stopped. A stop that waited behind the one that ended its recording
         // finds none, or another job: a waiting file import starts as soon as the dictation is done.
         if (!_recording.HasOpenSession || _recording.IsProcessing) return;
+        var session = _session;
+        if (session is not null)
+        {
+            lock (session) session.StopStarted = !session.ApiCancelRequested;
+            if (!session.StopStarted)
+            {
+                await ConfirmCancelCoreAsync(session, CancellationToken.None);
+                return;
+            }
+        }
         InteractionStopOutcome outcome;
         try
         {
-            outcome = await _recording.StopAsync(cancellationToken);
+            outcome = await stop(cancellationToken);
         }
         catch
         {
@@ -632,7 +719,9 @@ public sealed class LinuxInteractionCoordinator : IDisposable
             _textInjection.EndSession();
             _pushToTalk.ResetToIdle();
         }
-        if (outcome.RestoreClipboard) _textInjection.ScheduleClipboardRestore(_clipboardRestoreDelay);
+        if (session?.ApiCancelRequested == true)
+            _ = await _textInjection.RestoreClipboardImmediatelyAsync(CancellationToken.None);
+        else if (outcome.RestoreClipboard) _textInjection.ScheduleClipboardRestore(_clipboardRestoreDelay);
         if (outcome.Result.IsFailure) RaiseFailure(outcome.Result.Error!);
     }
 

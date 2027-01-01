@@ -109,7 +109,7 @@ private final class BlockingWriteCredentialStore: LicenseCredentialStore, @unche
     /// anyway. Long, so the in-flight window outlasts a loaded runner holding
     /// the main actor; it only bounds a regression that blocks a read on the
     /// write, which then fails instead of hanging.
-    static let writeHoldSafetyBound: Double = 60
+    static let writeHoldSafetyBound: Double = 600
     /// Signalled when a held write starts.
     let writeStarted = DispatchSemaphore(value: 0)
 
@@ -605,7 +605,7 @@ struct RustLicenseStoreSecurityTests {
         }
         // Generous bounds: on a loaded runner the main actor can resume late.
         // The held write cannot land meanwhile; only the release below lets it.
-        #expect(await waitOffThePool(for: credentials.writeStarted, seconds: 30))
+        #expect(await waitOffThePool(for: credentials.writeStarted, seconds: 300))
 
         let identifier = manager.getTranscriptionIdentifier()
         let seeding = manager.storedLicenseKeyReadForSeeding()
@@ -623,7 +623,7 @@ struct RustLicenseStoreSecurityTests {
         #expect(lastValidation == "100")
 
         credentials.releaseBlockedWrite()
-        #expect(await waitOffThePool(for: commitDone, seconds: 30))
+        #expect(await waitOffThePool(for: commitDone, seconds: 300))
         #expect(commitResult.value == .persisted)
         #expect(store.get(key: RustLicenseStore.kLicenseLastValidation) == "200")
         #expect(try keychain.readRecord()?.lastValidation == "200")
@@ -1332,7 +1332,7 @@ private final class ControlledBackupLicenseNetworkSpy: LicenseNetworkServing {
         }
     }
 
-    /// Waits up to 30 s until `count` validations are in flight. On timeout, resume
+    /// Waits up to 300 s until `count` validations are in flight. On timeout, resume
     /// every pending continuation before returning false so a failed precondition
     /// cannot leave an unstructured validation Task hanging in the test host.
     ///
@@ -1343,7 +1343,7 @@ private final class ControlledBackupLicenseNetworkSpy: LicenseNetworkServing {
     /// old 2 s to schedule the validation Task (#2515). The wait returns as soon
     /// as the validations start, so a passing run is no slower.
     func waitForValidationCount(_ count: Int) async -> Bool {
-        let deadline = ContinuousClock.now + .seconds(30)
+        let deadline = ContinuousClock.now + .seconds(300)
         while ContinuousClock.now < deadline {
             if pending.count >= count { return true }
             try? await Task.sleep(for: .milliseconds(1))

@@ -42,6 +42,9 @@ class GeminiTranscriptionProvider: TranscriptionProvider {
         static let maxFilePollAttempts = 500
     }
 
+    // Concurrent passes and detached cleanup share the same connection pool.
+    private static let session = URLSession(configuration: makeSessionConfiguration())
+
     private var apiKey: String = ""
 
     var isAvailable: Bool { !apiKey.isEmpty }
@@ -102,22 +105,20 @@ class GeminiTranscriptionProvider: TranscriptionProvider {
             shareAnonymousSpeedData: !LatencyOptOut.isEnabled
         )
 
-        let session = URLSession(configuration: Self.makeSessionConfiguration())
-
         AppLogger.transcription.debug("Gemini using Files API transport · file=\(audioURL.lastPathComponent, privacy: .public) · mimeType=\(mimeType, privacy: .public)")
 
         var uploadedFileName: String?
         do {
             // 1) Start resumable upload → upload URL (from X-Goog-Upload-URL header).
             // 2) Upload the raw bytes → GeminiFile.
-            let uploadedFile = try await uploadAudioFile(params: params, fileSizeBytes: fileSizeBytes, session: session)
+            let uploadedFile = try await uploadAudioFile(params: params, fileSizeBytes: fileSizeBytes, session: Self.session)
             uploadedFileName = uploadedFile.name
 
             // 3) Poll until the file is ACTIVE (bespoke Swift loop).
-            let activeFile = try await waitForFileToBecomeActive(params: params, uploadedFile: uploadedFile, session: session)
+            let activeFile = try await waitForFileToBecomeActive(params: params, uploadedFile: uploadedFile, session: Self.session)
 
             // 4) Generate the transcript.
-            let transcript = try await generateTranscript(params: params, file: activeFile, session: session)
+            let transcript = try await generateTranscript(params: params, file: activeFile, session: Self.session)
 
             // 5) Best-effort cleanup (fire-and-forget; matches native await-detached).
             await performDeleteCleanup(params: params, fileName: uploadedFileName)
@@ -273,10 +274,9 @@ class GeminiTranscriptionProvider: TranscriptionProvider {
         guard let fileName, !fileName.isEmpty, !apiKey.isEmpty else { return }
 
         await Task.detached(priority: .utility) {
-            let session = URLSession(configuration: Self.makeSessionConfiguration())
             do {
                 let request = try geminiBuildDeleteRequest(params: params, name: fileName)
-                let response = try await RustHTTPExecutor.execute(request, session: session)
+                let response = try await RustHTTPExecutor.execute(request, session: Self.session)
                 let status = Int(response.status)
                 if (200...299).contains(status) || status == 404 {
                     AppLogger.network.debug("Gemini cleanup complete · name=\(fileName, privacy: .private)")
@@ -284,7 +284,7 @@ class GeminiTranscriptionProvider: TranscriptionProvider {
                     AppLogger.network.warning("Gemini cleanup failed · name=\(fileName, privacy: .private) · status=\(status, privacy: .public)")
                 }
             } catch {
-                AppLogger.network.warning("Gemini cleanup failed · name=\(fileName, privacy: .private) · error=\(error.localizedDescription, privacy: .public)")
+                AppLogger.network.warning("Gemini cleanup failed · name=\(fileName, privacy: .private) · error=\(AppLogger.errorSummary(error), privacy: .public)")
             }
         }.value
     }

@@ -96,6 +96,7 @@ class RecordingLifecycle {
 
     /// Recording start timestamp
     private var recordingStartTime: Date?
+    private var defaultInputAtStart: UInt = 0
 
     /// Timer for updating duration display
     private var recordingTimer: Timer?
@@ -134,8 +135,12 @@ class RecordingLifecycle {
     /// the saved volume to the wrong device (issue #235).
     private var originalMicVolumeDeviceID: AudioDeviceID?
 
+    /// Stop cancels its own boost. Keep the task until the next boost can wait
+    /// for any in-flight device write and its rollback to finish.
+    private var micBoostTask: Task<Void, Never>?
+
     /// HYPERWHISPER-EX: set when the fire-and-forget mic auto-boost task
-    /// (STEP 4.5 in `startRecording`) fails via `setInputVolumeScalar`. The
+    /// (`startMicBoost`) fails via `setInputVolumeScalar`. The
     /// recording proceeds at unboosted (possibly too-quiet) gain in that case,
     /// which downstream can get misclassified as `TranscriptionError.noSpeechDetected`
     /// instead of a capture-quality issue. Callers check this right after a
@@ -309,9 +314,11 @@ class RecordingLifecycle {
             let storageSpan = SentryService.startSpan(operation: "audio.storage", description: "prepare recordings folder")
             let ready = await settings.prepareRecordingsFolderIfNeededAsync()
             SentryService.finishSpan(storageSpan, status: ready ? .ok : .internalError)
+            try Task.checkCancellation()
             if !ready {
                 // Try recovery prompt with manual selection as fallback
                 let chose = await settings.presentStorageRecoveryPrompt()
+                try Task.checkCancellation()
                 if !chose {
                     throw AudioError.permissionDenied(reason: "recording.error.documentsAccess".localized)
                 }
@@ -437,130 +444,8 @@ class RecordingLifecycle {
         }
         SentryService.finishSpan(deviceApplySpan, status: .ok)
 
-        // STEP 4.5: Auto-increase microphone volume if enabled
-        // Raises the volume of the device THIS recording opens — the chosen microphone
-        // when it is pinned, else the macOS default — and restores it after recording
-        // stops. A device with no settable volume is skipped silently.
-        //
-        // FIRE-AND-FORGET FIX FOR MAIN THREAD BLOCKING
-        // ---------------------------------------------------------------------------------
-        // Problem: CoreAudio API calls (AudioObjectGetPropertyData/AudioObjectSetPropertyData)
-        // can hang for 10+ seconds with Bluetooth, USB, or driver-problematic audio devices.
-        // This was causing 12-second UI freezes during recording startup.
-        //
-        // Solution: Move CoreAudio operations to a detached background task.
-        // Recording starts immediately; volume adjustment happens asynchronously.
-        // If the task completes before recording stops, the original volume will be restored.
-        // If recording stops first, the volume may not be restored (acceptable trade-off
-        // since the feature is "nice to have" and shouldn't block the core recording function).
-        //
-        // `originalMicVolume` IS WRITE-ONCE, AND THAT IS LOAD-BEARING
-        // ---------------------------------------------------------------------------------
-        // Each start launches its own independent task, so two overlapping starts run two
-        // read-boost-store sequences with nothing between them. The read and the write
-        // straddle a blocking CoreAudio call, so the second task can read the volume the
-        // first task has *already boosted* and store 0.9 as "the original". That corruption
-        // is sticky and escapes the app entirely: on stop, `restoreInputVolume` writes 0.9
-        // back, the next recording reads 0.9, stores 0.9, restores 0.9 — and the user's
-        // input device stays pinned at 90% for every application on the machine until they
-        // reset it by hand in System Settings.
-        //
-        // An attempt-ownership guard does not fix this, which is why there isn't one: the
-        // task that reads the already-boosted 0.9 is the *newer* attempt, so it is exactly
-        // the one an attempt guard would let through. What fixes it is claiming the single
-        // saved-volume slot atomically on the main actor and refusing to overwrite a claim
-        // that is already held. A task that cannot claim the slot does not simply give up —
-        // it undoes its own boost, so no device is ever left raised with nobody holding its
-        // true original.
-        if settingsManager?.autoIncreaseMicVolume == true {
-            // The device the recorder opens in STEP 6 (nil = the macOS default input).
-            let boostDeviceID = captureRoute.primaryDeviceID
-
-            Task.detached(priority: .userInitiated) { [weak self] in
-                AppLogger.audio.info("🎚️ [ASYNC] Auto-increase mic volume task STARTED on background thread")
-
-                guard self != nil else {
-                    AppLogger.audio.warning("🎚️ [ASYNC] Task cancelled - self was deallocated")
-                    return
-                }
-
-                // The pinned device the recorder opens, or the system default
-                guard let deviceID = boostDeviceID ?? CoreAudioDeviceHelper.getSystemDefaultInputDeviceID() else {
-                    AppLogger.audio.warning("🎚️ [ASYNC] Failed - unable to get system default device ID")
-                    return
-                }
-
-                // Log device info for debugging
-                let deviceName = CoreAudioDeviceHelper.copyDeviceName(for: deviceID) ?? "unknown"
-                let deviceType = boostDeviceID != nil ? "pinned" : "system default"
-                AppLogger.audio.info("🎚️ [ASYNC] Target device (\(deviceType, privacy: .public)): \(deviceName, privacy: .public) (ID: \(deviceID))")
-
-                // Save original volume for restoration
-                let originalVolume = CoreAudioDeviceHelper.readInputVolumeScalar(for: deviceID)
-                let originalStr = originalVolume.map { String(format: "%.0f%%", $0 * 100) } ?? "nil (unsupported)"
-                AppLogger.audio.info("🎚️ [ASYNC] Current volume: \(originalStr, privacy: .public)")
-
-                // GUARD: if we can't read the current volume, we can't restore it later.
-                // setInputVolumeScalar is an independent CoreAudio write that can still
-                // succeed (e.g. via the channel-1 fallback) even when the read failed,
-                // which would pin the device at 90% for every other app with no way back.
-                // Refuse the irreversible write instead.
-                guard let originalVolume = originalVolume else {
-                    AppLogger.audio.warning("🎚️ [ASYNC] SKIPPED - device does not report a readable volume; not raising volume (would be unrestorable)")
-                    AppLogger.audio.info("🎚️ [ASYNC] Auto-increase mic volume task COMPLETED")
-                    return
-                }
-
-                // Set to 90% (0.9) to avoid potential clipping at max volume
-                AppLogger.audio.info("🎚️ [ASYNC] Attempting to set volume to 90%...")
-                let success = CoreAudioDeviceHelper.setInputVolumeScalar(for: deviceID, volume: 0.9)
-
-                if success {
-                    // Verify the change actually took effect
-                    let newVolume = CoreAudioDeviceHelper.readInputVolumeScalar(for: deviceID)
-                    let newStr = newVolume.map { String(format: "%.0f%%", $0 * 100) } ?? "nil"
-                    AppLogger.audio.info("🎚️ [ASYNC] SUCCESS - Volume changed from \(originalStr, privacy: .public) → \(newStr, privacy: .public)")
-
-                    // Claim the single saved-volume slot on the main actor. Write-once:
-                    // see the note above STEP 4.5 for why an overwrite here pins the
-                    // user's microphone at 90% system-wide.
-                    let claimed = await MainActor.run { [weak self] () -> Bool in
-                        guard let self else { return false }
-                        guard self.originalMicVolume == nil else { return false }
-                        self.originalMicVolume = originalVolume
-                        self.originalMicVolumeDeviceID = deviceID
-                        AppLogger.audio.info("🎚️ [ASYNC] Stored original volume for restoration")
-                        return true
-                    }
-
-                    if !claimed {
-                        // Another attempt (or another device) owns the slot, so nothing
-                        // will ever restore OUR boost. Undo it here, off the main actor,
-                        // while we still hold this device's true pre-boost volume.
-                        //
-                        // Same-device case: we read after the owner's boost, so
-                        // `originalVolume` is already 0.9 and this write is a no-op.
-                        // Different-device case: our device goes back to where we found
-                        // it and the recording simply runs unboosted, which is the safe
-                        // side of a "nice to have".
-                        AppLogger.audio.notice("🎚️ [ASYNC] Saved-volume slot already claimed - reverting this task's own boost instead of overwriting it")
-                        _ = CoreAudioDeviceHelper.setInputVolumeScalar(for: deviceID, volume: originalVolume)
-                    }
-                } else {
-                    AppLogger.audio.warning("🎚️ [ASYNC] FAILED - CoreAudio setInputVolumeScalar returned false (device may not support software volume control)")
-                    SentryService.addBreadcrumb(
-                        message: "Mic auto-boost failed (setInputVolumeScalar)",
-                        category: "audio.recording",
-                        data: ["deviceName": deviceName, "deviceType": deviceType]
-                    )
-                    await MainActor.run { [weak self] in
-                        self?.lastMicBoostFailed = true
-                    }
-                }
-
-                AppLogger.audio.info("🎚️ [ASYNC] Auto-increase mic volume task COMPLETED")
-            }
-        }
+        // Cancelled during the waits above (#3117): stop before anything is changed.
+        guard !Task.isCancelled else { return .superseded }
 
         // DEFENSIVE: Ensure recordings directory exists before creating audio file
         // Resolve the directory on the main actor (it reads `settingsManager`), then
@@ -573,6 +458,9 @@ class RecordingLifecycle {
         // the recorder start put an `await` in the middle of the region that decides who
         // owns the recording state.
         await RecordingLifecycle.ensureDirectoryExists(at: self.recordingsDirectory)
+
+        // The last wait before the microphone opens (#3117).
+        guard !Task.isCancelled else { return .superseded }
 
         // STEP 5: Generate file paths
         // Record directly to WAV at 16kHz mono (Whisper-optimized format)
@@ -641,6 +529,7 @@ class RecordingLifecycle {
         // property rather than a comment. Every reader downstream —
         // `persistSessionForActiveRecording()`, `cleanupFailedStartArtifacts()`,
         // `stopRecording()`, STEP 2 above — keys off that pairing.
+        defaultInputAtStart = deviceManager.defaultInputGeneration
         self.rawURL = wavURL
         self.finalURL = finalURL
         isRecording = true
@@ -648,6 +537,9 @@ class RecordingLifecycle {
         recordingStartTime = Date()
         startDurationTimer()
         beginSilentMicrophoneWatch()
+        if settingsManager?.autoIncreaseMicVolume == true {
+            startMicBoost(boostDeviceID: captureRoute.primaryDeviceID)
+        }
 
         AppLogger.audio.info("Started recording to file: \(wavURL.lastPathComponent, privacy: .public)")
 
@@ -687,7 +579,7 @@ class RecordingLifecycle {
                 // default folder from a user-chosen one.
                 AppLogger.audio.debug("Recordings directory ready · depth=\(directory.pathComponents.count, privacy: .public)")
             } catch {
-                AppLogger.audio.error("Failed to create recordings directory: \(error.localizedDescription)")
+                AppLogger.audio.error("Failed to create recordings directory: code=\((error as NSError).code)")
             }
         }
     }
@@ -715,6 +607,123 @@ class RecordingLifecycle {
         )
     }
 
+    /// Raises the input volume for the recording that just went live, when the
+    /// setting is on. Only a live recording does this: every one of them ends in
+    /// `stopRecording()`, which puts the volume back. A start that is abandoned or
+    /// fails never touches the volume (#3117).
+    ///
+    /// CoreAudio can block for seconds. Chain only the background work so a
+    /// new recording starts immediately but never reads a previous boost as
+    /// its original volume, even if an intervening recording also stopped.
+    @discardableResult
+    func startMicBoost(
+        boostDeviceID: AudioDeviceID?,
+        readVolume: @escaping @Sendable (AudioDeviceID) async -> Float? = {
+            CoreAudioDeviceHelper.readInputVolumeScalar(for: $0)
+        },
+        setVolume: @escaping @Sendable (AudioDeviceID, Float) async -> Bool = {
+            CoreAudioDeviceHelper.setInputVolumeScalar(for: $0, volume: $1)
+        }
+    ) -> Task<Void, Never> {
+        let previous = micBoostTask
+        let task = Task.detached(priority: .userInitiated) { [weak self] in
+            await previous?.value
+            guard !Task.isCancelled else { return }
+            AppLogger.audio.info("🎚️ [ASYNC] Auto-increase mic volume task STARTED on background thread")
+
+            guard self != nil else {
+                AppLogger.audio.warning("🎚️ [ASYNC] Task cancelled - self was deallocated")
+                return
+            }
+
+            // The pinned device the recorder opens, or the system default
+            guard let deviceID = boostDeviceID ?? CoreAudioDeviceHelper.getSystemDefaultInputDeviceID() else {
+                AppLogger.audio.warning("🎚️ [ASYNC] Failed - unable to get system default device ID")
+                return
+            }
+
+            let deviceType = boostDeviceID != nil ? "pinned" : "system default"
+            AppLogger.audio.info("🎚️ [ASYNC] Target device (\(deviceType, privacy: .public))")
+
+            // Save original volume for restoration
+            let originalVolume = await readVolume(deviceID)
+            let originalStr = originalVolume.map { String(format: "%.0f%%", $0 * 100) } ?? "nil (unsupported)"
+            AppLogger.audio.info("🎚️ [ASYNC] Current volume: \(originalStr, privacy: .public)")
+
+            // GUARD: if we can't read the current volume, we can't restore it later.
+            // setInputVolumeScalar is an independent CoreAudio write that can still
+            // succeed (e.g. via the channel-1 fallback) even when the read failed,
+            // which would pin the device at 90% for every other app with no way back.
+            // Refuse the irreversible write instead.
+            guard let originalVolume = originalVolume else {
+                AppLogger.audio.warning("🎚️ [ASYNC] SKIPPED - device does not report a readable volume; not raising volume (would be unrestorable)")
+                AppLogger.audio.info("🎚️ [ASYNC] Auto-increase mic volume task COMPLETED")
+                return
+            }
+
+            guard !Task.isCancelled else { return }
+
+            guard let boostedVolume = Self.boostedMicVolume(from: originalVolume) else { return }
+            AppLogger.audio.info("🎚️ [ASYNC] Attempting to set volume to 90%...")
+            let success = await setVolume(deviceID, boostedVolume)
+
+            if success {
+                // Verify the change actually took effect
+                let newVolume = await readVolume(deviceID)
+                let newStr = newVolume.map { String(format: "%.0f%%", $0 * 100) } ?? "nil"
+                AppLogger.audio.info("🎚️ [ASYNC] SUCCESS - Volume changed from \(originalStr, privacy: .public) → \(newStr, privacy: .public)")
+
+                // Stop either restores a claimed volume synchronously on the main
+                // actor or cancels us before this claim and lets us undo the write.
+                let claimed = await MainActor.run { [weak self] () -> Bool in
+                    guard let self, !Task.isCancelled, self.originalMicVolume == nil else { return false }
+                    self.originalMicVolume = originalVolume
+                    self.originalMicVolumeDeviceID = deviceID
+                    AppLogger.audio.info("🎚️ [ASYNC] Stored original volume for restoration")
+                    return true
+                }
+
+                if !claimed {
+                    AppLogger.audio.notice("🎚️ [ASYNC] Saved-volume slot already claimed, or the recording is over - reverting this task's own boost instead of overwriting it")
+                    _ = await setVolume(deviceID, originalVolume)
+                }
+            } else {
+                AppLogger.audio.warning("🎚️ [ASYNC] FAILED - CoreAudio setInputVolumeScalar returned false (device may not support software volume control)")
+                SentryService.addBreadcrumb(
+                    message: "Mic auto-boost failed (setInputVolumeScalar)",
+                    category: "audio.recording",
+                    data: ["deviceType": deviceType]
+                )
+                await MainActor.run { [weak self] in
+                    self?.lastMicBoostFailed = true
+                }
+            }
+
+            AppLogger.audio.info("🎚️ [ASYNC] Auto-increase mic volume task COMPLETED")
+        }
+        micBoostTask = task
+        return task
+    }
+
+    /// Makes a start that is opening the recorder discard it (`.superseded`).
+    func cancelPendingStart() { simpleRecorder.cancelPendingStart() }
+
+    /// The volume to raise a microphone at `current` to, or nil when it is
+    /// already there or higher: the setting only ever raises (#3306). 90%, not
+    /// 100%, to avoid clipping at maximum volume.
+    nonisolated static func boostedMicVolume(from current: Float) -> Float? {
+        current < 0.9 ? 0.9 : nil
+    }
+
+    /// Undoes the microphone boost. Every stop does it.
+    func restoreMicVolume() {
+        micBoostTask?.cancel()
+        guard let volume = originalMicVolume else { return }
+        deviceManager.restoreInputVolume(volume, deviceID: originalMicVolumeDeviceID)
+        originalMicVolume = nil
+        originalMicVolumeDeviceID = nil
+    }
+
     /// Remove raw files created before a deferred RecordingSession exists.
     /// This covers recorder-start failures where AVAudioRecorder created the
     /// `.incomplete_*.wav` file but `record()` did not successfully start.
@@ -737,7 +746,7 @@ class RecordingLifecycle {
                 try FileManager.default.removeItem(at: rawURL)
                 AppLogger.audio.info("Deleted raw recording file after failed start: \(rawURL.lastPathComponent, privacy: .public)")
             } catch {
-                AppLogger.audio.warning("Failed to delete raw recording file after failed start: \(error.localizedDescription)")
+                AppLogger.audio.warning("Failed to delete raw recording file after failed start: code=\((error as NSError).code)")
             }
         }
 
@@ -838,11 +847,7 @@ class RecordingLifecycle {
         // STEP 3.6: Restore microphone input volume if we increased it
         // This restores the original volume level that was saved in startRecording()
         // when "Automatically increase microphone volume" was enabled.
-        if let volume = originalMicVolume {
-            deviceManager.restoreInputVolume(volume, deviceID: originalMicVolumeDeviceID)
-            originalMicVolume = nil
-            originalMicVolumeDeviceID = nil
-        }
+        restoreMicVolume()
 
         // Update UI state immediately. Synchronous (this class is @MainActor), so no
         // suspension point sits between `isRecording = false` and the recorder stop
@@ -864,6 +869,7 @@ class RecordingLifecycle {
         // STEP 1: Stop SimpleRecorder. Since #1359 its `stop()` runs on the meter
         // queue behind any meter read in flight, and this waits for it off the main
         // thread, for at most 5 s.
+        let initialInputGeneration = defaultInputAtStart
         let recorderStopOutcome = await simpleRecorder.stopRecording()
 
         AppLogger.audio.info("Stopped recording - Duration: \(duration, privacy: .public)s")
@@ -877,6 +883,11 @@ class RecordingLifecycle {
         // a cancelled stop that times out also keeps its WAV and shows the error,
         // because the recorder may still be writing a file that branch would delete.
         if recorderStopOutcome == .timedOut {
+            let defaultInputChanged = deviceManager.defaultInputGeneration != initialInputGeneration
+            var metadata = simpleRecorder.stopTimeoutMetadata
+            metadata["phase"] = "recorder_stop_timed_out"
+            metadata["recordingDurationMs"] = Int(duration * 1000)
+            metadata["default_input_changed"] = defaultInputChanged
             if let session = await ownedSession.resolve() {
                 AppLogger.audio.notice("Recording stop timed out - left session \(session.id?.uuidString ?? "nil", privacy: .public) open for crash recovery")
             }
@@ -884,10 +895,7 @@ class RecordingLifecycle {
             AppLogger.logAudioError(
                 "Recording stop timed out",
                 error: AudioError.recorderStopTimedOut,
-                metadata: [
-                    "phase": "recorder_stop_timed_out",
-                    "recordingDurationMs": Int(duration * 1000)
-                ]
+                metadata: metadata
             )
 
             lastStopTimedOut = true
@@ -946,7 +954,6 @@ class RecordingLifecycle {
                             category: "audio.recording",
                             level: .warning,
                             data: [
-                                "rawPath": rawURL.lastPathComponent,
                                 "fileExists": fileExists,
                                 "fileSizeBytes": fileSize,
                                 "minimumSizeBytes": 5000,
@@ -963,8 +970,6 @@ class RecordingLifecycle {
 
                 if AppLogger.isErrorLoggingEnabled {
                     var breadcrumbData: [String: Any] = [
-                        "rawPath": rawURL.path,
-                        "destPath": dstURL.path,
                         "recordingDurationMs": Int(duration * 1_000)
                     ]
                     if let sessionId = stoppingSession?.id?.uuidString {
@@ -985,8 +990,7 @@ class RecordingLifecycle {
                     // WAV is small enough for direct upload - rename from .incomplete to final name
                     // Background M4A conversion will happen after transcription if storeAsM4A is enabled
                     let finalWavURL = dstURL.deletingPathExtension().appendingPathExtension("wav")
-                    try FileManager.default.moveItem(at: rawURL, to: finalWavURL)
-                    stoppedFileURL = finalWavURL
+                    stoppedFileURL = try await Self.moveWAV(from: rawURL, to: finalWavURL)
                     AppLogger.audio.info("WAV file size (\(wavSize / 1024)KB) is under 25MB - using WAV: \(finalWavURL.lastPathComponent, privacy: .public)")
 
                     if AppLogger.isErrorLoggingEnabled {
@@ -994,7 +998,6 @@ class RecordingLifecycle {
                             message: "Using WAV directly (under 25MB threshold)",
                             category: "audio.recording",
                             data: [
-                                "wavPath": finalWavURL.path,
                                 "wavSizeBytes": wavSize,
                                 "sampleRate": 16000,
                                 "channels": 1
@@ -1029,7 +1032,6 @@ class RecordingLifecycle {
                                 message: "Converted large WAV to M4A",
                                 category: "audio.recording",
                                 data: [
-                                    "m4aPath": m4aURL.path,
                                     "originalWavSizeBytes": wavSize,
                                     "attempts": m4aResult.attempts
                                 ]
@@ -1054,7 +1056,6 @@ class RecordingLifecycle {
                                     message: "AVAssetExportSession fallback succeeded for large WAV",
                                     category: "audio.recording",
                                     data: [
-                                        "m4aPath": m4aURL.path,
                                         "originalWavSizeBytes": wavSize,
                                         "primaryAttempts": m4aResult.attempts
                                     ]
@@ -1068,9 +1069,7 @@ class RecordingLifecycle {
 
                             // Rename the temp WAV to final name
                             let finalWavURL = dstURL.deletingPathExtension().appendingPathExtension("wav")
-                            try? FileManager.default.removeItem(at: finalWavURL)
-                            try? FileManager.default.moveItem(at: rawURL, to: finalWavURL)
-                            stoppedFileURL = finalWavURL
+                            stoppedFileURL = try await Self.moveWAV(from: rawURL, to: finalWavURL)
 
                             // Set warning to surface to user - the file is oversized and may cause issues
                             let sizeMB = wavSize / (1024 * 1024)
@@ -1082,11 +1081,8 @@ class RecordingLifecycle {
                                     category: "audio.recording",
                                     level: .warning,
                                     data: [
-                                        "wavPath": finalWavURL.path,
                                         "wavSizeBytes": wavSize,
-                                        "primaryAttempts": m4aResult.attempts,
-                                        "primaryError": m4aResult.lastError?.localizedDescription ?? "unknown",
-                                        "exportSessionError": exportSessionResult.error?.localizedDescription ?? "unknown"
+                                        "primaryAttempts": m4aResult.attempts
                                     ]
                                 )
                             }
@@ -1104,7 +1100,6 @@ class RecordingLifecycle {
                 metadata["phase"] = "wav_finalization_error"
                 metadata["errorType"] = String(describing: type(of: error))
                 metadata["errorCode"] = (error as NSError).code
-                metadata["errorDescription"] = (error as NSError).localizedDescription
                 metadata["recordingDurationMs"] = Int(duration * 1000)
 
                 // ACCIDENTAL-TAP FILTER (HYPERWHISPER-F1):
@@ -1138,11 +1133,11 @@ class RecordingLifecycle {
 
                 if isAccidentalTap {
                     // Log locally at warning level; skip Sentry capture.
-                    AppLogger.audio.warning("Audio finalization: recording too short (accidental tap): \(error.localizedDescription, privacy: .public)")
+                    AppLogger.audio.warning("Audio finalization: recording too short (accidental tap): code=\((error as NSError).code, privacy: .public)")
                 } else {
                     AppLogger.logAudioError(
                         "Audio finalization failed",
-                        error: error,
+                        error: error is AudioError ? error : SentryService.identifierOnlyError(error),
                         metadata: metadata
                     )
                 }
@@ -1161,15 +1156,13 @@ class RecordingLifecycle {
                     let finalWavURL = dstURL.deletingPathExtension().appendingPathExtension("wav")
                     do {
                         if finalWavURL != rawURL {
-                            try? FileManager.default.removeItem(at: finalWavURL)
-                            try FileManager.default.moveItem(at: rawURL, to: finalWavURL)
+                            stoppedFileURL = try await Self.moveWAV(from: rawURL, to: finalWavURL)
                             AppLogger.audio.warning("Using raw WAV as last resort: \(finalWavURL.lastPathComponent, privacy: .public)")
-                            stoppedFileURL = finalWavURL
                         } else {
                             stoppedFileURL = rawURL
                         }
                     } catch {
-                        AppLogger.audio.error("Failed to move WAV fallback file: \(error.localizedDescription)")
+                        AppLogger.audio.error("Failed to move WAV fallback file, code=\((error as NSError).code)")
                         stoppedFileURL = rawURL
                     }
                 }
@@ -1211,7 +1204,7 @@ class RecordingLifecycle {
                     duration: duration,
                     audioFormat: formatLabel
                 )
-                AppLogger.audio.info("✅ Updated recording session: duration=\(String(format: "%.1f", duration))s, path=\(fileURL.path)")
+                AppLogger.audio.info("✅ Updated recording session: duration=\(String(format: "%.1f", duration))s")
             } else {
                 await sessionManager.deleteSession(session)
             }
@@ -1237,6 +1230,28 @@ class RecordingLifecycle {
             conversionWarning: result.conversionWarning,
             recordingSession: stoppedRecordingSession
         )
+    }
+
+    /// Only the stopping session's URLs cross the actor boundary. A failed
+    /// rename leaves the source available to the raw-file fallback.
+    nonisolated static func moveWAV(
+        from source: URL, to destination: URL,
+        move: @escaping @Sendable (URL, URL) throws -> Void = { try FileManager.default.moveItem(at: $0, to: $1) }
+    ) async throws -> URL {
+        let result = await offMainActor {
+            Result { () throws -> URL in
+                do {
+                    try move(source, destination)
+                    return destination
+                } catch let error as CocoaError where error.code == .fileWriteFileExists {
+                    let unique = destination.deletingPathExtension()
+                        .appendingPathExtension(UUID().uuidString).appendingPathExtension("wav")
+                    try move(source, unique)
+                    return unique
+                }
+            }
+        }
+        return try result.get()
     }
 
     // MARK: - Conversion Helpers
@@ -1358,12 +1373,6 @@ class RecordingLifecycle {
 
         var diagnostics: [String: Any] = [
             "availableInputDeviceCount": devices.count,
-            "availableInputDevices": summarizeDevices(devices, maxDevices: 20),
-            "selectedInputDeviceName": selectedDevice?.name ?? "system_default",
-            "selectedInputDeviceUID": selectedDevice?.uid ?? "system_default",
-            "activeInputDeviceName": deviceManager.activeInputDeviceName,
-            "activeInputDeviceUID": activeDeviceUID ?? "unknown",
-            "systemDefaultInputDeviceUID": deviceManager.systemDefaultDeviceUID ?? "unknown",
             "inputVolumeScalar": deviceManager.inputVolumeScalar ?? -1
         ]
 
@@ -1378,20 +1387,6 @@ class RecordingLifecycle {
         }
 
         return diagnostics
-    }
-
-    private func summarizeDevices(_ devices: [AudioDevice], maxDevices: Int) -> [String] {
-        devices.prefix(maxDevices).map { device in
-            let transport: String
-            if let deviceID = CoreAudioDeviceHelper.findAudioDeviceID(byUID: device.uid),
-               let transportType = CoreAudioDeviceHelper.transportTypeString(for: deviceID) {
-                transport = transportType
-            } else {
-                transport = "unknown"
-            }
-
-            return "\(device.name) (\(transport))"
-        }
     }
 
     /// Polls until the raw WAV file exists and has meaningful audio content.
@@ -1561,7 +1556,7 @@ class RecordingLifecycle {
                 )
             } catch {
                 lastError = error
-                AppLogger.audio.warning("M4A conversion attempt \(attempt) failed: \(error.localizedDescription, privacy: .public)")
+                AppLogger.audio.warning("M4A conversion attempt \(attempt) failed: code=\((error as NSError).code, privacy: .public)")
 
                 if attempt < maxAttempts {
                     // Exponential backoff: 100ms, 200ms, 400ms, 800ms
@@ -1623,7 +1618,7 @@ class RecordingLifecycle {
 
             return ExportSessionFallbackResult(success: true, error: nil)
         } catch {
-            AppLogger.audio.warning("AVAssetExportSession fallback failed: \(error.localizedDescription, privacy: .public)")
+            AppLogger.audio.warning("AVAssetExportSession fallback failed: code=\((error as NSError).code, privacy: .public)")
             return ExportSessionFallbackResult(success: false, error: error)
         }
     }
@@ -1778,7 +1773,6 @@ class RecordingLifecycle {
                     message: "Background WAV→M4A conversion succeeded",
                     category: "audio.recording",
                     data: [
-                        "m4aPath": m4aURL.path,
                         "sampleRate": sampleRate,
                         "channels": channels,
                         "bitrate": bitrate
@@ -1788,7 +1782,7 @@ class RecordingLifecycle {
             return // Success - exit early
 
         } catch {
-            AppLogger.audio.warning("Background primary M4A conversion failed: \(error.localizedDescription, privacy: .public) - trying fallback")
+            AppLogger.audio.warning("Background primary M4A conversion failed: code=\((error as NSError).code, privacy: .public) - trying fallback")
         }
 
         // Stage 2: Try AVAssetExportSession fallback
@@ -1825,14 +1819,13 @@ class RecordingLifecycle {
             if AppLogger.isErrorLoggingEnabled {
                 SentryService.addBreadcrumb(
                     message: "Background WAV→M4A conversion succeeded (fallback)",
-                    category: "audio.recording",
-                    data: ["m4aPath": m4aURL.path]
+                    category: "audio.recording"
                 )
             }
 
         } catch {
             // Both methods failed - keep WAV file, transcription already succeeded
-            AppLogger.audio.warning("Background M4A conversion failed (both methods), keeping WAV: \(error.localizedDescription, privacy: .public)")
+            AppLogger.audio.warning("Background M4A conversion failed (both methods), keeping WAV: code=\((error as NSError).code, privacy: .public)")
 
             if AppLogger.isErrorLoggingEnabled {
                 SentryService.addBreadcrumb(
@@ -1840,8 +1833,7 @@ class RecordingLifecycle {
                     category: "audio.recording",
                     level: .warning,
                     data: [
-                        "wavPath": wavURL.path,
-                        "fallbackError": error.localizedDescription
+                        "errorCode": (error as NSError).code
                     ]
                 )
             }

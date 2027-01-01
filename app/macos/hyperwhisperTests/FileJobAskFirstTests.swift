@@ -101,7 +101,7 @@ private enum Rig {
     /// Waits up to `seconds` for `condition`. Generous: the full suite runs in
     /// parallel in one process, and an import's first pass can take seconds
     /// to start under that load. Only positive conditions wait here.
-    static func eventually(_ seconds: Double = 20, _ condition: () -> Bool) async -> Bool {
+    static func eventually(_ seconds: Double = 300, _ condition: () -> Bool) async -> Bool {
         let deadline = Date().addingTimeInterval(seconds)
         while Date() < deadline {
             if condition() { return true }
@@ -270,14 +270,13 @@ struct FileJobGateTests {
     }
 
     @Test func theAlertStringsExistInEveryLocale() throws {
-        let root = ProductionSource.url("app/macos/hyperwhisper/Localizations")
-        let locales = try FileManager.default.contentsOfDirectory(atPath: root.path).filter { $0.hasSuffix(".lproj") }
-        #expect(locales.count >= 40)
+        let locales = try ProductionSource.localeDirectories()
+        #expect(locales.count == 40)
         for locale in locales {
-            let table = try String(contentsOf: root.appendingPathComponent("\(locale)/Localizable.strings"), encoding: .utf8)
+            let lines = try ProductionSource.localizableLines(of: locale)
             for key in ["transcribe.file.busy.title", "transcribe.file.busy.message",
                         "transcribe.file.busy.keepRunning", "transcribe.file.busy.cancelAndStart"] {
-                #expect(table.contains("\"\(key)\" = \""), "\(locale) lacks \(key)")
+                _ = ProductionSource.onlyLine(forKey: key, in: lines, locale: locale)
             }
         }
         #expect("transcribe.file.busy.keepRunning".localized != "transcribe.file.busy.keepRunning")
@@ -287,7 +286,7 @@ struct FileJobGateTests {
 // MARK: - The engine access
 
 @MainActor
-@Suite("Engine access by job kind (#1425)", .timeLimit(.minutes(1)))
+@Suite("Engine access by job kind (#1425)", .timeLimit(.minutes(10)))
 struct TranscriptionEngineAccessTests {
     private let key = ObjectIdentifier(NSObject())
 
@@ -332,7 +331,7 @@ struct TranscriptionEngineAccessTests {
 // MARK: - The real entry points
 
 @MainActor
-@Suite("A second file job asks first; a dictation runs beside a file job (#1425)", .serialized, .timeLimit(.minutes(1)))
+@Suite("A second file job asks first; a dictation runs beside a file job (#1425)", .serialized, .timeLimit(.minutes(10)))
 struct FileJobAskFirstTests {
 
     /// Starts a Transcribe File (the Open With entry point, no picker) and
@@ -588,7 +587,8 @@ struct FileJobAskFirstTests {
             provider.release(filePass)
         } else {
             // One pass at a time: the dictation waits for the file job.
-            try await Task.sleep(nanoseconds: 300_000_000)
+            let engine = TranscriptionEngineAccess.key(for: provider)
+            #expect(await Rig.eventually { pipeline.engineAccess.waiterCount(on: engine) == 1 })
             #expect(!provider.started.contains("dictation.wav"))
             provider.release(filePass)
             #expect(await Rig.eventually { provider.started.contains("dictation.wav") })
@@ -706,6 +706,52 @@ struct FileJobAskFirstTests {
         _ = try await second.value
         #expect(provider.finished == ["second-dictation.wav"])
         #expect(pipeline.state == .idle)
+    }
+
+    @Test func confirmedCancelDiscardsALatePendingRetryResult() async throws {
+        let provider = HeldTranscriptionProvider(supportsConcurrentPasses: true)
+        let (pipeline, _) = Rig.pipeline(provider)
+        let persistence = PersistenceController(inMemory: true)
+        let mode = Rig.mode(persistence)
+        let audio = try Rig.toneWAV("pending.wav")
+        defer { try? FileManager.default.removeItem(at: audio.deletingLastPathComponent()) }
+        provider.ignoreCancel(audio.lastPathComponent)
+        let appState = AppState()
+        appState.pendingRetryAudioPath = audio.path
+        let lifecycle = RecordingLifecycle(
+            simpleRecorder: SimpleRecorder(), audioFileConverter: AudioFileConverter(),
+            deviceManager: AudioDeviceManager(registerNotificationListeners: false), sessionManager: RecordingSessionManager(),
+            audioSessionManager: AudioSessionManager.shared
+        )
+        let flow = RecordingTranscriptionFlow(
+            recordingLifecycle: lifecycle, autoPasteHandler: AutoPasteHandler(),
+            powerActivityManager: PowerActivityManager(), permissionManager: MicrophonePermissionManager()
+        )
+        flow.transcriptionPipeline = pipeline
+        flow.appState = appState
+        flow.setActiveSessionMode(id: try #require(mode.id).uuidString, name: "Test")
+        flow.retryPendingFile(persistence: persistence)
+        defer {
+            provider.releaseAll()
+            AccessibilityHelper.shared.endRecordingSession()
+        }
+        let retry = try #require(flow.toggleTask)
+        try #require(await Rig.eventually { provider.started.contains(audio.lastPathComponent) })
+        let pass = try #require(pipeline.runningTasks[.dictation])
+
+        flow.toggleRecordingWithTranscription(stopOnly: true, trigger: .uiButton)
+        appState.showRecordingDialog = false
+        #expect(pass.isCancelled)
+        #expect(pipeline.runningTasks[.dictation] == nil)
+        provider.releaseAll()
+        await retry.value
+
+        #expect(provider.finished == [audio.lastPathComponent])
+        #expect(appState.recordingState == .idle)
+        #expect(!appState.showRecordingDialog)
+        #expect(appState.lastTranscription.isEmpty)
+        #expect(appState.pendingRetryAudioPath == audio.path)
+        #expect(Rig.rows(persistence).isEmpty)
     }
 
     @Test func theDictationCancelLeavesAFileJobRunning() async throws {

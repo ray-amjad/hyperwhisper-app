@@ -93,6 +93,7 @@ class TranscriptionModelManager: ObservableObject {
         case loading(name: String)
         case ready(name: String)
         case unavailable(name: String)
+        case needsNativeRelaunch
     }
 
     // MARK: - Published Properties
@@ -108,8 +109,10 @@ class TranscriptionModelManager: ObservableObject {
 
     // MARK: - Initialization
 
-    init() {
-        // Dependencies will be injected after initialization
+    private let parakeetIsInstalled: (ParakeetProvider, String) -> Bool
+
+    init(parakeetIsInstalled: @escaping (ParakeetProvider, String) -> Bool = { $0.isAvailable(for: $1) }) {
+        self.parakeetIsInstalled = parakeetIsInstalled
     }
 
     // MARK: - Dependency Injection
@@ -220,8 +223,10 @@ class TranscriptionModelManager: ObservableObject {
             AppLogger.models.warning("Parakeet \(pending.modelId, privacy: .public) disappeared during readiness recovery")
         } catch {
             guard pending.generation == preparationGeneration else { return }
-            modelReadyState = .none
-            onStateChange?(.error(message: "Failed to prepare \(pending.displayName)."))
+            if !showSpeechCapabilityErrorIfNeeded(error) {
+                modelReadyState = .none
+                onStateChange?(.error(message: "Failed to prepare \(pending.displayName)."))
+            }
             let nsError = error as NSError
             AppLogger.models.error("Failed to recover Parakeet readiness; errorDomain=\(nsError.domain, privacy: .public) errorCode=\(nsError.code, privacy: .public)")
             // Runtime.currentManager reports the FluidAudio error identifiers
@@ -231,6 +236,19 @@ class TranscriptionModelManager: ObservableObject {
     }
 
     // MARK: - Model Preparation
+
+    private func showSpeechCapabilityErrorIfNeeded(_ error: Error) -> Bool {
+        if AppleSiliconSpeechEngine.isUnsupported(error) {
+            modelReadyState = .none
+        } else if case .providerNotAvailable(_, let reason)? = error as? TranscriptionError,
+                  reason == SystemCapability.nativeSpeechRelaunchReason {
+            modelReadyState = .needsNativeRelaunch
+        } else {
+            return false
+        }
+        onStateChange?(.error(message: error.localizedDescription))
+        return true
+    }
 
     /// Prepare a model for use (preload it immediately when mode is selected)
     /// MODEL PREPARATION FLOW:
@@ -251,15 +269,17 @@ class TranscriptionModelManager: ObservableObject {
             return
         }
 
-        preparationGeneration &+= 1
-        pendingParakeetPreparation = nil
-        let generation = preparationGeneration
-
         // GUARD: Don't interrupt a transcription
         if case .transcribing = currentState {
             AppLogger.models.warning("Model preparation cancelled, transcription in progress.")
             return
         }
+
+        preparationGeneration &+= 1
+        pendingParakeetPreparation = nil
+        // A mode change can start another preparation during any provider await.
+        // Check before publishing either the result or a failure callback.
+        let generation = preparationGeneration
 
         // Cancel any other ongoing task like warming
         cancelTranscription()
@@ -278,9 +298,11 @@ class TranscriptionModelManager: ObservableObject {
                 modelReadyState = .loading(name: "Apple Speech")
                 do {
                     try await provider.prepareIfNeeded(language: extractLanguage(from: mode))
+                    guard generation == preparationGeneration else { return }
                     modelReadyState = .ready(name: "Apple Speech")
                 } catch {
-                    AppLogger.models.error("Failed to prepare Speech Analyzer: \(error.localizedDescription, privacy: .public)")
+                    guard generation == preparationGeneration else { return }
+                    AppLogger.models.error("Failed to prepare Speech Analyzer: \(AppLogger.errorSummary(error), privacy: .public)")
                     modelReadyState = .none
                     onStateChange?(.error(message: "Failed to prepare Speech Analyzer."))
                 }
@@ -312,7 +334,10 @@ class TranscriptionModelManager: ObservableObject {
             // Check the provider's version-aware disk state before showing a
             // loading state; this avoids flashing a ready-to-load model and
             // keeps local modes from silently becoming cloud transcriptions.
-            guard parakeetProvider.isAvailable(for: modelId) else {
+            // On Intel let the provider explain the hardware requirement even
+            // when the weights are absent. A download cannot help there.
+            if parakeetProvider.capability.isAppleSiliconHardware,
+               !parakeetIsInstalled(parakeetProvider, modelId) {
                 AppLogger.models.warning("Parakeet \(modelId, privacy: .public) is not downloaded")
                 pendingParakeetPreparation = PendingParakeetPreparation(
                     modeId: mode?.id?.uuidString,
@@ -330,10 +355,12 @@ class TranscriptionModelManager: ObservableObject {
             do {
                 // Pass specific modelId to prepare the correct version (V2 or V3)
                 try await parakeetProvider.prepareIfNeeded(language: language, modelId: modelId)
+                guard generation == preparationGeneration else { return }
                 modelReadyState = .ready(name: parakeetDisplayName)
             } catch is CancellationError {
                 AppLogger.models.info("Parakeet preparation cancelled")
             } catch TranscriptionError.modelNotDownloaded {
+                guard generation == preparationGeneration else { return }
                 // Missing weights are expected for a restored mode or an
                 // externally-evicted cache. Keep the local-only contract:
                 // preparation must neither upload audio nor start a large
@@ -350,10 +377,13 @@ class TranscriptionModelManager: ObservableObject {
                 )
                 modelReadyState = .unavailable(name: parakeetDisplayName)
             } catch {
+                guard generation == preparationGeneration else { return }
                 let nsError = error as NSError
                 AppLogger.models.error("Failed to prepare Parakeet provider; errorDomain=\(nsError.domain, privacy: .public) errorCode=\(nsError.code, privacy: .public)")
-                modelReadyState = .none
-                onStateChange?(.error(message: "Failed to prepare \(parakeetDisplayName)."))
+                if !showSpeechCapabilityErrorIfNeeded(error) {
+                    modelReadyState = .none
+                    onStateChange?(.error(message: "Failed to prepare \(parakeetDisplayName)."))
+                }
                 // Runtime.currentManager reports the FluidAudio error identifiers
                 // before prepareIfNeeded maps them to TranscriptionError. Avoid
                 // a duplicate event that has only the generic wrapper.
@@ -373,16 +403,19 @@ class TranscriptionModelManager: ObservableObject {
             do {
                 let lang = extractLanguage(from: mode)
                 try await provider.prepareIfNeeded(language: lang, modelId: modelId)
+                guard generation == preparationGeneration else { return }
                 modelReadyState = .ready(name: displayName)
             } catch is CancellationError {
                 AppLogger.models.info("Qwen3 ASR preparation cancelled")
             } catch TranscriptionError.modelNotDownloaded {
+                guard generation == preparationGeneration else { return }
                 // Missing weights are an expected state, not a load fault: show
                 // the Download prompt and send no Sentry event (#1988).
                 AppLogger.models.warning("Qwen3 ASR \(modelId, privacy: .public) is not downloaded")
                 modelReadyState = .unavailable(name: displayName)
             } catch {
-                AppLogger.models.error("Failed to prepare Qwen3 ASR provider: \(error.localizedDescription, privacy: .public)")
+                guard generation == preparationGeneration else { return }
+                AppLogger.models.error("Failed to prepare Qwen3 ASR provider: \(AppLogger.errorSummary(error), privacy: .public)")
                 modelReadyState = .none
                 // Both compute units failed: show the error that says what to
                 // do next, not only "Failed to prepare".
@@ -417,13 +450,16 @@ class TranscriptionModelManager: ObservableObject {
             modelReadyState = .loading(name: displayName)
             do {
                 try await provider.prepareIfNeeded(language: extractLanguage(from: mode), modelId: modelId)
+                guard generation == preparationGeneration else { return }
                 modelReadyState = .ready(name: displayName)
             } catch is CancellationError {
                 AppLogger.models.info("Cohere Transcribe preparation cancelled")
             } catch TranscriptionError.modelNotDownloaded {
+                guard generation == preparationGeneration else { return }
                 AppLogger.models.warning("Cohere Transcribe \(modelId, privacy: .public) is not downloaded")
                 modelReadyState = .unavailable(name: displayName)
             } catch {
+                guard generation == preparationGeneration else { return }
                 let nsError = error as NSError
                 AppLogger.models.error("Failed to prepare Cohere Transcribe; errorDomain=\(nsError.domain, privacy: .public) errorCode=\(nsError.code, privacy: .public)")
                 modelReadyState = .none
@@ -451,19 +487,24 @@ class TranscriptionModelManager: ObservableObject {
             nemotronModelManager.refreshState()
             do {
                 try await provider.prepareIfNeeded(language: extractLanguage(from: mode), modelId: modelId)
+                guard generation == preparationGeneration else { return }
                 modelReadyState = .ready(name: displayName)
             } catch is CancellationError {
                 AppLogger.models.info("Nemotron preparation cancelled")
             } catch TranscriptionError.modelNotDownloaded {
+                guard generation == preparationGeneration else { return }
                 // Missing weights are an expected state, not a load fault: show
                 // the Download prompt (#1988).
                 AppLogger.models.warning("Nemotron \(modelId, privacy: .public) is not downloaded")
                 modelReadyState = .unavailable(name: displayName)
             } catch {
-                AppLogger.models.error("Failed to prepare Nemotron: \(error.localizedDescription, privacy: .public)")
+                guard generation == preparationGeneration else { return }
+                AppLogger.models.error("Failed to prepare Nemotron: \(AppLogger.errorSummary(error), privacy: .public)")
                 // A failed load (a broken variant, #1632) must not leave the status
                 // bar on Loading; the Library row offers Re-download.
-                modelReadyState = .none
+                if !showSpeechCapabilityErrorIfNeeded(error) {
+                    modelReadyState = .none
+                }
             }
             return
         }
@@ -474,7 +515,7 @@ class TranscriptionModelManager: ObservableObject {
             return
         }
 
-        await loadWhisperModel(target, mode: mode)
+        await loadWhisperModel(target, mode: mode, generation: generation)
     }
 
     /// Prepare the local LLM runtime for the active mode
@@ -534,7 +575,7 @@ class TranscriptionModelManager: ObservableObject {
         } catch let serverError as LlamaServerController.Error {
             handleLocalRuntimeError(serverError)
         } catch {
-            AppLogger.transcription.error("Unexpected local runtime error: \(error.localizedDescription, privacy: .public)")
+            AppLogger.transcription.error("Unexpected local runtime error: \(AppLogger.errorSummary(error), privacy: .public)")
             appState?.showError("llama.runtime.genericError".localized(arguments: error.localizedDescription))
         }
     }
@@ -631,7 +672,7 @@ class TranscriptionModelManager: ObservableObject {
             AppLogger.models.info("Model \(model.rawValue) is preloaded and warmed")
         } catch {
             // Non-fatal: we'll still be able to load on first use
-            AppLogger.models.debug("Failed to preload model \(model.rawValue): \(error.localizedDescription, privacy: .public)")
+            AppLogger.models.debug("Failed to preload model \(model.rawValue): \(AppLogger.errorSummary(error), privacy: .public)")
         }
     }
 
@@ -694,7 +735,7 @@ class TranscriptionModelManager: ObservableObject {
     }
 
     /// Load a specific Whisper model with language preferences
-    private func loadWhisperModel(_ target: WhisperModel, mode: Mode?) async {
+    private func loadWhisperModel(_ target: WhisperModel, mode: Mode?, generation: UInt) async {
         do {
             AppLogger.models.info("Switching to offline model: \(target.rawValue, privacy: .public) (modeId=\(mode?.id?.uuidString ?? "nil", privacy: .public) · preset=\(PresetType.reportingValue(for: mode), privacy: .public))")
             modelReadyState = .loading(name: target.name)
@@ -705,20 +746,24 @@ class TranscriptionModelManager: ObservableObject {
             let preferEnglish = lang != nil && LanguageData.isEnglish(lang!)
 
             try await localProvider?.preloadExclusively(target, language: lang, preferEnglishOptimized: preferEnglish)
+            guard generation == preparationGeneration else { return }
             modelReadyState = .ready(name: target.name)
             onStateChange?(.idle)
             AppLogger.models.info("Model \(target.rawValue, privacy: .public) ready for transcription")
         } catch is CancellationError {
+            guard generation == preparationGeneration else { return }
             AppLogger.models.info("Model switch cancelled")
             onStateChange?(.idle)
         } catch TranscriptionError.modelNotDownloaded {
+            guard generation == preparationGeneration else { return }
             // A missing model file is an expected state (a restored mode, a
             // deleted cache), not a load fault: show the Download prompt the
             // Parakeet path shows, and send no Sentry event (#1985).
             AppLogger.models.warning("Whisper \(target.rawValue, privacy: .public) is not downloaded")
             modelReadyState = .unavailable(name: target.name)
         } catch {
-            AppLogger.models.error("Failed to load model \(target.rawValue, privacy: .public): \(error.localizedDescription, privacy: .public)")
+            guard generation == preparationGeneration else { return }
+            AppLogger.models.error("Failed to load model \(target.rawValue, privacy: .public): \(AppLogger.errorSummary(error), privacy: .public)")
             modelReadyState = .none
             onStateChange?(.error(message: "Failed to load \(target.rawValue)."))
             if AppLogger.isErrorLoggingEnabled {
@@ -746,7 +791,7 @@ class TranscriptionModelManager: ObservableObject {
             AppLogger.transcription.error("Local LLM runtime executable missing")
             appState?.showError("llama.runtime.missing".localized)
         case .launchFailed(let message):
-            AppLogger.transcription.error("Failed to launch local LLM runtime: \(message, privacy: .public)")
+            AppLogger.transcription.error("Failed to launch local LLM runtime: \(AppLogger.errorSummary(serverError), privacy: .public)")
             appState?.showError("Could not start the local LLM runtime. \(message)")
         case .healthCheckFailed:
             AppLogger.transcription.error("Local LLM runtime failed health check")

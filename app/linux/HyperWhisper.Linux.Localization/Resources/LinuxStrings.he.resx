@@ -60,4 +60,304 @@
   <data name="linux.modes.provider.needsKey" xml:space="preserve">
     <value>ל-{0} דרוש מפתח פעיל.</value>
   </data>
+  <data name="linux.window.caption.maximize" xml:space="preserve">
+    <value>הגדל</value>
+  </data>
+  <data name="linux.window.caption.restore" xml:space="preserve">
+    <value>שחזר</value>
+  </data>
+  <data name="linux.uiStatus.backup.read_failed" xml:space="preserve">
+    <value>לא ניתן לקרוא את קובץ הגיבוי.</value>
+  </data>
+  <data name="linux.uiStatus.backup.read_denied" xml:space="preserve">
+    <value>יש לאפשר ל־HyperWhisper לקרוא את קובץ הגיבוי.</value>
+  </data>
+  <data name="linux.uiStatus.backup.cancelled" xml:space="preserve">
+    <value>פעולת הגיבוי בוטלה.</value>
+  </data>
+  <data name="linux.uiStatus.backup.inspect_failed" xml:space="preserve">
+    <value>לא ניתן לבדוק את הגיבוי.</value>
+  </data>
+  <data name="linux.uiStatus.backup.inspect_required" xml:space="preserve">
+    <value>יש לבדוק את הגיבוי לפני התצוגה המקדימה של הייבוא.</value>
+  </data>
+  <data name="linux.uiStatus.backup.preview_failed" xml:space="preserve">
+    <value>לא ניתן להציג תצוגה מקדימה של הייבוא.</value>
+  </data>
+  <data name="linux.uiStatus.backup.plaintext_acknowledgement_required" xml:space="preserve">
+    <value>לפני הייצוא יש לאשר את האזהרה על מפתחות API שאינם מוצפנים.</value>
+  </data>
+  <data name="linux.uiStatus.backup.export_failed" xml:space="preserve">
+    <value>לא ניתן לייצא את הגיבוי.</value>
+  </data>
+  <data name="linux.uiStatus.backup.export_denied" xml:space="preserve">
+    <value>יש לבחור תיקייה שבה אפשר לשמור את הגיבוי.</value>
+  </data>
+  <data name="linux.uiStatus.backup.export_invalid" xml:space="preserve">
+    <value>הגיבוי שיוצא לא עבר את בדיקת התקינות.</value>
+  </data>
+  <data name="linux.uiStatus.backup.confirmation_required" xml:space="preserve">
+    <value>יש לעיין בתצוגה המקדימה לפני אישור הייבוא.</value>
+  </data>
+  <data name="linux.uiStatus.backup.custom_endpoints_not_applied" xml:space="preserve">
+    <value>הגיבוי יובא. חלק מנקודות הקצה המותאמות אישית לא עודכנו. יש לבדוק את ההגדרות שלהן ולהזין מחדש את מפתחות ה־API החסרים.</value>
+  </data>
+  <data name="linux.uiStatus.backup.import_failed" xml:space="preserve">
+    <value>הייבוא נכשל</value>
+  </data>
+  <data name="linux.uiStatus.backup.path_required" xml:space="preserve">
+    <value>יש לבחור קובץ גיבוי.</value>
+  </data>
+  <data name="linux.uiStatus.backup.invalid_settings" xml:space="preserve">
+    <value>הגיבוי מכיל הגדרות Linux לא תקינות.</value>
+  </data>
+  <data name="linux.uiStatus.backup.settings_write_failed" xml:space="preserve">
+    <value>אין ל־HyperWhisper אפשרות לכתוב בתיקיית ההגדרות. יש לבדוק את ההרשאות ולנסות שוב.</value>
+  </data>
+  <data name="linux.uiStatus.backup.invalid_selection" xml:space="preserve">
+    <value>יש לבחור מצבים למיזוג.</value>
+  </data>
+  <data name="linux.uiStatus.backup.no_modes" xml:space="preserve">
+    <value>כדי להחליף את כל המצבים יש לבחור גיבוי עם מצב אחד לפחות.</value>
+  </data>
+  <data name="linux.uiStatus.backup.selected_modes_missing" xml:space="preserve">
+    <value>חלק מהמצבים שנבחרו חסרים בגיבוי.</value>
+  </data>
+  <data name="linux.uiStatus.backup.mode_name_conflict" xml:space="preserve">
+    <value>לאחד המצבים שנבחרו יש שם של מצב קיים.</value>
+  </data>
+  <data name="linux.uiStatus.backup.invalid_json" xml:space="preserve">
+    <value>הגיבוי אינו קובץ JSON תקין.</value>
+  </data>
+  <data name="linux.uiStatus.backup.unsupported_version" xml:space="preserve">
+    <value>גרסת הגיבוי אינה נתמכת.</value>
+  </data>
+  <data name="linux.uiStatus.backup.invalid" xml:space="preserve">
+    <value>הגיבוי אינו תקין.</value>
+  </data>
+  <data name="linux.uiStatus.backup.invalid_records" xml:space="preserve">
+    <value>הגיבוי כולל רשומות כפולות או לא תקינות.</value>
+  </data>
+  <data name="linux.uiStatus.backup.invalid_credentials" xml:space="preserve">
+    <value>יש לבדוק את מפתחות ה־API ושמות הספקים בגיבוי.</value>
+  </data>
+  <data name="linux.uiStatus.backup.credential_store_unavailable" xml:space="preserve">
+    <value>אחסון מאובטח של פרטי גישה אינו זמין.</value>
+  </data>
+  <data name="linux.uiStatus.backup.credential_store_failed" xml:space="preserve">
+    <value>לא ניתן לשחזר את מפתחות ה־API באופן מאובטח.</value>
+  </data>
+  <data name="linux.uiStatus.backup.inspecting" xml:space="preserve">
+    <value>הגיבוי נבדק כעת…</value>
+  </data>
+  <data name="linux.uiStatus.backup.inspected" xml:space="preserve">
+    <value>בדיקת הגיבוי הסתיימה.</value>
+  </data>
+  <data name="linux.uiStatus.backup.previewing" xml:space="preserve">
+    <value>התצוגה המקדימה של הייבוא בהכנה…</value>
+  </data>
+  <data name="linux.uiStatus.backup.preview_ready" xml:space="preserve">
+    <value>התצוגה המקדימה של הייבוא מוכנה.</value>
+  </data>
+  <data name="linux.uiStatus.backup.exporting" xml:space="preserve">
+    <value>מייצא...</value>
+  </data>
+  <data name="linux.uiStatus.backup.exported" xml:space="preserve">
+    <value>הגיבוי יוצא בהצלחה.</value>
+  </data>
+  <data name="linux.uiStatus.backup.importing" xml:space="preserve">
+    <value>מייבא...</value>
+  </data>
+  <data name="linux.uiStatus.backup.imported" xml:space="preserve">
+    <value>הגיבוי יובא בהצלחה.</value>
+  </data>
+  <data name="linux.uiStatus.credentials.value_required" xml:space="preserve">
+    <value>יש לבחור ספק ולהזין את מפתח ה־API שלו.</value>
+  </data>
+  <data name="linux.uiStatus.credentials.selection_required" xml:space="preserve">
+    <value>יש לבחור ספק.</value>
+  </data>
+  <data name="linux.uiStatus.credentials.saved" xml:space="preserve">
+    <value>פרטי הגישה נשמרו באופן מאובטח</value>
+  </data>
+  <data name="linux.uiStatus.credentials.deleted" xml:space="preserve">
+    <value>פרטי הגישה נמחקו</value>
+  </data>
+  <data name="linux.uiStatus.credential.write_failed" xml:space="preserve">
+    <value>לא ניתן לשמור את מפתח ה־API באופן מאובטח.</value>
+  </data>
+  <data name="linux.uiStatus.credential.delete_failed" xml:space="preserve">
+    <value>לא ניתן למחוק את מפתח ה־API.</value>
+  </data>
+  <data name="linux.uiStatus.modes.load_failed" xml:space="preserve">
+    <value>לא ניתן לטעון מצבים.</value>
+  </data>
+  <data name="linux.uiStatus.modes.save_failed" xml:space="preserve">
+    <value>לא ניתן לשמור את המצב או את התצורה המאובטחת של נקודת הקצה.</value>
+  </data>
+  <data name="linux.uiStatus.modes.dictation_selection" xml:space="preserve">
+    <value>יש לבחור שפת הכתבה נתמכת ולכבות את התחום הרפואי.</value>
+  </data>
+  <data name="linux.uiStatus.modes.name_required" xml:space="preserve">
+    <value>יש להזין שם למצב.</value>
+  </data>
+  <data name="linux.uiStatus.modes.local_llm_model_required" xml:space="preserve">
+    <value>יש להזין שם של קובץ GGUF מתיקיית המודלים המקומיים של LLM.</value>
+  </data>
+  <data name="linux.uiStatus.modes.prompt_too_long" xml:space="preserve">
+    <value>יש להגביל את הנחיית המערכת ל־8000 תווים.</value>
+  </data>
+  <data name="linux.uiStatus.modes.instructions_too_long" xml:space="preserve">
+    <value>יש להגביל את ההוראות המותאמות אישית ל־4000 תווים.</value>
+  </data>
+  <data name="linux.uiStatus.modes.postprocessing_provider_invalid" xml:space="preserve">
+    <value>יש לבחור ספק נתמך לעיבוד משלים.</value>
+  </data>
+  <data name="linux.uiStatus.modes.gemini_prompt_too_long" xml:space="preserve">
+    <value>יש להגביל את ההנחיה ל־Gemini ל־2000 תווים.</value>
+  </data>
+  <data name="linux.uiStatus.modes.cloud_provider_required" xml:space="preserve">
+    <value>יש לבחור ספק ענן נתמך.</value>
+  </data>
+  <data name="linux.uiStatus.modes.local_model_invalid" xml:space="preserve">
+    <value>יש לבחור מודל מהקטלוג המקומי.</value>
+  </data>
+  <data name="linux.uiStatus.modes.no_selection" xml:space="preserve">
+    <value>יש לבחור מצב למחיקה.</value>
+  </data>
+  <data name="linux.uiStatus.modes.delete_failed" xml:space="preserve">
+    <value>לא ניתן למחוק את המצב.</value>
+  </data>
+  <data name="linux.uiStatus.modes.not_found" xml:space="preserve">
+    <value>המצב כבר לא קיים.</value>
+  </data>
+  <data name="linux.uiStatus.modes.last_mode" xml:space="preserve">
+    <value>יש להשאיר מצב אחד לפחות.</value>
+  </data>
+  <data name="linux.uiStatus.modes.name_taken" xml:space="preserve">
+    <value>כבר קיים מצב בשם הזה.</value>
+  </data>
+  <data name="linux.uiStatus.modes.default_name_fixed" xml:space="preserve">
+    <value>זהו מצב ברירת המחדל, ולכן לא ניתן לשנות את שמו. אפשר לשנות את השם של כל מצב אחר.</value>
+  </data>
+  <data name="linux.uiStatus.modes.last_default" xml:space="preserve">
+    <value>יש להשאיר לפחות מצב ברירת מחדל אחד.</value>
+  </data>
+  <data name="linux.uiStatus.modes.custom_endpoint_invalid" xml:space="preserve">
+    <value>יש להזין שם, כתובת HTTP(S) ללא פרטי גישה מוטמעים ומודל.</value>
+  </data>
+  <data name="linux.uiStatus.modes.custom_endpoint_unavailable" xml:space="preserve">
+    <value>אחסון מאובטח לנקודות קצה אינו זמין.</value>
+  </data>
+  <data name="linux.uiStatus.modes.saved" xml:space="preserve">
+    <value>המצב נשמר</value>
+  </data>
+  <data name="linux.uiStatus.modes.deleted" xml:space="preserve">
+    <value>המצב נמחק</value>
+  </data>
+  <data name="linux.uiStatus.settings.loaded" xml:space="preserve">
+    <value>ההגדרות נטענו</value>
+  </data>
+  <data name="linux.uiStatus.settings.saved" xml:space="preserve">
+    <value>ההגדרות נשמרו</value>
+  </data>
+  <data name="linux.uiStatus.settings.shortcuts_reset" xml:space="preserve">
+    <value>יש לשמור את ההגדרות כדי להחיל את קיצורי ברירת המחדל.</value>
+  </data>
+  <data name="linux.uiStatus.settings.recordings_directory_relative" xml:space="preserve">
+    <value>יש לבחור נתיב מוחלט להקלטות.</value>
+  </data>
+  <data name="linux.uiStatus.settings.push_to_talk_mode_invalid" xml:space="preserve">
+    <value>יש לבחור מצב לחיצה לדיבור.</value>
+  </data>
+  <data name="linux.uiStatus.settings.push_to_talk_modifier_invalid" xml:space="preserve">
+    <value>יש לבחור מקש משנה עבור לחיצה לדיבור.</value>
+  </data>
+  <data name="linux.uiStatus.settings.shortcut_invalid" xml:space="preserve">
+    <value>יש להזין קיצור תקין עבור לחיצה לדיבור.</value>
+  </data>
+  <data name="linux.uiStatus.settings.shortcut_conflict" xml:space="preserve">
+    <value>יש לבחור קיצור שונה לכל פעולה.</value>
+  </data>
+  <data name="linux.uiStatus.settings.shortcut_modifiers_invalid" xml:space="preserve">
+    <value>ניתן להשתמש רק ב־Control, Alt, Shift או Meta כמקשים משנים.</value>
+  </data>
+  <data name="linux.uiStatus.settings.shortcut_bare_modifier" xml:space="preserve">
+    <value>אם הקיצור כולל רק מקשים משנים, יש להשתמש בשניים לפחות.</value>
+  </data>
+  <data name="linux.uiStatus.settings.shortcut_typing_key" xml:space="preserve">
+    <value>ללא מקשים משנים יש להשתמש ב־F1–F24 או ב־Escape.</value>
+  </data>
+  <data name="linux.uiStatus.settings.cancel_key_required" xml:space="preserve">
+    <value>יש לכלול בקיצור הביטול מקש שאינו מקש משנה.</value>
+  </data>
+  <data name="linux.uiStatus.settings.invalid_json" xml:space="preserve">
+    <value>קובץ ההגדרות אינו תקין.</value>
+  </data>
+  <data name="linux.uiStatus.private_file_write_failed" xml:space="preserve">
+    <value>לא ניתן לשמור את הקובץ. יש לבדוק את הרשאות התיקייה.</value>
+  </data>
+  <data name="linux.uiStatus.private_file_read_failed" xml:space="preserve">
+    <value>לא ניתן לקרוא את הקובץ.</value>
+  </data>
+  <data name="linux.uiStatus.private_file_delete_failed" xml:space="preserve">
+    <value>לא ניתן למחוק את הקובץ.</value>
+  </data>
+  <data name="linux.uiStatus.private_file_permissions" xml:space="preserve">
+    <value>יש להגביל את הגישה לקובץ לחשבון שלך בלבד ולנסות שוב.</value>
+  </data>
+  <data name="linux.uiStatus.invalid_path" xml:space="preserve">
+    <value>יש לבחור נתיב קובץ תקין.</value>
+  </data>
+  <data name="linux.uiStatus.desktop_settings.apply_failed" xml:space="preserve">
+    <value>לא ניתן להחיל את הגדרות שולחן העבודה.</value>
+  </data>
+  <data name="linux.uiStatus.local_api.apply_failed" xml:space="preserve">
+    <value>לא ניתן להחיל את הגדרות ה־API המקומי.</value>
+  </data>
+  <data name="linux.uiStatus.local_api.start_failed" xml:space="preserve">
+    <value>לא ניתן להפעיל את ה־API המקומי.</value>
+  </data>
+  <data name="linux.uiStatus.local_api.cancelled" xml:space="preserve">
+    <value>פעולת ה־API המקומי בוטלה.</value>
+  </data>
+  <data name="linux.uiStatus.local_api.token" xml:space="preserve">
+    <value>לא ניתן לגשת באופן מאובטח למפתח ה־API המקומי.</value>
+  </data>
+  <data name="linux.uiStatus.local_api.cleanup" xml:space="preserve">
+    <value>לא ניתן לאמת את הסרת קובץ הגילוי של ה־API המקומי.</value>
+  </data>
+  <data name="linux.uiStatus.local_api.discovery" xml:space="preserve">
+    <value>לא ניתן לשמור את קובץ הגילוי של ה־API המקומי בגישה פרטית.</value>
+  </data>
+  <data name="linux.uiStatus.local_api.shutdown" xml:space="preserve">
+    <value>לא ניתן לעצור את ה־API המקומי.</value>
+  </data>
+  <data name="linux.uiStatus.storage.folder_picker_failed" xml:space="preserve">
+    <value>לא ניתן לפתוח את בורר התיקיות.</value>
+  </data>
+  <data name="linux.uiStatus.storage.path_invalid" xml:space="preserve">
+    <value>יש לבחור תיקיית הקלטות תקינה.</value>
+  </data>
+  <data name="linux.uiStatus.storage.path_root" xml:space="preserve">
+    <value>יש לבחור תיקיית הקלטות שאינה שורש מערכת הקבצים.</value>
+  </data>
+  <data name="linux.uiStatus.storage.path_symlink" xml:space="preserve">
+    <value>יש לבחור תיקיית הקלטות שאינה קישור סמלי.</value>
+  </data>
+  <data name="linux.uiStatus.storage.path_unwritable" xml:space="preserve">
+    <value>יש לבחור תיקיית הקלטות פרטית עם הרשאת כתיבה.</value>
+  </data>
+  <data name="linux.uiStatus.autostart.executable_missing" xml:space="preserve">
+    <value>לא ניתן למצוא את HyperWhisper להפעלה בעת הכניסה.</value>
+  </data>
+  <data name="linux.uiStatus.sound_effects.disposed" xml:space="preserve">
+    <value>אפקטים קוליים אינם זמינים.</value>
+  </data>
+  <data name="linux.uiStatus.sound_effects.invalid_volume" xml:space="preserve">
+    <value>יש לבחור עוצמה בין 0 ל־100 אחוזים לאפקטים הקוליים.</value>
+  </data>
+  <data name="linux.uiStatus.clipboard.copy_failed" xml:space="preserve">
+    <value>לא ניתן להעתיק ללוח.</value>
+  </data>
 </root>

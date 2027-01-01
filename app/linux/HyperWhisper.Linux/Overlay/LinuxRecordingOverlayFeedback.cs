@@ -8,8 +8,8 @@ internal interface ILinuxRecordingOverlayFeedback : IDisposable
     void Completed(LinuxRecordingOverlayCompletion completion);
     void CancelConfirmationRequested();
     void CancelConfirmationDismissed();
-    void Cancelled();
-    void Failed(LinuxRecordingOverlayError error);
+    void Cancelled(bool fileTranscription = false);
+    void Failed(LinuxRecordingOverlayError error, double? creditsCharged = null);
     void ModeChanged(LinuxOverlayModeLabel mode);
     /// <summary>"No sound from {mic}" shows for <paramref name="microphone"/>, or hides with null (#2411).</summary>
     void MicSilenceChanged(LinuxOverlayMicrophoneLabel? microphone);
@@ -50,8 +50,9 @@ internal sealed class LazyLinuxRecordingOverlayFeedback : ILinuxRecordingOverlay
         Post(controller => controller.ShowCompletion(completion));
     public void CancelConfirmationRequested() => Post(controller => controller.ShowCancelConfirmation());
     public void CancelConfirmationDismissed() => Post(controller => controller.DismissCancelConfirmation());
-    public void Cancelled() => Post(controller => controller.Cancel());
-    public void Failed(LinuxRecordingOverlayError error) => Post(controller => controller.ShowError(error));
+    public void Cancelled(bool fileTranscription = false) => Post(controller => controller.Cancel(fileTranscription));
+    public void Failed(LinuxRecordingOverlayError error, double? creditsCharged = null) =>
+        Post(controller => controller.ShowError(error, creditsCharged));
     public void ModeChanged(LinuxOverlayModeLabel mode) => Post(controller => controller.ShowModeChanged(mode));
     public void MicSilenceChanged(LinuxOverlayMicrophoneLabel? microphone) => Post(controller =>
     {

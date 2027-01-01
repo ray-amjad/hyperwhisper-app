@@ -27,18 +27,25 @@ enum SystemCapability: Equatable {
     /// Resolved once at first access. Neither the CPU architecture nor the
     /// translation state can change within a process lifetime, so caching is safe.
     static let current: SystemCapability = {
-        // `hw.optional.arm64` is 1 on Apple Silicon, 0 / absent on Intel.
-        guard Self.sysctlFlag("hw.optional.arm64") == 1 else {
-            return .unsupported
-        }
-        // `sysctl.proc_translated` is 1 when this process runs under Rosetta,
-        // 0 when native, and absent (ENOENT) on Intel — but we only reach here
-        // on Apple-Silicon hardware, where it's always present.
+        // A translated process can see Intel CPU features. Check translation
+        // before asking whether the machine exposes arm64 to this process.
         if Self.sysctlFlag("sysctl.proc_translated") == 1 {
             return .needsNativeRelaunch
         }
-        return .supported
+        return Self.sysctlFlag("hw.optional.arm64") == 1 ? .supported : .unsupported
     }()
+
+    static let nativeSpeechRelaunchReason = "Turn off “Open using Rosetta” and reopen HyperWhisper in Apple Silicon mode."
+
+    /// Reject Rosetta before a FluidAudio load can mark the installation broken.
+    func requireNativeSpeechRuntime(provider: String) throws {
+        if self == .needsNativeRelaunch {
+            throw TranscriptionError.providerNotAvailable(
+                provider: provider,
+                reason: Self.nativeSpeechRelaunchReason
+            )
+        }
+    }
 
     /// True for any Apple-Silicon machine (native OR translated). Use this to
     /// decide whether local post-processing should be *offered* at all.

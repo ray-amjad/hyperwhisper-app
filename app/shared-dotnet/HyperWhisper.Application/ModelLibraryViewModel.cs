@@ -158,12 +158,14 @@ public sealed class ManagedModelViewModel : ViewModelBase
         : Capability.ProviderId;
 
     /// <summary>
-    /// The line under the name: the provider, or the model and address of a custom endpoint. macOS
+    /// The line under the name: the provider and post-processing route, or the model and address of a custom endpoint. macOS
     /// (ModelLibraryView.customEndpointRow) prints the address first, on a row as wide as the page.
     /// This column is narrower and cuts the end off, so the model comes first and stays readable.
     /// </summary>
     public string SubtitleText => CustomEndpoint is { } endpoint
         ? $"{endpoint.ModelName} • {DisplayUrl(endpoint.EndpointUrl)}"
+        : Id.StartsWith("cloud/pp-tier/", StringComparison.Ordinal) ? $"{ProviderName} · HyperWhisper Cloud"
+        : Id.StartsWith("cloud/pp-byok/", StringComparison.Ordinal) ? $"{ProviderName} · Your API key"
         : ProviderName;
 
     /// <summary>

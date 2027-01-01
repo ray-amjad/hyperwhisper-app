@@ -91,8 +91,8 @@ public interface ITranscriptionProvider
 /// A local engine that has its own vocabulary correction to run over its raw
 /// output (the Parakeet family's phonetic pass, issue #283).
 ///
-/// The engine does NOT run it inside its own <c>TranscribeAsync</c>:
-/// <see cref="Transcription.TranscriptionOrchestrator"/> calls this once, right
+/// The engine returns the correction alongside its raw transcript.
+/// <see cref="Transcription.TranscriptionOrchestrator"/> applies it once, right
 /// after it has kept the engine's text as <c>RawText</c>, and before its own
 /// <c>\b</c>-anchored <see cref="VocabularyProcessor"/> pass. So the History row's
 /// raw transcript is the engine's own text, as it is for Whisper, and each
@@ -100,10 +100,9 @@ public interface ITranscriptionProvider
 /// </summary>
 public interface ILocalVocabularyCorrection
 {
-    /// <summary>
-    /// Returns <paramref name="rawText"/> with the engine's own vocabulary
-    /// correction applied. Must never throw: on any failure it returns
-    /// <paramref name="rawText"/> unchanged.
-    /// </summary>
-    string ApplyLocalVocabularyCorrection(string rawText);
+    /// <summary>Bind the correction to the producing engine before releasing the request.</summary>
+    Task<LocalEngineResult> TranscribeWithCorrectionAsync(
+        string audioPath, string? language, IReadOnlyList<string>? vocabulary, CancellationToken cancellationToken);
 }
+
+public readonly record struct LocalEngineResult(string RawText, Func<string, string>? CorrectVocabulary);
