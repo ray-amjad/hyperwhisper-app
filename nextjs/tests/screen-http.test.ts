@@ -314,8 +314,8 @@ describe("admin.devices.list", () => {
     assert.equal(result.error?.message, "connection reset");
     assert.ok(
       consoleCapture.lines.error.some((line) =>
-        line.includes(
-          "Screen API failed on GET /api/app/admin/devices/list: INTERNAL_SERVER_ERROR - connection reset",
+        line.endsWith(
+          "Screen API failed on GET /api/app/admin/devices/list: INTERNAL_SERVER_ERROR",
         ),
       ),
       consoleCapture.lines.error.join("\n"),
@@ -668,7 +668,7 @@ describe("a database error's bound params never leave the server (#1049)", () =>
       assert.doesNotMatch(plain.raw, /"stack"/);
       assert.ok(
         consoleCapture.lines.error.some((line) =>
-          line.includes("ApiError: connection reset\n"),
+          line.includes("Error: INTERNAL_SERVER_ERROR\n"),
         ),
       );
     } finally {
@@ -777,7 +777,7 @@ describe("the boundary rewrites only a 5xx caused by a DB error (#1049)", () => 
       assert.equal("stack" in plain.error, false);
       assert.ok(
         consoleCapture.lines.error.some((line) =>
-          line.includes("ApiError: wrapped\n"),
+          line.includes("Error: INTERNAL_SERVER_ERROR\n"),
         ),
       );
     } finally {

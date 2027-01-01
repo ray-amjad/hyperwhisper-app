@@ -80,7 +80,7 @@ const html = `
 
 <h2>FAQ</h2>
 
-<h3>What is the best voice to text app in 2026?</h3>
+<h3>What is the best voice to text app in {{YEAR}}?</h3>
 <p>On a phone: the built-in keyboard (Apple Dictation or Gboard). On a computer, for dictation into every app with a local model and no account: <a href="/en/download">HyperWhisper</a>.</p>
 
 <h3>Is there a HyperWhisper voice to text app for iPhone or Android?</h3>
@@ -97,7 +97,7 @@ export const bestVoiceToTextApp: BlogPost = {
   locale: "en",
   slug: "best-voice-to-text-app",
   frontMatter: {
-    title: "Best Voice to Text App (2026)",
+    title: "Best Voice to Text App ({{YEAR}})",
     description:
       "Compare the best voice to text apps for phone and desktop. HyperWhisper is the free desktop option; phone keyboards cover messages.",
     date: "2026-11-27T17:00:00.000Z",

@@ -225,7 +225,9 @@ export default function CustomersClient() {
 
   const [showGrant, setShowGrant] = useState(false);
   const [grantEmail, setGrantEmail] = useState("");
-  const [grantResult, setGrantResult] = useState<{ email: string; licenseKey: string } | null>(null);
+  const [grantResult, setGrantResult] = useState<Awaited<
+    ReturnType<typeof admin.grant>
+  > | null>(null);
 
   const grantMutation = useMutation({
     mutationFn: admin.grant,
@@ -450,7 +452,20 @@ export default function CustomersClient() {
                       >
                         <p className="text-[var(--dusk-lav)] text-sm">Account Key granted to <span className="font-medium">{grantResult.email}</span></p>
                         <p className="text-white font-mono text-sm select-all break-all">{grantResult.licenseKey}</p>
-                        <p className="text-xs text-[var(--dusk-mute)]">Shown once. It is also in the email to the customer.</p>
+                        {grantResult.emailSent ? (
+                          <p className="text-xs text-[var(--dusk-mute)]">
+                            Shown once. It is also in the email to the customer.
+                          </p>
+                        ) : (
+                          <p
+                            className="text-sm text-[var(--dusk-peach)]"
+                            role="alert"
+                          >
+                            Copy this key now and send it securely to the
+                            customer. The email was not sent. This key is shown
+                            only once.
+                          </p>
+                        )}
                       </div>
                     </div>
                   )}

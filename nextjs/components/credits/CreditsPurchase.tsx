@@ -107,7 +107,13 @@ function PopValue({ text, delay = 0 }: { text: string; delay?: number }) {
  *
  * Copy lives under the `buyCredits` namespace in messages/*.json.
  */
-export default function CreditsPurchase({ locale }: { locale: string }) {
+export default function CreditsPurchase({
+  locale,
+  code,
+}: {
+  locale: string;
+  code?: string;
+}) {
   const t = useTranslations("buyCredits");
   const [email, setEmail] = useState("");
   const [emailTouched, setEmailTouched] = useState(false);
@@ -163,6 +169,7 @@ export default function CreditsPurchase({ locale }: { locale: string }) {
   // of `loading` to the abandoned-redirect watcher instead of dropping it.
   const handleBuyCredits = createBuyCreditsHandler({
     email: email.trim(),
+    code,
     // NOT the bare global `fetch`: passed as a value it loses its `this` and
     // throws `Illegal invocation` in the browser.
     fetchImpl: (input, init) => fetch(input, init),

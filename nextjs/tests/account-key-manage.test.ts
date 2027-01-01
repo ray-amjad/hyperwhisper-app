@@ -822,7 +822,7 @@ describe("customer.issueAccountKey and customer.deleteAccountKey, end to end", (
     // A live key is still revoked by it.
     assert.deepEqual(
       await L.revokeAccountKey(spare.data!.id, owner.userId, { actingUserId: "admin" }),
-      { revoked: true },
+      { revoked: true, revokedKey: spare.data!.key },
     );
     assert.equal((await keyRow(spare.data!.id)).status, "revoked");
   });

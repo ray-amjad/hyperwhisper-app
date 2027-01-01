@@ -11,7 +11,7 @@ import type { BlogPost } from "@/src/content/blog";
 // Do not invent ratings, WER, or a C# SDK. Re-read those sources before
 // editing a claim.
 const html = `
-<p><strong>Updated December 17, 2026.</strong> <strong>Offline speech to text</strong> runs on your machine: the audio stays on the device, and you do not need a network for the transcription step. That is what people mean by on-device, local, or private speech-to-text in 2026. <a href="/en/download">HyperWhisper</a> does this with local models on Mac, Windows, and Linux. It is not an iPhone App Store app and not an Android app. This page compares offline options by platform, then points you at a crawlable download.</p>
+<p><strong>Updated December 17, 2026.</strong> <strong>Offline speech to text</strong> runs on your machine: the audio stays on the device, and you do not need a network for the transcription step. That is what people mean by on-device, local, or private speech-to-text in {{YEAR}}. <a href="/en/download">HyperWhisper</a> does this with local models on Mac, Windows, and Linux. It is not an iPhone App Store app and not an Android app. This page compares offline options by platform, then points you at a crawlable download.</p>
 
 <p><a href="/en/download">Download HyperWhisper</a> — free desktop app, local Whisper / Parakeet / other on-device models, no account.</p>
 
@@ -96,7 +96,7 @@ const html = `
   <li><strong>Meetings.</strong> HyperWhisper is dictation plus file import. It does not join Zoom, Meet, or Teams, and it does not attach speaker labels. For an offline meeting transcript, record locally, then Transcribe File. For “who spoke when,” see <a href="/en/blog/speaker-diarization">speaker diarization</a> — HyperWhisper does not do that.</li>
 </ul>
 
-<p>Desktop software with no phones: <a href="/en/blog/free-speech-to-text-software">free speech to text software</a>. Phone keyboards: <a href="/en/blog/free-speech-to-text-app">free speech to text app</a>.</p>
+<p>Desktop software with no phones: <a href="/en/blog/free-speech-to-text-software">free speech to text software</a>. Phone keyboards: <a href="/en/blog/free-speech-to-text-app">free speech to text app</a>. On-device Mac dictation vs Apple Dictation: <a href="/en/blog/mac-voice-dictation-software">best dictation software for Mac</a>.</p>
 
 <h2>FAQ</h2>
 

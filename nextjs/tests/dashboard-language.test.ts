@@ -96,7 +96,7 @@ moduleMock.module(
       const name = options.queryKey?.[1];
       const data =
         name === "licensesWithCredits"
-          ? { licenses, totalCredits: 5000, totalMinutesRemaining: 2994, creditsPerMinute: 1.67 }
+          ? { licenses, totalCredits: 5000, totalMinutesRemaining: 508, creditsPerMinute: 9.83 }
           : name === "creditHistory"
             ? { grants: Array.from({ length: purchases }, (_, i) => grant(i, i === 0)) }
             : { hasStripe: true, hasPolar: true };

@@ -49,7 +49,8 @@ export async function startTestRedis(): Promise<TestRedis> {
   );
   const client = {
     get: (key: string) => run('GET', [key]),
-    set: (key: string, value: unknown, opts: { ex: number }) => run('SET', [key, text(value), 'EX', String(opts.ex)]),
+    set: (key: string, value: unknown, opts: { ex: number; nx?: boolean }) =>
+      run('SET', [key, text(value), 'EX', String(opts.ex), ...(opts.nx ? ['NX'] : [])]),
     eval: script('EVAL'),
     evalsha: script('EVALSHA'),
   } as unknown as Redis;

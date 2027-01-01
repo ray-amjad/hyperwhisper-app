@@ -2,7 +2,7 @@ import { z } from "zod";
 import Stripe from "stripe";
 import { stripe } from "@/lib/clients/stripe";
 import { env } from "@/src/env/server.mjs";
-import { describeDbError } from "@/lib/shared/db-error";
+import { reportRouteFailure } from "@/src/server/http/route-failure";
 import { readBoundedText } from "@/src/lib/bounded-body";
 import {
   handleCreditPurchase,
@@ -45,7 +45,8 @@ export async function POST(req: Request) {
 
   const webhookSecret = env.STRIPE_WEBHOOK_SECRET;
   if (!webhookSecret) {
-    console.error("Stripe webhook: STRIPE_WEBHOOK_SECRET not configured");
+    reportRouteFailure(req, "payment", "Stripe webhook configuration missing");
+
     return Response.json(
       { error: "Webhook secret not configured" },
       { status: 500 }
@@ -70,11 +71,9 @@ export async function POST(req: Request) {
       signature.data,
       webhookSecret,
     );
-  } catch (err) {
-    console.error(
-      "Stripe webhook signature verification failed:",
-      err instanceof Error ? err.message : err
-    );
+  } catch {
+    console.error("Stripe webhook signature verification failed");
+
     return Response.json(
       { error: "Webhook signature verification failed" },
       { status: 400 }
@@ -106,10 +105,13 @@ export async function POST(req: Request) {
       try {
         await handleCreditPurchase(session, event.id, event.type);
       } catch (error) {
-        console.error(
+        reportRouteFailure(
+          req,
+          "payment",
           "Stripe webhook: Error processing credit purchase:",
-          describeDbError(error)
+          error,
         );
+
         return Response.json(
           { error: "Failed to process credit purchase" },
           { status: 500 }
@@ -139,9 +141,11 @@ export async function POST(req: Request) {
     try {
       await handleChargeRefunded(charge);
     } catch (error) {
-      console.error(
+      reportRouteFailure(
+        req,
+        "payment",
         "Stripe webhook: Error processing refund:",
-        describeDbError(error),
+        error,
       );
       // Answer 500 so Stripe retries (with backoff, for up to 3 days). Not
       // every throw is a transient fault: a refund whose grant is not minted
@@ -166,9 +170,11 @@ export async function POST(req: Request) {
     try {
       await handleDisputeClosed(dispute);
     } catch (error) {
-      console.error(
+      reportRouteFailure(
+        req,
+        "payment",
         "Stripe webhook: Error processing dispute:",
-        describeDbError(error),
+        error,
       );
       // 500 so Stripe retries, as for a refund: the reversal is idempotent.
       return Response.json(

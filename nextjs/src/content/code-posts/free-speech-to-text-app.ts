@@ -119,7 +119,7 @@ const html = `
   <li><strong>Mac-only local transcribers</strong> are useful if your job is dropping files onto a Mac, not dictating all day across Windows and Linux as well.</li>
 </ul>
 
-<p>Desktop-only software (Windows and Mac programs, no phones): <a href="/en/blog/free-speech-to-text-software">free speech to text software</a>. App comparison including phones: <a href="/en/blog/best-voice-to-text-app">best voice to text app</a>. Cross-platform dictation: <a href="/en/blog/best-dictation-software">best dictation software (2026)</a>. Windows vs Dragon: <a href="/en/blog/best-dictation-software-for-windows">Windows dictation vs Dragon</a>. Apple Dictation vs third-party: <a href="/en/blog/mac-voice-dictation-software">best dictation app for Mac</a>. Speech recognition as a category: <a href="/en/blog/best-voice-recognition-software">best voice recognition software</a>.</p>
+<p>Desktop-only software (Windows and Mac programs, no phones): <a href="/en/blog/free-speech-to-text-software">free speech to text software</a>. App comparison including phones: <a href="/en/blog/best-voice-to-text-app">best voice to text app</a>. Cross-platform dictation: <a href="/en/blog/best-dictation-software">best dictation software ({{YEAR}})</a>. Windows vs Dragon: <a href="/en/blog/best-dictation-software-for-windows">Windows dictation vs Dragon</a>. Apple Dictation vs third-party: <a href="/en/blog/mac-voice-dictation-software">best dictation app for Mac</a>. Speech recognition as a category: <a href="/en/blog/best-voice-recognition-software">best voice recognition software</a>.</p>
 
 <h2>FAQ</h2>
 
@@ -146,7 +146,7 @@ export const freeSpeechToTextApp: BlogPost = {
   locale: "en",
   slug: "free-speech-to-text-app",
   frontMatter: {
-    title: "Free Speech to Text App (2026): Phone and Desktop",
+    title: "Free Speech to Text App ({{YEAR}}): Phone and Desktop",
     description:
       "A free speech to text app for iPhone, Android, Mac, and Windows. Compare phone keyboards with desktop dictation apps.",
     date: "2026-11-27T15:00:00.000Z",

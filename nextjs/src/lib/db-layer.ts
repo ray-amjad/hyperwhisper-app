@@ -591,6 +591,10 @@ export async function deleteAccountKey(input: {
   });
 }
 
+export type RevokeAccountKeyResult =
+  | { revoked: true; revokedKey: string }
+  | { revoked: false };
+
 /**
  * Revoke a license key and sign its owner out of the web portal, atomically.
  *
@@ -611,13 +615,13 @@ export async function deleteAccountKey(input: {
  * delete from the audit trail and bring the row back onto the owner's
  * dashboard, which hides only `deleted` rows. The status test is in the
  * UPDATE, so a delete committing first is seen even under a race. Returns
- * whether this call revoked the key.
+ * the string revoked by this update only for invalidating the cloud cache.
  */
 export async function revokeAccountKey(
   id: string,
   userId: string,
   options: { actingUserId?: string } = {},
-): Promise<{ revoked: boolean }> {
+): Promise<RevokeAccountKeyResult> {
   if (USE_D1) return d1.revokeAccountKey(id, userId, options);
 
   return db.transaction(async (tx) => {
@@ -630,13 +634,13 @@ export async function revokeAccountKey(
           ne(accountKeys.status, ACCOUNT_KEY_DELETED_STATUS),
         ),
       )
-      .returning({ id: accountKeys.id });
+      .returning({ key: accountKeys.key });
 
-    if (updated.length === 0) return { revoked: false };
+    if (updated.length === 0) return { revoked: false } as const;
 
     await revokeWebAccess(userId, { ...options, tx });
 
-    return { revoked: true };
+    return { revoked: true, revokedKey: updated[0].key } as const;
   });
 }
 
@@ -861,6 +865,9 @@ export async function grantCreditLotToGrantedKey(
 export {
   grantCreditLot,
   grantCreditsForStripeEvent,
+  hasPendingTopUpReceipt,
+  claimTopUpReceipt,
+  finishTopUpReceipt,
   hasProcessedStripeObject,
   refundCreditGrant,
   spendCreditGrantsByProvenance,
@@ -1077,24 +1084,44 @@ export async function getAccountKeyCustomerPage({
 // Device Validations
 // ---------------------------------------------------------------------------
 
+/**
+ * Rotation keeps the row id. Check the stored string in the device write so a
+ * validation that read the old key cannot re-register a cleared device. D1
+ * serializes writes. On Postgres FOR SHARE waits for a rotation in progress
+ * and holds off a later rotation until this write is visible to its sweep.
+ */
 export async function upsertDeviceValidation(
-  licenseKeyId: string,
+  license: Pick<AccountKeyRow, "id" | "key">,
   deviceId: string,
-  deviceName?: string
+  deviceName?: string,
 ): Promise<void> {
+  const now = new Date();
+  const currentKey = db
+    .select({
+      id: sql<string>`${crypto.randomUUID()}`.as("id"),
+      licenseKeyId: accountKeys.id,
+      deviceId: sql<string>`${deviceId}`.as("device_id"),
+      deviceName: sql<string | null>`${deviceName || null}`.as("device_name"),
+      createdAt: sql<Date>`${sql.param(now, deviceValidations.createdAt)}`.as(
+        "created_at",
+      ),
+      lastValidatedAt: sql<Date>`${sql.param(now, deviceValidations.lastValidatedAt)}`.as(
+        "last_validated_at",
+      ),
+    })
+    .from(accountKeys)
+    .where(
+      and(eq(accountKeys.id, license.id), eq(accountKeys.key, license.key)),
+    );
+
   await db
     .insert(deviceValidations)
-    .values({
-      licenseKeyId,
-      deviceId,
-      deviceName: deviceName || null,
-      lastValidatedAt: new Date(),
-    })
+    .select(USE_D1 ? currentKey : currentKey.for("share"))
     .onConflictDoUpdate({
       target: [deviceValidations.licenseKeyId, deviceValidations.deviceId],
       set: {
         deviceName: deviceName || null,
-        lastValidatedAt: new Date(),
+        lastValidatedAt: now,
       },
     });
 }
@@ -1265,17 +1292,46 @@ export async function getDeviceCountsPerLicense(
 // Emails
 // ---------------------------------------------------------------------------
 
+/** Store the address as submitted. Only the first spelling gets a welcome. */
 export async function upsertEmail(data: {
   email: string;
   source?: string | null;
-}): Promise<void> {
-  await db
-    .insert(emails)
-    .values({
-      email: data.email,
-      source: data.source ?? null,
-    })
-    .onConflictDoNothing({ target: emails.email });
+}): Promise<boolean> {
+  const prefix = data.email.slice(0, data.email.lastIndexOf("@") + 1);
+  const domain = data.email.slice(prefix.length).toLowerCase();
+  // D1's binary email index puts every ASCII domain spelling between these
+  // bounds, with the same case-sensitive local part. Postgres collations vary.
+  const sameLocalPart = USE_D1
+    ? sql`e.email between ${prefix + domain.toUpperCase()} and ${prefix + domain}`
+    : sql`starts_with(e.email, ${prefix})`;
+
+  async function insert(executor: DbExecutor) {
+    const [row] = await executor
+      .insert(emails)
+      .values({ email: data.email, source: data.source ?? null })
+      .onConflictDoNothing({ target: emails.email })
+      .returning({
+        first: sql<boolean>`not exists (
+          select 1 from emails e where ${sameLocalPart}
+            and lower(substr(e.email, ${prefix.length + 1})) = ${domain}
+            and e.email <> ${data.email}
+        )`,
+      });
+
+    return !!row?.first;
+  }
+
+  // D1 serializes writes. On Postgres, serialize domain variants before the
+  // insert takes its snapshot, so concurrent submissions cannot both send.
+  if (USE_D1) return insert(db);
+
+  return db.transaction(async (tx) => {
+    await tx.execute(
+      sql`select pg_advisory_xact_lock(2951, hashtext(${prefix + domain}))`,
+    );
+
+    return insert(tx);
+  });
 }
 
 // ---------------------------------------------------------------------------
