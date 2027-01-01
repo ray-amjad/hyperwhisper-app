@@ -48,6 +48,7 @@ export default async function licenses({
       stripe_customer_id: null,
       credit_pool_id,
     };
+    const byHeader = { ...balance, account_ref: owner.keyId };
     const valid = { valid: true };
     const validate = (body, headers) =>
       request(path + "validate", body, headers);
@@ -146,8 +147,8 @@ export default async function licenses({
         undefined,
         bearer(owner.key),
       )
-    ).check(200, balance);
-    (await request(credits, undefined, bearer(owner.key))).check(200, balance);
+    ).check(200, byHeader);
+    (await request(credits, undefined, bearer(owner.key))).check(200, byHeader);
     (
       await request(
         credits + "?license_key=" + owner.key,

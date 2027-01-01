@@ -1,7 +1,7 @@
 /**
  * Keeps the Account Key out of analytics (#1897).
  *
- * The apps open `/credits?license_key=HW-…`, and old links to
+ * Older app versions open `/credits?license_key=HW-…`, and old links to
  * `/user/sign-in?licenseKey=HW-…` exist. PostHog records the page URL on every event
  * (`$current_url`, `$referrer`, and the `$initial_*` person properties), so
  * without this the key — a bearer credential that spends Cloud credits — would be sent to PostHog in full.

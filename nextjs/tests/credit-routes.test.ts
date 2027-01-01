@@ -889,6 +889,41 @@ describe("GET /api/license/credits", () => {
     }
   });
 
+  test("names the key's row as account_ref for a key in the Authorization header only", async () => {
+    const id = "3f0e4c1a-0000-4000-8000-000000000042";
+
+    storeRow(accountKeyRow({ id, key: GRANTED_KEY }));
+    storeRow(accountKeyRow({ key: SECOND_KEY }));
+    const { GET } = await loadLicenseCreditsRoute();
+    const read = async (query: string, authorization?: string) => {
+      const response = await GET(
+        getRequest(
+          `${CREDITS_PATH}${query}`,
+          authorization ? { authorization } : undefined,
+        ),
+      );
+
+      return { status: response.status, body: await readJson(response) };
+    };
+
+    for (const query of ["", `?license_key=${SECOND_KEY}`]) {
+      const { status, body } = await read(query, `Bearer ${GRANTED_KEY}`);
+
+      assert.equal(status, 200);
+      assert.equal(body.account_ref, id);
+    }
+    const byQuery = await read(`?license_key=${GRANTED_KEY}`);
+
+    assert.equal(byQuery.status, 200);
+    assert.ok(!("account_ref" in byQuery.body));
+
+    const unknown = await read("", "Bearer HW-NOPE-0000-0000");
+
+    assert.equal(unknown.status, 400);
+    assert.equal(unknown.body.error, "License key not found");
+    assert.ok(!("account_ref" in unknown.body));
+  });
+
   test("reports one opaque credit_pool_id for every key a user owns (#2026)", async () => {
     process.env.CREDIT_POOL_ID_SECRET = POOL_SECRET;
     storeRow(accountKeyRow({ id: "key_a", key: GRANTED_KEY, userId: "user_42" }));

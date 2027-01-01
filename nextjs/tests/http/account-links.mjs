@@ -59,7 +59,7 @@ export default async function accountLinks({
   ).check(200, { valid: true, matched_upper_case: true, ...balance });
   (await request("/api/license/credits", undefined, bearer(typed))).check(
     200,
-    balance,
+    { ...balance, account_ref: id },
   );
   (
     await request("/api/account/credits", { license_key: typed, amount: 20 })
