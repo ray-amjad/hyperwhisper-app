@@ -230,7 +230,11 @@ export function reportError(
   routeType: string,
   ctx = requestScope()?.ctx,
 ) {
-  if (!initServerErrorTracking()) return;
-  Sentry.captureException(error, { tags: { method, route, routeType } });
-  ctx?.waitUntil(Sentry.flush(2000));
+  try {
+    if (!initServerErrorTracking()) return;
+    Sentry.captureException(error, { tags: { method, route, routeType } });
+    ctx?.waitUntil(Sentry.flush(2000));
+  } catch {
+    // Reporting must not change the handler's reply or trigger a retry.
+  }
 }

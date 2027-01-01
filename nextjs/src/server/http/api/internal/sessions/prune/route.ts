@@ -1,10 +1,15 @@
-import { lt, sql, type Column, type SQL } from "drizzle-orm";
+import type { PgTable } from "drizzle-orm/pg-core";
+
+import { lt, lte, sql, type Column, type SQL } from "drizzle-orm";
 
 import { isAuthorizedInternalCron } from "@/lib/security/internal-cron-auth";
 import { db } from "@/src/db";
+import { USE_D1 } from "@/src/db/backend";
+import { creditDeductions } from "@/src/db/d1/credit-deductions";
 import { rowsAffected } from "@/src/db/dialect";
 import { session } from "@/src/db/schema/auth";
 import { signInEmailLimits } from "@/src/db/schema/sign-in-email-limits";
+import { CREDIT_RECEIPT_TTL_MS } from "@/src/lib/d1/ledger";
 
 // No maxDuration: a Cloudflare cron invocation gets 15 minutes of wall time.
 
@@ -14,13 +19,14 @@ const BATCH_SIZE = 5_000;
 const MAX_BATCHES = 20;
 
 async function deleteInBatches(
-  table: typeof session | typeof signInEmailLimits,
+  table: typeof session | typeof signInEmailLimits | typeof creditDeductions,
   key: Column,
   expired: SQL,
 ): Promise<number> {
   let deleted = 0;
   for (let batch = 0; batch < MAX_BATCHES; batch += 1) {
-    const result = await db.delete(table).where(
+    // The shared db client is typed as Postgres even when bound to D1.
+    const result = await db.delete(table as PgTable).where(
       sql`${key} in (
         select ${key} from ${table}
         where ${expired}
@@ -73,6 +79,17 @@ export async function GET(request: Request) {
       signInEmailLimits.emailHash,
       lt(signInEmailLimits.fullAt, cutoff.getTime()),
     );
+
+    if (USE_D1) {
+      await deleteInBatches(
+        creditDeductions,
+        creditDeductions.keyHash,
+        lte(
+          creditDeductions.createdAt,
+          cutoff.getTime() - CREDIT_RECEIPT_TTL_MS,
+        ),
+      );
+    }
 
     return Response.json({ deleted, cutoff: cutoff.toISOString() });
   } catch (error) {

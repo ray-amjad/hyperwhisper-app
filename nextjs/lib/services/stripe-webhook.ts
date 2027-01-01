@@ -25,6 +25,9 @@ import {
   insertAccountKey,
   getOrCreateUser,
   grantCreditsForStripeEvent,
+  hasPendingTopUpReceipt,
+  claimTopUpReceipt,
+  finishTopUpReceipt,
   refundCreditGrant,
   hasProcessedStripeObject,
   getCreditBalance,
@@ -253,40 +256,69 @@ async function handleCreditTopUp(
     stripeObjectId: session.id,
     userId: license.userId,
     creditAmount,
+    topUpReceipt: true,
     // Explicit (matches the mint path); the refund clawback resolves grants by
     // (sourceType, sourceId), so keep both paths writing the same provenance.
     sourceType: "stripe_credit_pack",
     sourceId: session.id,
   });
 
-  if (grantResult === "duplicate") {
+  if (grantResult === "processed") {
+    console.log(`Credits added: ${creditAmount} for session ${session.id}`);
+  } else if (!(await hasPendingTopUpReceipt(session.id, license.userId))) {
     console.log(
       `Credit top-up already processed for session ${session.id}, skipping`
     );
     return;
   }
 
-  console.log(`Credits added: ${creditAmount} for session ${session.id}`);
-
-  // Email a receipt with the amount added and the new balance.
-  const newBalance = await getCreditBalance(license.userId);
   const customerEmail = license.email;
   const customerName =
     session.customer_details?.name || customerEmail?.split("@")[0] || "Customer";
 
-  const emailResult = await emailService.sendCreditTopUp({
-    customerName,
-    customerEmail,
-    // The row's current key, not the checkout's: it may have been rotated.
-    licenseKey: license.key,
+  await sendTopUpReceipt(
+    session.id,
+    license,
     creditAmount,
-    newBalance,
-    productName: "HyperWhisper",
-    supportEmail: "hi@support.hyperwhisper.com",
-  });
+    customerEmail,
+    customerName,
+  );
+}
 
-  if (!emailResult.success) {
-    console.error(`Failed to send top-up email: ${emailResult.error}`);
+async function sendTopUpReceipt(
+  sessionId: string,
+  license: AccountKeyRow,
+  creditAmount: number,
+  customerEmail: string,
+  customerName: string,
+): Promise<void> {
+  // Leave the receipt pending if the balance read fails. Only one delivery
+  // can move it to sending, even if both deliveries read the balance.
+  const newBalance = await getCreditBalance(license.userId);
+  const grantId = await claimTopUpReceipt(sessionId, license.userId);
+
+  if (!grantId) return;
+
+  let sent = false;
+
+  try {
+    const emailResult = await emailService.sendCreditTopUp({
+      customerName,
+      customerEmail,
+      // The row's current key, not the checkout's: it may have been rotated.
+      licenseKey: license.key,
+      creditAmount,
+      newBalance,
+      productName: "HyperWhisper",
+      supportEmail: "hi@support.hyperwhisper.com",
+    });
+
+    sent = emailResult.success;
+    if (!sent) {
+      console.error(`Failed to send top-up email: ${emailResult.error}`);
+    }
+  } finally {
+    await finishTopUpReceipt(grantId, sent);
   }
 }
 
@@ -391,6 +423,8 @@ async function handleCreditMint(
     throw new Error(`Failed to resolve minted license for session ${session.id}`);
   }
 
+  const mintedByThisSession = license.stripeSessionId === session.id;
+
   // STEP 2: Grant the purchased credits (no included bundle on credit purchases).
   // Idempotent on session.id, so safe to run on every delivery.
   const grantResult = await grantCreditsForStripeEvent({
@@ -399,14 +433,16 @@ async function handleCreditMint(
     stripeObjectId: session.id,
     userId: license.userId,
     creditAmount,
+    topUpReceipt: !mintedByThisSession,
     sourceType: "stripe_credit_pack",
     sourceId: session.id,
   });
 
-  // Retry/duplicate delivery: credits already granted for this session — don't
-  // re-send the email. (Pooling resolves the same license by email each retry,
-  // so this guard is what keeps a re-delivery from emailing twice.)
-  if (grantResult === "duplicate") {
+  if (
+    grantResult === "duplicate" &&
+    (mintedByThisSession ||
+      !(await hasPendingTopUpReceipt(session.id, license.userId)))
+  ) {
     console.log(
       `Credit purchase already processed for session ${session.id}, skipping email`
     );
@@ -420,26 +456,19 @@ async function handleCreditMint(
   // it: a concurrent delivery of this same session can miss the session
   // lookup, then find the key the other delivery just minted by email, and
   // win the grant. It must still send the mint email (#2947).
-  const mintedByThisSession = license.stripeSessionId === session.id;
   if (!mintedByThisSession) {
-    console.log(
-      `Pooled ${creditAmount} credits into existing key ${license.key.substring(0, 7)}... for ${customerTag}`
-    );
-
-    const newBalance = await getCreditBalance(license.userId);
-    const emailResult = await emailService.sendCreditTopUp({
-      customerName,
-      customerEmail,
-      licenseKey: license.key,
-      creditAmount,
-      newBalance,
-      productName: "HyperWhisper",
-      supportEmail: "hi@support.hyperwhisper.com",
-    });
-
-    if (!emailResult.success) {
-      console.error(`Failed to send top-up email: ${emailResult.error}`);
+    if (grantResult === "processed") {
+      console.log(
+        `Pooled ${creditAmount} credits into existing key ${license.key.substring(0, 7)}... for ${customerTag}`,
+      );
     }
+    await sendTopUpReceipt(
+      session.id,
+      license,
+      creditAmount,
+      customerEmail,
+      customerName,
+    );
     return;
   }
 

@@ -195,7 +195,7 @@ export async function completeTranscription({
         stt_provider: providerName,
         stt_model: reportedModel || undefined,
       },
-      { onFailure: charge.onFailure }
+      { requestId, onFailure: charge.onFailure }
     );
     deduction.recorded.catch(console.error);
     countRepeat({ recorded: deduction.recorded, failed: charge.failed }, {

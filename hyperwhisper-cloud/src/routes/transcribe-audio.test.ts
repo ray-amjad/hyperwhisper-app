@@ -35,6 +35,14 @@ function contextWithBody(body: ArrayBuffer, onRead?: () => void): Context {
 }
 
 describe('prepareTranscriptionAudio credit enforcement', () => {
+  test('Soniox preflight covers silent audio even when the byte fallback exceeds the WAV duration', () => {
+    // At 32 KB/s the 64 kbps fallback bills four minutes for a one-minute WAV.
+    const held = estimateCreditsForProviderFallbacks({
+      provider: 'soniox', sizeBytes: pcm16Wav(60).byteLength, exactAudioSeconds: 60, initialPrompt: 'alpha, beta',
+    });
+    expect(held).toBe(3.1); // 3 credits of audio plus context, rounded up.
+  });
+
   test('rejects insufficient credits before it allocates an audio body', async () => {
     let bodyReads = 0;
 

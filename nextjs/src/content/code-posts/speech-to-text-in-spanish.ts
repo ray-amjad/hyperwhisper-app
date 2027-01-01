@@ -144,7 +144,7 @@ export const speechToTextInSpanish: BlogPost = {
   locale: "en",
   slug: "speech-to-text-in-spanish",
   frontMatter: {
-    title: "Spanish Speech to Text (2026)",
+    title: "Spanish Speech to Text ({{YEAR}})",
     description:
       "Spanish speech to text and Spanish speech recognition on Mac, Windows, and iPhone. Dictation, accents, and which HyperWhisper models support Spanish.",
     date: "2026-11-29T11:00:00.000Z",

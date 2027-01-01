@@ -9,6 +9,16 @@ import {
 } from "@/src/content/blog-html";
 import { sanitizeBlogHtml } from "@/src/content/sanitize-blog-html";
 import { aiAppsForIphone } from "@/src/content/code-posts/ai-apps-for-iphone";
+import { audioFileTranscription } from "@/src/content/code-posts/audio-file-transcription";
+import { bestAiWritingAssistant } from "@/src/content/code-posts/best-ai-writing-assistant";
+import { cloudProductivityApps } from "@/src/content/code-posts/cloud-productivity-apps";
+import { speechToTextRealTimeStreamingComparison } from "@/src/content/code-posts/speech-to-text-real-time-streaming-comparison";
+import { hyperwhisperVsAquaVoice } from "@/src/content/code-posts/hyperwhisper-vs-aqua-voice";
+import { hyperwhisperVsMacwhisper } from "@/src/content/code-posts/hyperwhisper-vs-macwhisper";
+import { hyperwhisperVsSpeechify } from "@/src/content/code-posts/hyperwhisper-vs-speechify";
+import { hyperwhisperVsTypeless } from "@/src/content/code-posts/hyperwhisper-vs-typeless";
+import { hyperwhisperVsVoibe } from "@/src/content/code-posts/hyperwhisper-vs-voibe";
+import { hyperwhisperVsWillowVoice } from "@/src/content/code-posts/hyperwhisper-vs-willow-voice";
 import { bestDictationPrograms } from "@/src/content/code-posts/best-dictation-programs";
 import { bestDictationSoftware } from "@/src/content/code-posts/best-dictation-software";
 import { bestDictationSoftwareForWindows } from "@/src/content/code-posts/best-dictation-software-for-windows";
@@ -45,6 +55,7 @@ import { depositionTranscription } from "@/src/content/code-posts/deposition-tra
 import { codingByVoice } from "@/src/content/code-posts/coding-by-voice";
 import { videoTranscriptionSoftware } from "@/src/content/code-posts/video-transcription-software";
 import { videoAudioTranscription } from "@/src/content/code-posts/video-audio-transcription";
+import { applySeoYear } from "@/src/content/seo-year";
 
 const BLOG_LOCALE = "en";
 
@@ -148,6 +159,16 @@ async function readPostSummaries(): Promise<BlogPostSummary[]> {
  * replaces a stored row, so fact-checked copy in git is what the site serves.
  */
 const CODE_POSTS: BlogPost[] = [
+  hyperwhisperVsAquaVoice,
+  hyperwhisperVsMacwhisper,
+  hyperwhisperVsSpeechify,
+  hyperwhisperVsTypeless,
+  hyperwhisperVsVoibe,
+  hyperwhisperVsWillowVoice,
+  bestAiWritingAssistant,
+  cloudProductivityApps,
+  speechToTextRealTimeStreamingComparison,
+  audioFileTranscription,
   aiAppsForIphone,
   bestDictationPrograms,
   bestDictationSoftware,
@@ -212,9 +233,11 @@ function withCodePosts(stored: BlogPostSummary[]): BlogPostSummary[] {
       slug,
       frontMatter,
     })),
-  ].sort(
-    (a, b) => Date.parse(b.frontMatter.date) - Date.parse(a.frontMatter.date),
-  );
+  ]
+    .sort(
+      (a, b) => Date.parse(b.frontMatter.date) - Date.parse(a.frontMatter.date),
+    )
+    .map((post) => applySeoYear(post));
 }
 
 export async function getBlogPosts(): Promise<BlogPostSummary[]> {
@@ -247,10 +270,14 @@ export async function getBlogPost(slug: string): Promise<BlogPost | null> {
     (await readStoredPost(normalizedSlug));
 
   if (!stored) return null;
+  // Fill {{YEAR}} (and leftover 20xx title stamps) at request time so SERP
+  // titles do not go stale on 1 January. HTML only substitutes the token, so
+  // "Updated 9 December 2026" stays a dated fact.
+  const dated = applySeoYear(stored);
   // Sanitise again on read, so a row stored before the webhook sanitised its
   // HTML is covered too (#2009). It runs first, so the lazy-load attributes
   // added below are never stripped.
-  const post = { ...stored, html: sanitizeBlogHtml(stored.html) };
+  const post = { ...dated, html: sanitizeBlogHtml(dated.html) };
 
   // Only the post being shown needs its stored body rewritten (#919, #2112).
   return { ...post, html: scrollableBodyTables(lazyLoadBodyImages(post.html)) };

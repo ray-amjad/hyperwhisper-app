@@ -22,19 +22,31 @@ string InFolder(string name) => Path.Combine(folder, name);
 
 // ---------------------------------------------------------------- types
 
-await Check("the picker's filter string is unchanged and comes from the shared list", () =>
+await Check("the picker's filter string names audio and video and comes from the shared list", () =>
 {
-    Assert(SupportedAudioFiles.DialogFilter == "Audio Files (*.wav;*.mp3;*.m4a)|*.wav;*.mp3;*.m4a|All Files (*.*)|*.*",
+    const string patterns = "*.wav;*.mp3;*.m4a;*.flac;*.aiff;*.aif;*.mp4;*.mov;*.m4v";
+    Assert(SupportedAudioFiles.DialogFilter == $"Audio and Video Files ({patterns})|{patterns}|All Files (*.*)|*.*",
         $"unexpected filter '{SupportedAudioFiles.DialogFilter}'");
     return Task.CompletedTask;
 });
 
 await Check("the type filter accepts the picker's types in any case and nothing else", () =>
 {
-    foreach (var name in new[] { "a.wav", "a.mp3", "a.m4a", "UPPER.WAV", "two.dots.mp3" })
+    foreach (var name in new[] { "a.wav", "a.mp3", "a.m4a", "UPPER.WAV", "two.dots.mp3", "a.flac", "a.aiff", "a.aif", "a.mp4", "a.MOV", "a.m4v" })
         Assert(SupportedAudioFiles.IsSupported(InFolder(name)), $"{name} was refused");
-    foreach (var name in new[] { "notes.txt", "clip.mp4", "no-extension", "mp3", "a.mp3.txt", "a.wav " })
+    foreach (var name in new[] { "notes.txt", "a.ogg", "a.webm", "no-extension", "mp3", "a.mp3.txt", "a.wav " })
         Assert(!SupportedAudioFiles.IsSupported(InFolder(name)), $"{name} was accepted");
+    return Task.CompletedTask;
+});
+
+await Check("a cloud mode uploads wav, mp3 and m4a as they are, and only the video types are video", () =>
+{
+    string[] Where(Func<string, bool> rule) =>
+        [.. SupportedAudioFiles.Extensions.Append(".ogg").Where(extension => rule(InFolder("A" + extension.ToUpperInvariant())))];
+    Assert(Where(SupportedAudioFiles.IsConvertedForUpload).SequenceEqual([".flac", ".aiff", ".aif", ".mp4", ".mov", ".m4v"]),
+        $"converted: [{string.Join(", ", Where(SupportedAudioFiles.IsConvertedForUpload))}]");
+    Assert(Where(SupportedAudioFiles.IsVideo).SequenceEqual([".mp4", ".mov", ".m4v"]),
+        $"video: [{string.Join(", ", Where(SupportedAudioFiles.IsVideo))}]");
     return Task.CompletedTask;
 });
 

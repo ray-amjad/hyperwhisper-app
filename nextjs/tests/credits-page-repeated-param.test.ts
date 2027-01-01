@@ -46,6 +46,22 @@ async function renderCredits(searchParams: SearchParams) {
 /** The key is dropped here: it opens nothing on the website. */
 const SIGN_IN = "/en/user/sign-in?returnTo=/en/user/dashboard";
 
+test("the guest purchase page receives the first promo code", async () => {
+  const { loader } = await import("../app/routes/marketing/credits");
+  const args = loaderArgs({ locale: "en" });
+  args.url.search = "?code=SAVE10&code=OTHER";
+  const page = await loader(args);
+  assert.ok("code" in page && page.code === "SAVE10");
+});
+
+test("sign-in returns to a dashboard with the code alone, never the key", async () => {
+  const { redirectedTo } = await renderCredits({ license_key: "HW-A", code: "SAVE10&x=y" });
+  assert.ok(redirectedTo);
+  const target = new URL(redirectedTo, "https://example.test");
+  assert.equal(target.pathname, "/en/user/sign-in");
+  assert.deepEqual([...target.searchParams], [["returnTo", "/en/user/dashboard?code=SAVE10%26x%3Dy"]]);
+});
+
 test("a repeated license_key redirects to sign-in without the key, not a 500", async () => {
   const result = await renderCredits({ license_key: ["HW-A", "HW-B"] });
   assert.equal(result.redirectedTo, SIGN_IN);
