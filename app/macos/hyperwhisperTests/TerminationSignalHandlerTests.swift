@@ -37,6 +37,11 @@ struct TerminationSignalHandlerTests {
         // Never send the signal before it is caught: it would end the test host.
         let caught = try await Self.waitUntil { Self.isCaught(SIGUSR2) }
         try #require(caught)
+        // The kernel puts the default action back, at delivery. Doing it in the
+        // event handler races with the delivery and ends the process.
+        var action = sigaction()
+        sigaction(SIGUSR2, nil, &action)
+        #expect(action.sa_flags & Int32(SA_RESETHAND) != 0)
 
         kill(getpid(), SIGUSR2)
 
