@@ -249,17 +249,24 @@ describe('postProcessRoute validation', () => {
 
   test('reserves the correction as well as the transcript at the selected model rate', async () => {
     cachedLicense = { isValid: true, credits: 1.5, cachedAt: 'cached' };
-    const restore = stubEnv('GEMINI_API_KEY', 'test-key');
-    withProviders({ 'generativelanguage': () => Response.json(chatCompletion('Hello.')) });
+    const restoreGemini = stubEnv('GEMINI_API_KEY', 'test-key');
+    const restoreOpenAI = stubEnv('OPENAI_API_KEY', 'test-key');
+    withProviders({
+      'generativelanguage': () => Response.json(chatCompletion('Hello.')),
+      'api.openai.com': () => Response.json(chatCompletion('Hello.')),
+    });
     try {
-      const request = (model: string) => postProcessRequest(
+      const request = (provider: string, model: string) => postProcessRequest(
         { text: 'a'.repeat(4000), prompt: 'fix', account_key: 'lk' },
-        { 'X-LLM-Provider': 'gemini', 'X-LLM-Model': model },
+        { 'X-LLM-Provider': provider, 'X-LLM-Model': model },
       );
-      expect((await buildApp().fetch(request('gemini-3.8-flash'))).status).toBe(402);
-      expect((await buildApp().fetch(request('gemini-2.5-flash-lite'))).status).toBe(200);
+      expect((await buildApp().fetch(request('gemini', 'gemini-3.8-flash'))).status).toBe(402);
+      // A retired id reserves at the rate of the model that serves it.
+      expect((await buildApp().fetch(request('gemini', 'gemini-2.5-flash-lite'))).status).toBe(402);
+      expect((await buildApp().fetch(request('openai', 'gpt-6-luna'))).status).toBe(200);
     } finally {
-      restore();
+      restoreGemini();
+      restoreOpenAI();
     }
   });
 

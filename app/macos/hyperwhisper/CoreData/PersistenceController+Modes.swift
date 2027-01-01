@@ -339,7 +339,7 @@ extension PersistenceController {
         if modeEnum == .local {
             normalizedLanguageModel = languageModel ?? PostProcessingProvider.localLLM.defaultModel
         } else {
-            normalizedLanguageModel = languageModel ?? "gpt-5.6-luna"
+            normalizedLanguageModel = languageModel ?? "gpt-6-luna"
         }
 
         mode?.languageModel = normalizedLanguageModel

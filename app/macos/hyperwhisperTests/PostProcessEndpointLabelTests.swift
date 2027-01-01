@@ -142,13 +142,13 @@ struct PostProcessEndpointLabelTests {
 
     @Test func nothingRanOnACloudModeReportsTheCloudEngineNotLanguageModel() {
         // A HyperWhisper Cloud run never reads `mode.languageModel`, and
-        // `PersistenceController` stamps `"gpt-5.6-luna"` on EVERY non-local mode
+        // `PersistenceController` stamps `"gpt-6-luna"` on EVERY non-local mode
         // created without an explicit value — so the old fallback answered
-        // `provider: "hyperwhisper", model: "gpt-5.6-luna"`, a pair that cannot
+        // `provider: "hyperwhisper", model: "gpt-6-luna"`, a pair that cannot
         // exist.
         let labels = PostProcessEndpoint.responseLabels(
             storedProvider: PostProcessingProvider.hyperwhisper.rawValue,
-            storedModel: "gpt-5.6-luna",
+            storedModel: "gpt-6-luna",
             storedCloudModel: "claude-haiku-4-5",
             storedProcessingMode: PostProcessingMode.cloud.rawValue,
             resolvedProvider: nil,
@@ -164,7 +164,7 @@ struct PostProcessEndpointLabelTests {
         // stored provider string, which is absent here.
         let labels = PostProcessEndpoint.responseLabels(
             storedProvider: nil,
-            storedModel: "gpt-5.6-luna",
+            storedModel: "gpt-6-luna",
             storedCloudModel: "grok-4.3",
             storedProcessingMode: PostProcessingMode.cloud.rawValue,
             resolvedProvider: nil,

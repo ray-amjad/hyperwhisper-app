@@ -11,7 +11,7 @@ namespace HyperWhisper.Linux;
 /// returns, so the label is made here at display time. The row carries no model, so the badge
 /// names the provider alone.
 ///
-/// Rows written before #1158 hold a display label ("OpenAI · gpt-5.6-luna") and are not
+/// Rows written before #1158 hold a display label ("OpenAI · gpt-6-luna") and are not
 /// migrated (Ray, 2026-10-19). Anything that is not a known ID is shown as it is.
 /// </summary>
 public sealed class PostProcessingProviderLabelConverter : IValueConverter

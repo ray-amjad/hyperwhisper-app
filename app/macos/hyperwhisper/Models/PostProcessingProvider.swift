@@ -260,7 +260,7 @@ enum PostProcessingProvider: String, CaseIterable, Identifiable {
         case .hyperwhisper:
             return "hyperwhisper-cloud"  // Built-in cloud service identifier
         case .openai:
-            return "gpt-5.6-luna"
+            return "gpt-6-luna"
         case .anthropic:
             return "claude-haiku-5-5"
         case .gemini:

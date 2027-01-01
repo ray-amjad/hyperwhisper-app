@@ -189,7 +189,7 @@ mod tests {
         assert_eq!(pp_migrate_model_id(PpPlatform::Macos, Some("groq"), "gpt-5"), "gpt-5");
         assert_eq!(
             pp_migrate_model_id(PpPlatform::Macos, Some("openai"), "gpt-5"),
-            "gpt-5.6-luna"
+            "gpt-6-luna"
         );
         // Exact match only.
         assert_eq!(pp_migrate_model_id(PpPlatform::Linux, None, " gpt-5"), " gpt-5");

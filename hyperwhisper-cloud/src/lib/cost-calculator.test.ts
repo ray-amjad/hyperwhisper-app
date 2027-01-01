@@ -584,14 +584,14 @@ describe('LLM chat costs', () => {
     total_tokens: prompt + completion,
   });
 
-  test('Luna switches both rates above 272,000 input tokens', () => {
-    const cost = (input: number, output: number) => computeLLMChatCost('openai', 'gpt-5.6-luna', usage(input, output));
-    expect(cost(272_000, 1000)).toBeCloseTo(0.0556, 9);
-    expect(cost(272_001, 0)).toBe(0.1088);
-    expect(cost(300_000, 1000)).toBe(0.1218);
+  test('GPT-6 Luna switches both rates above 272,000 input tokens', () => {
+    const cost = (input: number, output: number) => computeLLMChatCost('openai', 'gpt-6-luna', usage(input, output));
+    expect(cost(272_000, 1000)).toBeCloseTo(0.0277, 9);
+    expect(cost(272_001, 0)).toBe(0.0544);
+    expect(cost(300_000, 1000)).toBe(0.06075);
     // Cached tokens are already part of prompt_tokens, including for tier selection.
     const cached = { ...usage(300_000, 1000), prompt_tokens_details: { cached_tokens: 50_000 } };
-    expect(computeLLMChatCost('openai', 'gpt-5.6-luna', cached)).toBe(0.1218);
+    expect(computeLLMChatCost('openai', 'gpt-6-luna', cached)).toBe(0.06075);
   });
 
   test('Anthropic bills prompt and completion tokens at the Haiku 5.5 base rates', () => {
@@ -658,19 +658,25 @@ describe('LLM chat costs', () => {
     expect(computeLLMChatCost('cerebras', 'gpt-oss-120b', usage(1000, 1000))).toBeLessThan(computeLLMChatCost('grok', 'grok-4.3', usage(1000, 1000)));
   });
 
-  test('the multi-model chat providers price each model separately', () => {
-    // 2.5 Flash is no longer a row (#3009): it bills
-    // as the default, 3.8 Flash, like any id without a row of its own.
+  test('the formerly multi-model chat providers bill retired ids at their one row', () => {
+    // OpenAI is down to one model, gpt-6-luna: its rate is pinned by the "bills
+    // every id at the one gpt-6-luna rate" test in src/providers/llm-dispatch.test.ts
+    // and by the catalog-parity block below. Gemini is down to 3.8 Flash: 2.5
+    // Flash (#3009) and 2.5 Flash Lite (PP row dropped 2026-12-17) bill as the
+    // default, like any id without a row of its own.
+    expect(computeLLMChatCost('openai', 'gpt-5.6-luna', usage(1_000_000, 1_000_000)))
+      .toBe(computeLLMChatCost('openai', 'gpt-6-luna', usage(1_000_000, 1_000_000)));
     expect(computeLLMChatCost('gemini', 'gemini-2.5-flash', usage(1_000_000, 1_000_000)))
       .toBe(computeLLMChatCost('gemini', 'gemini-3.8-flash', usage(1_000_000, 1_000_000)));
-    expect(computeLLMChatCost('gemini', 'gemini-2.5-flash-lite', usage(1_000_000, 1_000_000))).toBeCloseTo(0.10 + 0.40, 6);
+    expect(computeLLMChatCost('gemini', 'gemini-2.5-flash-lite', usage(1_000_000, 1_000_000)))
+      .toBe(computeLLMChatCost('gemini', 'gemini-3.8-flash', usage(1_000_000, 1_000_000)));
     expect(computeLLMChatCost('mistral', 'mistral-small-latest', usage(1_000_000, 1_000_000))).toBeCloseTo(0.15 + 0.60, 6);
     // gemini-3.8-flash deliberately has NO hand-written price line here. Its
     // rate — and every other model's, including any added after it — is pinned
     // by the catalog-parity block below, which compares the two price copies to
-    // each other instead of restating the numbers a third time. That matters
-    // for 3.8 in particular: its $0.75/$3.75 is INTRODUCTORY and expires
-    // 2026-12-31, and the 2027 update should be a two-file edit, not a four.
+    // each other instead of restating the numbers a third time. Its
+    // absolute price is pinned once, on a whole minute of audio, in
+    // stt-models.test.ts.
     // The "never billed at the 2.5-flash default rate by accident" guard that
     // used to sit here could not fail on its own (the two assertions above it
     // already pinned both values exactly, and bun:test stops at the first
@@ -682,7 +688,7 @@ describe('LLM chat costs', () => {
     // Catalog or response-header drift must fail closed: a model id we do not
     // recognise bills at the provider default, not free.
     const tokens = usage(1_000_000, 1_000_000);
-    expect(computeLLMChatCost('openai', 'gpt-9-imaginary', tokens)).toBe(computeLLMChatCost('openai', 'gpt-5.6-luna', tokens));
+    expect(computeLLMChatCost('openai', 'gpt-9-imaginary', tokens)).toBe(computeLLMChatCost('openai', 'gpt-6-luna', tokens));
     expect(computeLLMChatCost('gemini', 'gemini-99-ultra', tokens)).toBe(computeLLMChatCost('gemini', 'gemini-3.8-flash', tokens));
     // The retired Nemo id is no longer allowlisted; old clients still sending
     // it resolve to the Mistral default rate.
@@ -694,7 +700,7 @@ describe('LLM chat costs', () => {
     // The 0.1-credit minimum is applied later by creditsForCost, not here —
     // the raw USD figure for zero tokens is genuinely 0.
     expect(computeLLMChatCost('groq', 'openai/gpt-oss-120b', usage(0, 0))).toBe(0);
-    expect(computeLLMChatCost('openai', 'gpt-5.6-luna', usage(0, 0))).toBe(0);
+    expect(computeLLMChatCost('openai', 'gpt-6-luna', usage(0, 0))).toBe(0);
     expect(creditsForCost(computeLLMChatCost('groq', 'openai/gpt-oss-120b', usage(0, 0)))).toBe(0.1);
   });
 });
@@ -714,7 +720,7 @@ describe('LLM chat costs', () => {
 //   * GENERIC. It iterates every provider and every model the catalog ships, so
 //     a model added tomorrow is covered without anyone writing a new assertion.
 //   * It RESTATES NO PRICE. It asserts the two copies AGREE. A price change
-//     (gemini-3.8-flash's introductory $0.75/$3.75 expires 2026-12-31) stays a
+//     (gemini-3.8-flash doubled on 2027-01-01) stays a
 //     two-file edit — the catalog row and its llm-models.ts row — and this test
 //     needs no edit at all.
 //   * It goes through the EXPORTED billing entry points, not the module-private

@@ -116,7 +116,7 @@ struct ModeEditorSeed {
             capitalization: mode.capitalization,
             profanityFilter: mode.profanityFilter,
             customInstructions: mode.customInstructions ?? "",
-            languageModel: mode.languageModel ?? "gpt-5.6-luna",
+            languageModel: mode.languageModel ?? "gpt-6-luna",
             postProcessingMode: processingMode,
             postProcessingProvider: resolvedPostProvider,
             cloudProvider: migratedCloudProviderRaw,

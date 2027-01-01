@@ -224,8 +224,25 @@ struct ModeSeedConformanceVectorTests {
         #expect(model.engineId == "gemini")
         #expect(model.modelId == "gemini-3.8-flash")
         #expect(model != CloudPostProcessingModel.fallback, "fell through to the Grok fallback")
-        // 2.5 Flash Lite is still sold and keeps its own id.
-        #expect(CloudPostProcessingModel.fromStorageValue("gemini:gemini-2.5-flash-lite").modelId == "gemini-2.5-flash-lite")
+        // The 15 Dec 2026 review dropped 2.5 Flash Lite from Cloud post-processing
+        // too: a saved value lands on the Gemini default the same way.
+        #expect(CloudPPCatalog.shared.model(forProviderId: "gemini", modelId: "gemini-2.5-flash-lite") == nil)
+        let flashLite = CloudPostProcessingModel.fromStorageValue("gemini:gemini-2.5-flash-lite")
+        #expect(flashLite.engineId == "gemini")
+        #expect(flashLite.modelId == "gemini-3.8-flash")
+    }
+
+    /// The 15 Dec 2026 review replaced GPT-5.6 Luna with GPT-6 Luna as the one
+    /// Cloud OpenAI post-processing model. A mode that saved the old id keeps the
+    /// OpenAI engine and lands on its default, not on the Grok fallback.
+    @Test("a retired Cloud post-processing OpenAI model resolves to the OpenAI default")
+    func retiredCloudOpenAIPostProcessingModelResolves() {
+        #expect(CloudPPCatalog.shared.model(forProviderId: "openai", modelId: "gpt-5.6-luna") == nil)
+        let model = CloudPostProcessingModel.fromStorageValue("openai:gpt-5.6-luna")
+        #expect(model.engineId == "openai")
+        #expect(model.modelId == "gpt-6-luna")
+        #expect(model.llmModelHeader == "gpt-6-luna")
+        #expect(model != CloudPostProcessingModel.fallback, "fell through to the Grok fallback")
     }
 
     // MARK: - The compile-time link in the chain

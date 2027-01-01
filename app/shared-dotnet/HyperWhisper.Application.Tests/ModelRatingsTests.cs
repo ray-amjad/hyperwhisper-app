@@ -14,7 +14,8 @@ static class ModelRatingsTests
     private static readonly HashSet<string> KnownUnrated = new(StringComparer.Ordinal)
     {
         "gemini-3.5-transcribe-live", // Linux live row; no measurement
-        "open-mistral-nemo",          // BYOK text row; no measurement
+        "grok-4.7",                   // BYOK text row added 2026-12; no measurement yet
+        "gpt-6.1-terra",              // BYOK text row added 2026-12; no measurement yet
     };
 
     // Rows only the Linux head draws, so only the shared table carries them.
