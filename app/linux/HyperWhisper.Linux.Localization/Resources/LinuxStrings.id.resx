@@ -60,4 +60,7 @@
   <data name="linux.modes.provider.needsKey" xml:space="preserve">
     <value>{0} memerlukan kunci yang berfungsi.</value>
   </data>
+  <data name="linux.history.audio.show_in_folder" xml:space="preserve">
+    <value>Tampilkan di Folder</value>
+  </data>
 </root>

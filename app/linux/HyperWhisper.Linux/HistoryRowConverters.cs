@@ -1,5 +1,6 @@
 using System.Globalization;
 using Avalonia.Data.Converters;
+using HyperWhisper.Data.Entities;
 
 namespace HyperWhisper.Linux;
 
@@ -45,6 +46,21 @@ public sealed class ShortDurationConverter : IValueConverter
             ? string.Format(culture, "{0}s", whole)
             : string.Format(culture, "{0}m {1:00}s", whole / 60, whole % 60);
     }
+
+    public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
+        => throw new NotSupportedException();
+}
+
+/// <summary>
+/// True while the transcript's recording is on disk. Separate from whether it can play: a file
+/// that fails to load can still be shown in its folder, as on the Mac.
+/// </summary>
+public sealed class HistoryAudioFileExistsConverter : IValueConverter
+{
+    public static readonly HistoryAudioFileExistsConverter Instance = new();
+
+    public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
+        => value is Transcript transcript && File.Exists(transcript.AudioFilePath);
 
     public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
         => throw new NotSupportedException();

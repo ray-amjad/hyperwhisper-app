@@ -60,4 +60,7 @@
   <data name="linux.modes.provider.needsKey" xml:space="preserve">
     <value>{0} cần một khóa hoạt động.</value>
   </data>
+  <data name="linux.history.audio.show_in_folder" xml:space="preserve">
+    <value>Hiển thị trong thư mục</value>
+  </data>
 </root>

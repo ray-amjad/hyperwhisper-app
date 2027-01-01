@@ -73,6 +73,10 @@ if (args is [HistoryRevisitRenderTests.ProbeArgument])
 {
     Environment.Exit(HistoryRevisitRenderTests.RunProbe());
 }
+if (args is [HistoryShowInFolderRenderTests.ProbeArgument])
+{
+    Environment.Exit(HistoryShowInFolderRenderTests.RunProbe());
+}
 if (args is [ProviderApiKeySaveFailureRenderTests.ProbeArgument])
 {
     Environment.Exit(ProviderApiKeySaveFailureRenderTests.RunProbe());
@@ -209,6 +213,7 @@ var tests = new (string Name, Func<Task> Run)[]
     ("the Backup page shows an inspect failure and clears it on a good file (#2124)", BackupErrorRenderTests.RunAsync),
     ("the History detail shows the whole provider text after a cloud fallback", HistoryFallbackProviderRenderTests.RunAsync),
     ("a History revisit with nothing changed does not reload the list; a period change or a write still does (#2099)", HistoryRevisitRenderTests.RunAsync),
+    ("the History detail shows Show in Folder only while the recording is on disk, and a click reveals it or says why not", HistoryShowInFolderRenderTests.RunAsync),
     ("a failed provider-key save leaves no typed key in the shared credentials view model (#1388)", ProviderApiKeySaveFailureRenderTests.RunAsync),
     ("a Gemini key that does not start with AIza saves from the provider-key modal with no Invalid API Key notice", ProviderApiKeyNonAizaGeminiRenderTests.RunAsync),
     ("a dictation's transcription and hosted clean-up share one recording id; own-key and Local API clean-up send none", RecordingIdCleanUpTests.RunAsync),

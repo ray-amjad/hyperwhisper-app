@@ -329,7 +329,7 @@ public partial class MainWindow
             // the tree is what the check can assert; visibility is the view models job.
             foreach (var control in new[]
                      { "HistoryPlayButton", "HistoryPlaybackSlider", "HistoryRetryButton",
-                       "HistoryShowRawTranscript" })
+                       "HistoryShowRawTranscript", "HistoryShowInFolderButton" })
                 if (!HasControl(control))
                 {
                     Console.Error.WriteLine($"Smoke: {control} is missing from the history page.");

@@ -60,4 +60,7 @@
   <data name="linux.modes.provider.needsKey" xml:space="preserve">
     <value>يحتاج {0} إلى مفتاح صالح.</value>
   </data>
+  <data name="linux.history.audio.show_in_folder" xml:space="preserve">
+    <value>عرض في المجلد</value>
+  </data>
 </root>

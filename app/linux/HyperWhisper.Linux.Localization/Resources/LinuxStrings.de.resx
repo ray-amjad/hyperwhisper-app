@@ -60,4 +60,7 @@
   <data name="linux.modes.provider.needsKey" xml:space="preserve">
     <value>{0} benötigt einen funktionierenden Schlüssel.</value>
   </data>
+  <data name="linux.history.audio.show_in_folder" xml:space="preserve">
+    <value>Im Ordner anzeigen</value>
+  </data>
 </root>
