@@ -456,8 +456,9 @@ public sealed class KeyboardShortcutService : IDisposable, PlatformContracts.IGl
     /// <summary>A shortcut field has keyboard focus, so shortcuts must not act.</summary>
     internal bool IsRecorderFocused => _recorder != null;
 
-    // Cancel still acts: it only fires while something is running, and Esc never records.
-    private bool BelongsToRecorder(string name) => IsRecorderFocused && name != "cancel";
+    // Esc still acts: no field records it, and it only cancels something that is running.
+    private bool BelongsToRecorder(KeyboardShortcut shortcut) =>
+        IsRecorderFocused && (shortcut.Key != Key.Escape || HasAnyModifier(shortcut));
 
     private void UpdateMouseHook() =>
         _hook.SetMouseEnabled(_recorder != null || _heldButtons.Count != 0 ||
@@ -594,7 +595,7 @@ public sealed class KeyboardShortcutService : IDisposable, PlatformContracts.IGl
                 int vk = KeyInterop.VirtualKeyFromKey(key);
                 if (justPressedVk == vk)
                 {
-                    bool swallow = _hook.PressedKeys.Count == 1 && CanCancel();
+                    bool swallow = _hook.PressedKeys.Count == 1 && !BelongsToRecorder(shortcut) && CanCancel();
                     _heldBareCancel = (vk, swallow);
                     if (!swallow) continue;
                 }
@@ -610,7 +611,7 @@ public sealed class KeyboardShortcutService : IDisposable, PlatformContracts.IGl
             // causing duplicate or stale activations.
             bool hasRegisteredHotkey = _nameToHotkeyId.ContainsKey(name);
 
-            if (shouldBeActive && !isActive && !hasRegisteredHotkey && !BelongsToRecorder(name))
+            if (shouldBeActive && !isActive && !hasRegisteredHotkey && !BelongsToRecorder(shortcut))
             {
                 _activeShortcuts.Add(name);
                 LoggingService.Info($"KeyboardShortcutService: SHORTCUT PRESSED '{name}' ({shortcut})");
@@ -653,6 +654,8 @@ public sealed class KeyboardShortcutService : IDisposable, PlatformContracts.IGl
         if (justPressedVk >= 0)
         {
             gate.KeyDown(_hook.PressedKeys);
+            // Spoiled until it is let go, even if the field loses focus before that.
+            if (IsRecorderFocused) gate.Spoil();
             if (gate.State != before)
             {
                 LoggingService.Debug(
@@ -673,8 +676,6 @@ public sealed class KeyboardShortcutService : IDisposable, PlatformContracts.IGl
             }
             return;
         }
-
-        if (BelongsToRecorder(name)) return;
 
         LoggingService.Info($"KeyboardShortcutService: SHORTCUT PRESSED '{name}' ({shortcut}) on release");
         RaiseShortcutEvent(

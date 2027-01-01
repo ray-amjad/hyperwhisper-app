@@ -102,6 +102,12 @@ public sealed class PushToTalkMonitor : IDisposable, PlatformContracts.IPushToTa
         _hook = new LowLevelKeyboardHook(nameof(PushToTalkMonitor), OnHookKey, ignoreOwnInjectedKeys: true);
     }
 
+    private readonly HashSet<int> _typedIntoField = new();
+
+    /// <summary>A shortcut field has keyboard focus. Replaced by the smoke suite.</summary>
+    internal Func<bool> IsFieldFocused { get; init; } =
+        () => KeyboardShortcutService.Current?.IsRecorderFocused == true;
+
     /// <summary>The hook, for the smoke suite to feed events into.</summary>
     internal LowLevelKeyboardHook Hook => _hook;
 
@@ -194,9 +200,22 @@ public sealed class PushToTalkMonitor : IDisposable, PlatformContracts.IPushToTa
     /// The hook's callback: it has already added a key-down to, or removed a
     /// key-up from, the pressed set. Push-to-talk never swallows a key.
     /// </summary>
+    /// <summary>
+    /// A key pressed while a shortcut field had focus is not push-to-talk until it comes up
+    /// again, even if the field loses focus first: a held key repeats (#3417). A press that
+    /// was already running when the field got focus keeps its release.
+    /// </summary>
+    private bool IsTypedIntoField(int vkCode, bool isKeyDown)
+    {
+        if (!isKeyDown) return _typedIntoField.Remove(vkCode);
+        if (_machine.State == PortablePttState.Idle && IsFieldFocused()) _typedIntoField.Add(vkCode);
+        return _typedIntoField.Contains(vkCode);
+    }
+
     private bool OnHookKey(int vkCode, bool isKeyDown)
     {
         if (_settings.Mode == PushToTalkMode.Disabled) return false;
+        if (IsTypedIntoField(vkCode, isKeyDown)) return false;
 
         if (isKeyDown)
         {

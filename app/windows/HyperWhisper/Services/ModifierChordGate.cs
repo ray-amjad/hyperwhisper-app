@@ -110,6 +110,12 @@ internal sealed class ModifierChordGate
 
     public void Reset() => State = ModifierChordState.Idle;
 
+    /// <summary>The held chord was meant for something else: releasing it does nothing.</summary>
+    public void Spoil()
+    {
+        if (State == ModifierChordState.Armed) State = ModifierChordState.Spoiled;
+    }
+
     /// <summary>
     /// The tracked keys to forget because <paramref name="isPhysicallyDown"/>
     /// (GetAsyncKeyState in the app) says they are up: their key-up was lost.

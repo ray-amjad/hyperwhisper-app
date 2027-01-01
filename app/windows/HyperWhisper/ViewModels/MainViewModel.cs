@@ -2145,13 +2145,6 @@ public partial class MainViewModel : ViewModelBase
         // device/OCR/audio failure becomes a logged error and the monitor returns to idle.
         try
         {
-            if (!IsRecording && _shortcutService.IsRecorderFocused)
-            {
-                // The key is being typed into a shortcut field.
-                _pushToTalkMonitor.ResetToIdle();
-                return;
-            }
-
             _transcriptionOrchestrator.PrewarmCloudConnectionIfActive(SelectedMode);
             if (_hotkeyBlocked || IsToggleShortcutHeld) return;
             if (!IsRecording)
