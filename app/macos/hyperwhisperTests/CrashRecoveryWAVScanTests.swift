@@ -3,6 +3,7 @@
 //  hyperwhisperTests
 //
 
+import AVFoundation
 import CoreData
 import Foundation
 import Testing
@@ -20,6 +21,33 @@ struct CrashRecoveryWAVScanTests {
             .appendingPathComponent("CrashRecoveryWAVScanTests-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         return directory
+    }
+
+    /// A quit while recording leaves the sizes at 0 with all the sound behind them.
+    @Test func wavThatWasNeverClosedKeepsItsSound() async throws {
+        let directory = try makeTemporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let openURL = directory.appendingPathComponent("open.wav")
+        let copyURL = directory.appendingPathComponent("copy.wav")
+
+        // The recorder's own file, copied while it is still open.
+        let file = try DeviceAudioRecorder.makeOutputFile(url: openURL)
+        let frames: AVAudioFrameCount = 32_000
+        let buffer = try #require(AVAudioPCMBuffer(pcmFormat: file.processingFormat, frameCapacity: frames))
+        buffer.frameLength = frames
+        try file.write(from: buffer)
+        try FileManager.default.copyItem(at: openURL, to: copyURL)
+        #expect(try AVAudioFile(forReading: copyURL).length == 0)
+
+        #expect(await CrashRecoveryManager.repairUnfinishedWAVHeader(at: copyURL))
+        let repaired = try AVAudioFile(forReading: copyURL).length
+        #expect(repaired > 0 && repaired <= AVAudioFramePosition(frames))
+
+        // A finished file is not touched.
+        let before = try Data(contentsOf: copyURL)
+        #expect(await CrashRecoveryManager.repairUnfinishedWAVHeader(at: copyURL) == false)
+        #expect(try Data(contentsOf: copyURL) == before)
+        withExtendedLifetime(file) {}
     }
 
     @MainActor
