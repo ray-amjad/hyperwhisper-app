@@ -96,7 +96,7 @@ const html = `
   <li><strong>Meetings.</strong> HyperWhisper is dictation plus file import. It does not join Zoom, Meet, or Teams, and it does not attach speaker labels. For an offline meeting transcript, record locally, then Transcribe File. For “who spoke when,” see <a href="/en/blog/speaker-diarization">speaker diarization</a> — HyperWhisper does not do that.</li>
 </ul>
 
-<p>Desktop software with no phones: <a href="/en/blog/free-speech-to-text-software">free speech to text software</a>. Phone keyboards: <a href="/en/blog/free-speech-to-text-app">free speech to text app</a>.</p>
+<p>Desktop software with no phones: <a href="/en/blog/free-speech-to-text-software">free speech to text software</a>. Phone keyboards: <a href="/en/blog/free-speech-to-text-app">free speech to text app</a>. On-device Mac dictation vs Apple Dictation: <a href="/en/blog/mac-voice-dictation-software">best dictation software for Mac</a>.</p>
 
 <h2>FAQ</h2>
 
