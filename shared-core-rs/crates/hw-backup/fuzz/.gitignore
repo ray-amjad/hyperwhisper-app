@@ -1,0 +1,29 @@
+target
+Cargo.lock
+artifacts
+
+# cargo-fuzz's generated .gitignore excludes `corpus/` wholesale. The seed
+# corpus for this target is DELIBERATELY committed: it is copied from
+# `shared-backup/examples/` plus a handful of degenerate shapes. CI never runs
+# the fuzzer, so an uncommitted corpus would mean every local run starts from
+# nothing. Machine-found additions (SHA-1-named files) are not committed: only
+# the allowlisted seeds below are.
+corpus/*
+!corpus/backup/
+corpus/backup/*
+!corpus/backup/empty
+!corpus/backup/empty-modes
+!corpus/backup/empty-object
+!corpus/backup/extra-number-ulp
+!corpus/backup/float-version
+!corpus/backup/fractional-sort
+!corpus/backup/legacy-v1
+!corpus/backup/linux-export
+!corpus/backup/macos-export
+!corpus/backup/macos-settings-shape
+!corpus/backup/missing-required
+!corpus/backup/nested-object
+!corpus/backup/partial-settings
+!corpus/backup/truncated-array
+!corpus/backup/vocab-only
+!corpus/backup/windows-export

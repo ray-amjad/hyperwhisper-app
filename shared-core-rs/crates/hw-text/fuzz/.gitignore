@@ -1,0 +1,26 @@
+target
+Cargo.lock
+artifacts
+
+# cargo-fuzz's generated .gitignore excludes `corpus/` wholesale. The seed
+# corpus for this target is DELIBERATELY committed: it is transliterated from
+# the native text-processing tests. CI never runs the fuzzer, so an uncommitted
+# corpus would mean every local run starts from nothing. Machine-found
+# additions (SHA-1-named files) are not committed: only the allowlisted seeds
+# below are.
+corpus/*
+!corpus/text/
+corpus/text/*
+!corpus/text/acronym
+!corpus/text/cjk
+!corpus/text/dollar-amp
+!corpus/text/empty-fields
+!corpus/text/filler-newline
+!corpus/text/fillers-de
+!corpus/text/fillers-en
+!corpus/text/hardened-regex-oom
+!corpus/text/pronoun
+!corpus/text/trailing-period
+!corpus/text/voice-cmd
+!corpus/text/whisper-markers
+!corpus/text/wrapped

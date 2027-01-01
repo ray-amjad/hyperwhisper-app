@@ -202,3 +202,27 @@ fn rejected_candidates_and_non_ascii_neighbours() {
         "日本c# C-Sharp"
     );
 }
+
+#[test]
+fn a_word_over_the_import_cap_is_a_no_op() {
+    let word = "x".repeat(hw_text::vocab_transfer::MAX_WORD_CHARS + 1);
+    assert_eq!(apply_hardened_replacement("hello x", &word, "y"), "hello x");
+}
+
+#[test]
+fn fuzz_oom_regex_compile_does_not_blow_up() {
+    // Exact 48-byte cargo-fuzz artifact that OOMed inside RegexBuilder::build
+    // for a short, odd, case-insensitive pattern (2026-12-19).
+    let data: &[u8] = &[
+        0, 10, 117, 109, 10, 131, 207, 255, 255, 119, 32, 108, 105, 0, 101, 255, 107, 107, 107,
+        107, 107, 255, 207, 255, 255, 255, 30, 20, 103, 103, 103, 103, 95, 50, 207, 107, 136, 107,
+        107, 107, 107, 107, 107, 103, 14, 0, 253, 64,
+    ];
+    let decoded = String::from_utf8_lossy(data);
+    let mut fields = decoded.split('\u{0}');
+    let text = fields.next().unwrap_or("");
+    let _language = fields.next();
+    let word = fields.next().unwrap_or("");
+    let replacement = fields.next().unwrap_or("x");
+    let _ = apply_hardened_replacement(text, word, replacement);
+}

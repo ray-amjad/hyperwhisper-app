@@ -61,4 +61,20 @@ struct WordDiffEngineTests {
             WordDiffSubstitution(original: "acmee", replacement: "Acme")
         ])
     }
+
+    /// Fuzz hang-probe: an uncapped LCS of 4,000×4,000 tokens took ~600 ms and
+    /// ~128 MB. The cap must keep a huge paste off that path, and still see a
+    /// correction in the trailing window.
+    @Test func hugePastesDoNotRunFullLCS() {
+        let head = (0..<5_000).map { "w\($0)" }.joined(separator: " ")
+        let original = head + " kath"
+        let edited = head + " Kathmandu"
+        let substitutions = WordDiffEngine.findSingleWordSubstitutions(
+            original: original,
+            edited: edited
+        )
+        #expect(substitutions == [
+            WordDiffSubstitution(original: "kath", replacement: "Kathmandu")
+        ])
+    }
 }
