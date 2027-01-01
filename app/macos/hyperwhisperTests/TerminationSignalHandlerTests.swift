@@ -43,7 +43,9 @@ struct TerminationSignalHandlerTests {
         let quit = try await Self.waitUntil { quits.value > 0 }
         #expect(quit)
         #expect(quits.value == 1)
-        #expect(!Self.isCaught(SIGUSR2), "a second signal must end an app whose quit is stuck")
+        // The event can come before the delivery that puts the default action back.
+        let isDefaultAgain = try await Self.waitUntil { !Self.isCaught(SIGUSR2) }
+        #expect(isDefaultAgain, "a second signal must end an app whose quit is stuck")
         withExtendedLifetime(handler) {}
     }
 
