@@ -24,6 +24,7 @@ struct CrashRecoveryWAVScanTests {
     }
 
     /// A quit while recording leaves the sizes at 0 with all the sound behind them.
+    @MainActor
     @Test func wavThatWasNeverClosedKeepsItsSound() async throws {
         let directory = try makeTemporaryDirectory()
         defer { try? FileManager.default.removeItem(at: directory) }
@@ -39,14 +40,26 @@ struct CrashRecoveryWAVScanTests {
         try FileManager.default.copyItem(at: openURL, to: copyURL)
         #expect(try AVAudioFile(forReading: copyURL).length == 0)
 
-        #expect(await CrashRecoveryManager.repairUnfinishedWAVHeader(at: copyURL))
-        let repaired = try AVAudioFile(forReading: copyURL).length
-        #expect(repaired > 0 && repaired <= AVAudioFramePosition(frames))
+        // Through the real recovery: the History row and the saved file have the sound.
+        let persistence = PersistenceController(inMemory: true)
+        let session = RecordingSession(context: persistence.container.viewContext)
+        session.id = UUID()
+        session.deviceId = "unknown"
+        session.deviceName = "unknown"
+        session.startTime = Date()
+        session.audioFilePath = copyURL.path
+        let recovery = CrashRecoveryManager(audioFileConverter: AudioFileConverter())
+        let finalURL = try #require(
+            await recovery.recoverAndConvertRecording(session: session, rawURL: copyURL, in: directory)
+        )
+        let recovered = try AVAudioFile(forReading: finalURL).length
+        #expect(recovered > 0 && recovered <= AVAudioFramePosition(frames))
+        #expect(session.transcript?.duration == Double(recovered) / 16_000)
 
         // A finished file is not touched.
-        let before = try Data(contentsOf: copyURL)
-        #expect(await CrashRecoveryManager.repairUnfinishedWAVHeader(at: copyURL) == false)
-        #expect(try Data(contentsOf: copyURL) == before)
+        let before = try Data(contentsOf: finalURL)
+        #expect(await CrashRecoveryManager.repairUnfinishedWAVHeader(at: finalURL) == false)
+        #expect(try Data(contentsOf: finalURL) == before)
         withExtendedLifetime(file) {}
     }
 
