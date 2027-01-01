@@ -240,7 +240,7 @@ describe('request body construction', () => {
     await requestGeminiChat(PAYLOAD, 'req-1', 'gemini-2.5-flash-lite');
     expect(lastBody().reasoning_effort).toBe('none');
 
-    // Cloud-routed since 2026-09; at $3.75/1M output, thinking tokens are the
+    // Cloud-routed since 2026-09; at $7.50/1M output, thinking tokens are the
     // single most expensive thing this model can do on a cleanup call. 3.8 Flash
     // cannot turn thinking off and rejects 'minimal' with a 400 (measured on the
     // compat surface 2026-10-15), so its floor is 'low' — never 'none' or
@@ -341,13 +341,13 @@ describe('successful completion', () => {
     const usage = { prompt_tokens: 1000, completion_tokens: 500, total_tokens: 4500 };
     handler = () => chatResponse({ usage });
     const result = await requestGeminiChat(PAYLOAD, 'req-1', 'gemini-3.8-flash');
-    expect(result.costUsd).toBeCloseTo(0.013875, 9);
+    expect(result.costUsd).toBeCloseTo(0.02775, 9);
     expect(result.usage).toEqual(usage);
     expect((await requestGroqChat(PAYLOAD, 'req-1')).costUsd).toBeCloseTo(0.00045, 9);
 
     for (const total_tokens of [4500, 1000]) {
       handler = () => chatResponse({ usage: { ...usage, completion_tokens: 3500, total_tokens } });
-      expect((await requestGeminiChat(PAYLOAD, 'req-1', 'gemini-3.8-flash')).costUsd).toBeCloseTo(0.013875, 9);
+      expect((await requestGeminiChat(PAYLOAD, 'req-1', 'gemini-3.8-flash')).costUsd).toBeCloseTo(0.02775, 9);
     }
   });
 
