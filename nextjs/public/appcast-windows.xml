@@ -25,6 +25,53 @@ Generate the correct date with PowerShell:
 -->
 
 <!-- ================================================================== -->
+<!-- VERSION 1.17.0 -->
+<!-- ================================================================== -->
+
+<!-- 1.17.0 - ARM64 -->
+<item>
+<title>1.17.0 (ARM64)</title>
+<pubDate>Fri, 01 Jan 2027 10:10:22 +0000</pubDate>
+<sparkle:version>1.17.0</sparkle:version>
+<sparkle:shortVersionString>1.17.0</sparkle:shortVersionString>
+<sparkle:minimumSystemVersion>10.0</sparkle:minimumSystemVersion>
+<sparkle:os>windows-arm64</sparkle:os>
+<enclosure
+url="https://builds.hyperwhisper.com/HyperWhisper-1.17.0-arm64-Setup.exe"
+length="158554272"
+type="application/octet-stream"
+sparkle:edSignature="scieLO5zlDGhWVYMrEAzZyzwLDxmuIfbyWQD5HO/532ILNU+YtlMXmBQA2+D3ojRAtsaxkzuYclnpT+FjYUADQ=="
+/>
+<description><![CDATA[
+<h2>What's New in 1.17.0</h2>
+<ul>
+<li>Recording limit setting: choose 20 minutes or 1 hour</li><li>Open WAV, MP3 and M4A files with HyperWhisper from the right-click menu</li><li>Added Mistral Voxtral Small Transcribe 3 for people who use their own Mistral key</li><li>Modes and History now show each model's maker, name and where it runs, and the model list uses one set of speed and accuracy measurements</li><li>Removed live streaming; normal dictation and push-to-talk work as before</li><li>Your account key is now sent in a more private way, and an imported backup keeps each custom endpoint's key with its own address</li><li>Fixed valid license keys being called invalid on some company networks, and added a clear message when Windows blocks the microphone</li>
+</ul>
+]]></description>
+</item>
+
+<!-- 1.17.0 - x64 -->
+<item>
+<title>1.17.0 (x64)</title>
+<pubDate>Fri, 01 Jan 2027 10:10:22 +0000</pubDate>
+<sparkle:version>1.17.0</sparkle:version>
+<sparkle:shortVersionString>1.17.0</sparkle:shortVersionString>
+<sparkle:minimumSystemVersion>10.0</sparkle:minimumSystemVersion>
+<sparkle:os>windows-x64</sparkle:os>
+<enclosure
+url="https://builds.hyperwhisper.com/HyperWhisper-1.17.0-x64-Setup.exe"
+length="230377440"
+type="application/octet-stream"
+sparkle:edSignature="gi1+FyFEE0MBs5Q3sCvJhnjq1b/r4qFLH/YIKEUyEGpmRBAJtq2aHtdxX2IKm6arxUySOBElT1Dxah0ULQQCBA=="
+/>
+<description><![CDATA[
+<h2>What's New in 1.17.0</h2>
+<ul>
+<li>Recording limit setting: choose 20 minutes or 1 hour</li><li>Open WAV, MP3 and M4A files with HyperWhisper from the right-click menu</li><li>Added Mistral Voxtral Small Transcribe 3 for people who use their own Mistral key</li><li>Modes and History now show each model's maker, name and where it runs, and the model list uses one set of speed and accuracy measurements</li><li>Removed live streaming; normal dictation and push-to-talk work as before</li><li>Your account key is now sent in a more private way, and an imported backup keeps each custom endpoint's key with its own address</li><li>Fixed valid license keys being called invalid on some company networks, and added a clear message when Windows blocks the microphone</li>
+</ul>
+]]></description>
+</item>
+<!-- ================================================================== -->
 <!-- VERSION 1.16.0 -->
 <!-- ================================================================== -->
 
