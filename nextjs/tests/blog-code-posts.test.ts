@@ -485,7 +485,10 @@ test("the umbrella dictation post is the canonical head-term page", async () => 
   assert.match(post.frontMatter.description, /dictation apps/i);
   assertSeoPost(post);
   assert.match(post.html, /best dictation app/i);
-  assert.match(post.html, /href="\/en\/blog\/mac-voice-dictation-software"/);
+  assert.match(
+    post.html,
+    /href="\/en\/blog\/mac-voice-dictation-software">Best dictation software for Mac</,
+  );
   assert.match(post.html, /href="\/en\/blog\/best-dictation-software-for-windows"/);
   assert.match(post.html, /href="\/en\/blog\/best-dictation-software-for-writers"/);
   assert.match(post.html, /href="\/en\/blog\/best-dictation-programs"/);
@@ -526,8 +529,10 @@ test("the Mac dictation post is a comparison, not a how-to-only guide", async ()
   rows = [stored(MAC_SLUG, "2026-05-15", "<p>From Outrank</p>")];
   const post = await blog.getBlogPost(MAC_SLUG);
   assert.ok(post);
-  assert.equal(post.frontMatter.title, `Best Dictation App for Mac (${YEAR})`);
-  assert.match(post.frontMatter.description, /dictation software for Mac/i);
+  assert.equal(post.frontMatter.title, `Best Dictation Software for Mac (${YEAR})`);
+  assert.match(post.frontMatter.title, /Best Dictation Software for Mac/i);
+  assert.match(post.frontMatter.description, /Best Dictation Software for Mac/i);
+  assert.match(post.frontMatter.description, /best dictation app for Mac/i);
   assertSeoPost(post);
   assert.match(post.html, /Apple Dictation vs third-party/);
   assert.match(
@@ -564,6 +569,10 @@ test("the writers post targets writers and points at the umbrella", async () => 
   assert.match(post.html, /best dictation software for writers/i);
   assert.match(post.html, /best dictation app for writers/i);
   assert.match(post.html, /desktop app for Mac, Windows, and Linux/i);
+  assert.match(
+    post.html,
+    /href="\/en\/blog\/mac-voice-dictation-software">best dictation software for Mac</,
+  );
   assert.doesNotMatch(post.html, /From Outrank/);
   const entries = await sitemap();
   assert.equal(entries.filter((entry) => entry.url === WRITERS_URL).length, 1);
@@ -674,6 +683,10 @@ test("the free speech-to-text software post is desktop-only and cross-links the 
   assert.match(post.html, /desktop software only/i);
   assert.match(post.html, /href="\/en\/blog\/free-speech-to-text-app"/);
   assert.match(post.html, /href="\/en\/blog\/offline-speech-to-text"/);
+  assert.match(
+    post.html,
+    /href="\/en\/blog\/mac-voice-dictation-software">best dictation software for Mac</,
+  );
   assert.match(post.html, /href="\/en\/download"/);
   assert.doesNotMatch(post.html, /From Outrank/);
   const entries = await sitemap();
@@ -908,6 +921,10 @@ test("the programs post targets any-app AI dictation and points at the umbrella"
   );
   assert.match(post.html, /Looking for the/);
   assert.match(post.html, /href="\/en\/blog\/mac-voice-dictation-software"/);
+  assert.match(
+    post.html,
+    /href="\/en\/blog\/mac-voice-dictation-software">best dictation app for Mac</,
+  );
   assert.match(post.html, /href="\/en\/blog\/best-dictation-software-for-windows"/);
   assert.match(post.html, /href="\/docs\/models"/);
   assert.doesNotMatch(post.html, /98%/);
@@ -1119,6 +1136,10 @@ test("the Mac dictation-not-working post is a troubleshooting guide and stays in
   assert.match(post.html, /href="\/docs\/vocabulary"/);
   assert.match(post.html, /href="\/en\/blog\/how-to-use-dictation-on-a-mac"/);
   assert.match(post.html, /href="\/en\/blog\/mac-voice-dictation-software"/);
+  assert.match(
+    post.html,
+    /href="\/en\/blog\/mac-voice-dictation-software">best dictation app for Mac</,
+  );
   assert.match(post.html, /href="\/en\/blog\/best-dictation-software"/);
   assert.match(
     post.html,
@@ -1184,7 +1205,15 @@ test("the how-to-use-dictation-on-a-mac post is a setup guide with Apple limits"
   assert.match(post.html, /Whisper or Parakeet/);
   assert.match(post.html, /LLM cleanup/);
   assert.match(post.html, /href="\/en\/download"/);
-  assert.match(post.html, /href="\/en\/blog\/mac-voice-dictation-software"/);
+  assert.match(
+    post.html,
+    /href="\/en\/blog\/mac-voice-dictation-software">best dictation software for Mac</,
+  );
+  assert.equal(
+    (post.html.match(/href="\/en\/blog\/mac-voice-dictation-software"/g) ?? [])
+      .length,
+    1,
+  );
   assert.match(post.html, /href="\/en\/blog\/dictation-not-working-on-mac"/);
   assert.match(
     post.html,
@@ -1622,6 +1651,10 @@ test("the offline speech-to-text post compares platforms and stays honest about 
   assert.match(post.html, /href="\/en\/linux"/);
   assert.match(post.html, /href="\/en\/download"/);
   assert.match(post.html, /href="\/en\/blog\/free-speech-to-text-software"/);
+  assert.match(
+    post.html,
+    /href="\/en\/blog\/mac-voice-dictation-software">best dictation software for Mac</,
+  );
   assert.doesNotMatch(post.html, /From Outrank/);
   const entries = await sitemap();
   assert.equal(entries.filter((entry) => entry.url === OFFLINE_URL).length, 1);

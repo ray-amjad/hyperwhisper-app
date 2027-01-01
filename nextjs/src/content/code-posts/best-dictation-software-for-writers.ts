@@ -81,7 +81,7 @@ const html = `
 
 <p><a href="/en/download">Download HyperWhisper</a> for Mac, Windows, or Linux.</p>
 
-<p>Platform details: <a href="/en/blog/mac-voice-dictation-software">best dictation app for Mac</a> and <a href="/en/blog/best-dictation-software-for-windows">Windows dictation vs Dragon</a>.</p>
+<p>Platform details: <a href="/en/blog/mac-voice-dictation-software">best dictation software for Mac</a> and <a href="/en/blog/best-dictation-software-for-windows">Windows dictation vs Dragon</a>.</p>
 
 <h2>FAQ</h2>
 
