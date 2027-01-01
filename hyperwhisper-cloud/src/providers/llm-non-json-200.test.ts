@@ -7,6 +7,7 @@
 // over like any other 5xx.
 
 import { afterEach, beforeEach, describe, expect, mock, spyOn, test } from 'bun:test';
+import { saveEnv } from '../test-support/env';
 import { Hono } from 'hono';
 import { LLMRequestError } from './llm-errors';
 import { readLLMJson } from './llm-fetch';
@@ -57,6 +58,10 @@ function providers(handlers: Record<string, () => Response>) {
 }
 
 describe('non-JSON 200 from the primary LLM provider', () => {
+  afterEach(saveEnv('CEREBRAS_API_KEY'));
+  afterEach(saveEnv('GROQ_API_KEY'));
+  afterEach(saveEnv('ANTHROPIC_API_KEY'));
+
   beforeEach(() => {
     calls = [];
     process.env.CEREBRAS_API_KEY = 'dummy-cerebras';

@@ -5,7 +5,7 @@
  *
  * Before the fix `SignInClient.tsx` sent `authClient.signIn.magicLink()` no
  * `errorCallbackURL`, so Better Auth sent the failure to the `callbackURL`
- * (`/en/user/dashboard?error=INVALID_TOKEN`). `proxy.ts` bounced the
+ * (`/en/user/dashboard?error=INVALID_TOKEN`). the locale middleware bounced the
  * signed-out visitor to `/en/user/sign-in?returnTo=%2Fen%2Fuser%2Fdashboard`,
  * dropping the query, and the sign-in form never read `?error` anyway.
  *
@@ -20,7 +20,7 @@
  * 3. the emailed link is opened once (it signs in), then again, and a second
  *    link is opened after it expired; each dead link's redirect must keep the
  *    error code AND the `returnTo`;
- * 4. that redirect target goes through the REAL `proxy.ts` as a signed-out
+ * 4. that redirect target goes through the REAL the locale middleware as a signed-out
  *    request, which must not bounce it (bouncing is what dropped the query);
  * 5. the REAL `SignInClient` is rendered at that URL, in `en` and `de`, and
  *    must show the translated message above the form.
@@ -34,8 +34,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import test from "node:test";
 
 import { memoryAdapter } from "better-auth/adapters/memory";
-import { NextIntlClientProvider } from "next-intl";
-import { NextRequest } from "next/server";
+import { IntlProvider } from "use-intl";
 import { createElement, type ReactElement } from "react";
 import * as realJsxRuntime from "react/jsx-runtime";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -120,10 +119,12 @@ moduleMock.module("react/jsx-runtime", {
   },
 });
 
-moduleMock.module("next/navigation", {
+import {createRequire} from "node:module";
+import {pathToFileURL} from "node:url";
+moduleMock.module(pathToFileURL(createRequire(import.meta.url).resolve("react-router")).href, {
   namedExports: {
-    useRouter: () => ({ push: () => {} }),
-    useSearchParams: () => searchParams,
+    useNavigate: () => () => {},
+    useSearchParams: () => [searchParams],
     useParams: () => ({ locale: "en" }),
   },
 });
@@ -152,7 +153,7 @@ moduleMock.module(moduleUrl("../src/lib/auth-client.ts"), {
   },
 });
 
-const COMPONENT_PATH = "../app/[locale]/user/sign-in/SignInClient.tsx";
+const COMPONENT_PATH = "../app/routes/portal/SignInClient.tsx";
 
 function messages(locale: string): Record<string, Record<string, string>> {
   return JSON.parse(
@@ -172,7 +173,7 @@ async function renderSignIn(locale: string, query: URLSearchParams) {
   };
 
   return renderToStaticMarkup(
-    createElement(NextIntlClientProvider, {
+    createElement(IntlProvider, {
       locale,
       messages: messages(locale),
       timeZone: "UTC",
@@ -238,10 +239,10 @@ async function open(
 }
 
 async function signedOutThroughProxy(target: URL) {
-  const { default: proxy } = await import("../proxy");
+  const { localeResponse } = await import("./locale-response");
 
-  return proxy(
-    new NextRequest(target, { headers: { "sec-fetch-dest": "document" } }),
+  return localeResponse(
+    new Request(target, { headers: { "sec-fetch-dest": "document" } }),
   );
 }
 
@@ -264,7 +265,7 @@ function assertShowsMessage(html: string, message: string) {
   assert.ok(html.includes(message), "the dead-link message is not on the page");
   assert.match(
     html,
-    /<div [^>]*role="alert"[^>]*><p [^>]*id="magic-link-error"[^>]*>/,
+    /<p [^>]*role="alert"[^>]*id="magic-link-error"[^>]*>/,
   );
   // The form is there, to ask for a new link.
   assert.match(

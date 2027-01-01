@@ -1,13 +1,11 @@
-"use client";
-
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Cloud, Laptop, MapPin } from "lucide-react";
 
 // The one place the credit rate is declared. This module is deliberately kept
-// free of Next and Stripe imports so a client component can read it, which two
+// free of router and Stripe imports so a client component can read it, which two
 // others already do — the page had its own copy, and changing the rate at
 // source would have repriced checkout while this page kept quoting the old one.
-import { CREDITS_PER_DOLLAR } from "@/app/api/checkout/credits/validation";
+import { CREDITS_PER_DOLLAR } from "@/src/server/http/api/checkout/credits/validation";
 import {
   isCloud,
   isDevice,

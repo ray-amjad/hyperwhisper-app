@@ -231,6 +231,22 @@ describe('wsStreamingPreflight', () => {
     expect(await res.text()).toBe('Unauthorized');
   });
 
+  test.each<[string, () => Promise<Response>]>([
+    ['a site fault', async () => Response.json({ valid: false, reason: 'lookup_failed' }, { status: 500 })],
+    ['a network failure', async () => { throw new TypeError('fetch failed'); }],
+  ])('refuses an upgrade with a retryable 503 when the key could not be checked: %s', async (_name, site) => {
+    cachedLicenseValue = null;
+    globalThis.fetch = mock(site) as unknown as typeof fetch;
+
+    const res = await buildApp().request('/ws/streaming-deepgram?account_key=key-1234-abcd', {
+      headers: UPGRADE_HEADERS,
+    });
+
+    expect(res.status).toBe(503);
+    expect(res.headers.get('Retry-After')).toBe('10');
+    expect((await res.json() as { code: string }).code).toBe('license_check_unavailable');
+  });
+
   test('refuses a balance below the 30 second floor and reports what is required', async () => {
     cachedLicenseValue = { isValid: true, credits: minimumStreamingCredits() - 0.1, cachedAt: 'cached' };
 
@@ -242,8 +258,8 @@ describe('wsStreamingPreflight', () => {
     const body = await res.json() as { error: string; credits_remaining: number; minutes_required: number };
     expect(body.error).toBe('Insufficient credits');
     expect(body.credits_remaining).toBe(2.7);
-    // ceil(2.8-credit floor / CREDITS_PER_MINUTE 1.67) = ceil(1.68) = 2 (#1657).
-    expect(body.minutes_required).toBe(2);
+    // The same 2.8-credit floor is less than one Scribe v2 minute.
+    expect(body.minutes_required).toBe(1);
     const entry = expectOneRejection('insufficient_credits', 402);
     // The rounded balance the credit check compared, which the 402 body reports too.
     expect(entry.credits).toBe(2.7);

@@ -136,7 +136,7 @@
       },
       "apiKey": {
         "question": "Måste jag betala för API-åtkomst?",
-        "answer": "Du använder din egen API-nyckel för följande leverantörer: Groq, SpaceXAI Grok, OpenAI, Deepgram, AssemblyAI, ElevenLabs, Mistral, Soniox och Google Gemini. Vissa leverantörer erbjuder gratiskrediter till nya användare; Deepgram erbjuder $200 och AssemblyAI erbjuder $50. På lång sikt är detta betydligt billigare än vilket abonnemang som helst. \n\nDu kan också använda HyperWhisper Cloud (inbyggt), som inte kräver API-nyckel och körs med pay-as-you-go.\n\nKom ihåg: det lokala offlineläget fungerar utan API-nyckel och är helt gratis."
+        "answer": "Du kan använda din egen nyckel från Groq, SpaceXAI Grok, OpenAI, Deepgram, AssemblyAI, ElevenLabs, Mistral, Soniox och Google Gemini.\n\nVissa ger nya användare gratiskrediter: Deepgram $200, AssemblyAI $50. Din egen nyckel blir betydligt billigare i längden än vilket abonnemang som helst.\n\nIngen nyckel? Använd HyperWhisper Cloud och betala efter användning. Eller använd det lokala offlineläget, som är helt gratis."
       },
       "languages": {
         "question": "Vilka språk stöds?",
@@ -156,7 +156,7 @@
       },
       "cloud": {
         "question": "Vad är HyperWhisper Cloud?",
-        "answer": "HyperWhisper Cloud är en inbyggd molntranskribering riktad till mindre tekniska användare som vill komma igång snabbt.\n\nDet är krediter enligt pay-as-you-go. Du fyller på från så lite som $5 (1 000 krediter per $1) och förbrukar dem först när du transkriberar. Ditt första kreditköp skapar automatiskt din Account Key, så det finns inget annat att köpa.\n    \nHyperWhisper Cloud ger dig 12 transkriberingsleverantörer, från Groq Whisper till ElevenLabs Scribe v2 (se [hela listan och priserna](https://hyperwhisper.com/docs/cloud-credits)). Nya installationer börjar med ElevenLabs Scribe v2. Efterbehandling sker automatiskt och nya installationer börjar med Claude Haiku 5.5. Vi lagrar inget annat än hur många krediter du förbrukat, och vi har valt bort dig från modellträning hos varje leverantör vi använder. Se vår [guide om dataintegritet](https://hyperwhisper.com/docs/data-privacy) för detaljer.\n\nKrediter förbrukas till leverantörernas egen bearbetningskostnad — inget påslag på transkribering. I kassan tillkommer en fast avgift på 6% för betalningshantering, som visas som en separat rad. Oanvända krediter förfaller efter 12 månader (se nedan).\n\nFör trygghetens skull är hela appen öppen källkod under Apache-2.0 — inklusive Cloud-backenden. Du kan läsa varje kodrad som körs mellan din app och leverantörerna vi vidarebefordrar till [på GitHub](https://github.com/ray-amjad/hyperwhisper-app/tree/main/hyperwhisper-cloud)."
+        "answer": "Inbyggd molntranskribering så att du snabbt kan komma igång.\n\n**Pris:** betala efter användning, från $5 (1 000 krediter per $1), utan påslag på transkribering. I kassan tillkommer en fast avgift på 6% för betalningshantering, som visas separat. Oanvända krediter förfaller efter 12 månader.\n\n**Start:** ditt första köp skapar din Account Key.\n\n**Modeller:** 12 transkriberingsleverantörer (se [hela listan och priserna](https://hyperwhisper.com/docs/cloud-credits)). Nya installationer börjar med ElevenLabs Scribe v2 och Claude Haiku 5.5 förbättrar texten automatiskt.\n\n**Integritet:** vi lagrar inget annat än hur många krediter du förbrukat. Vi har valt bort dig från modellträning hos varje leverantör vi använder. Se vår [guide om dataintegritet](https://hyperwhisper.com/docs/data-privacy).\n\n**Öppen källkod:** apparna och Cloud-backenden under Apache-2.0. Läs koden [på GitHub](https://github.com/ray-amjad/hyperwhisper-app/tree/main/hyperwhisper-cloud)."
       },
       "dataTraining": {
         "question": "Kommer mina röstdata att användas för att träna AI-modeller?",
@@ -164,7 +164,7 @@
       },
       "lifetime": {
         "question": "Finns det någon prenumeration?",
-        "answer": "Nej — aldrig. HyperWhisper är en app med öppen källkod som du äger, inte en prenumeration du hyr. Ladda ner den gratis och använd lokal transkribering offline utan kostnad för alltid. När du vill ha molntranskribering utan installation är HyperWhisper Cloud enkla krediter enligt pay-as-you-go — fyll på bara när du behöver, utan månadsavgifter och utan något att säga upp."
+        "answer": "Nej, aldrig. Ladda ner appen och använd offline-transkribering gratis för alltid.\n\nVill du ha molntranskribering utan installation? Köp HyperWhisper Cloud-krediter när du behöver dem. Det finns inga månadsavgifter och inget att säga upp."
       },
       "deviceLimit": {
         "question": "Hur många enheter kan jag använda min kontonyckel på?",
@@ -180,7 +180,7 @@
       },
       "creditExpiry": {
         "question": "Förfaller mina Cloud-krediter?",
-        "answer": "Ja — krediter förfaller 12 månader efter köpet. Detta är en vanlig redovisnings- och ansvarsmässig säkerhetsåtgärd, och det är samma 12-månaderspolicy som används av leverantörer som OpenAI, Google, Anthropic och OpenRouter. När du transkriberar förbrukas alltid dina äldsta krediter först, så de som är närmast att förfalla används före eventuella nyare påfyllningar."
+        "answer": "Ja, 12 månader efter köpet.\n\nVi förbrukar alltid dina äldsta krediter först."
       },
       "dataStorage": {
         "question": "Lagrar ni mitt ljud eller mina transkriberingar?",
@@ -256,7 +256,7 @@
     "linuxInstallCommandLabel": "Installationskommando för Debian",
     "linuxInputGroupNote": "På X11 fungerar globala kortkommandon utan den. På GNOME och KDE Plasma under Wayland kräver globala kortkommandon gruppen input, och automatisk inklistring kräver den på alla skrivbordsmiljöer. Logga ut och in igen när du har gått med i den.",
     "aptTitle": "Kör ett eget APT-förråd",
-    "aptBody": "Linux-versionerna innehåller också ett statiskt APT-förrådsarkiv. HyperWhisper driver för närvarande ingen offentlig APT-slutpunkt; se installationsguiden för Linux för signerad installation i egen regi, kompletterande skrivbordsfiler, integritetsinformation och avinstallation.",
+    "aptBody": "HyperWhisper driver för närvarande ingen offentlig APT-slutpunkt; se installationsguiden för Linux för signerad installation i egen regi, kompletterande skrivbordsfiler, integritetsinformation och avinstallation.",
     "linuxGuideCta": "Läs installationsguiden för Linux",
     "learnMoreLinux": "Läs mer om HyperWhisper på Linux",
     "heroLead": "Gratis och öppen källkod. Välj din plattform.",
@@ -386,9 +386,9 @@
   },
   "cloudCreditsCard": {
     "title": "Cloud Credits",
-    "minutesRemaining": "~{minutes} minuter kvar",
+    "minutesRemaining": "~{minutes, plural, one {# minut} other {# minuter}} kvar",
     "creditsCount": "{count, number} krediter",
-    "minutes": "~{minutes} min",
+    "minutes": "~{minutes, number} min",
     "custom": "Anpassat",
     "customSub": "ditt belopp",
     "topUp": "Fyll pa"
@@ -410,6 +410,7 @@
     "sendLink": "Skicka en inloggningslänk till mig",
     "sendingLink": "Skickar…",
     "linkSent": "Inloggningslänken har skickats. Öppna den från din inkorg och byt sedan nyckeln.",
+    "linkLimited": "Använd länken i det senaste mejlet eller försök igen om 15 minuter.",
     "linkFailed": "Det gick inte att skicka inloggningslänken. Försök igen.",
     "errorUnavailable": "Den här nyckeln kan inte bytas längre. Dess aktuella status visas ovan.",
     "delete": "Ta bort nyckel",
@@ -447,6 +448,39 @@
     "newKeyDone": "Jag har sparat den",
     "topUpNeedsEmail": "Om du vill köpa krediter här loggar du ut och loggar sedan in med en länk som skickas till din e-post.",
     "billingNeedsEmail": "Om du vill öppna Stripes faktureringsportal loggar du ut och loggar sedan in med en länk som skickas till din e-post."
+  },
+  "accountDashboard": {
+    "pageTitle": "Mitt konto",
+    "loadFailed": "Det gick inte att läsa in ditt konto. Försök igen.",
+    "title": "Översikt",
+    "loading": "Läser in kontonycklar...",
+    "noKeys": "Inga kontonycklar hittades",
+    "getKey": "Skaffa en kontonyckel",
+    "needHelp": "Behöver du hjälp?",
+    "accountKeys": "Kontonycklar",
+    "showKey": "Visa kontonyckel",
+    "hideKey": "Dölj kontonyckel",
+    "copyKey": "Kopiera till urklipp",
+    "active": "Aktiv",
+    "inactive": "Inaktiv",
+    "copyFailed": "Kopieringen misslyckades. Visa nyckeln och kopiera den för hand",
+    "purchases": "Köpta krediter",
+    "credits": "{count, plural, one {# kredit} other {# krediter}}",
+    "expired": "gick ut {date}",
+    "expires": "går ut {date}",
+    "refunded": "Återbetalt",
+    "creditsRefunded": "Återbetalat för {count, number} krediter",
+    "creditsLeft": "{count, number} kvar",
+    "showFewer": "Visa färre",
+    "showAll": "Visa alla ({count, number})",
+    "billing": "Betalning och fakturor",
+    "opening": "Öppnar",
+    "portalFailed": "Det gick inte att öppna faktureringsportalen. Försök igen.",
+    "noStripeHistory": "Ingen faktureringshistorik hittades hos Stripe.",
+    "portal": "{provider}-portal",
+    "signOut": "Logga ut",
+    "signingOut": "Loggar ut...",
+    "signOutFailed": "Det gick inte att logga ut. Försök igen."
   },
   "openSource": {
     "heading": "Öppen källkod. Inget att dölja.",
@@ -543,5 +577,17 @@
   },
   "legal": {
     "onThisPage": "På den här sidan"
+  },
+  "switchAccount": {
+    "title": "Vilket konto vill du fylla på?",
+    "otherAccount": "Den här länken gäller ett annat konto än det du är inloggad på.",
+    "unconfirmed": "Vi kunde inte bekräfta att den här länken gäller kontot du är inloggad på.",
+    "linkAccount": "Kontot i länken",
+    "currentAccount": "Du är inloggad som",
+    "switch": "Byt konto",
+    "switching": "Loggar ut…",
+    "stay": "Stanna på det här kontot",
+    "switchHelp": "När du byter loggas du ut här. Sedan loggar du in via e-post.",
+    "switchFailed": "Det gick inte att logga ut. Försök igen."
   }
 }

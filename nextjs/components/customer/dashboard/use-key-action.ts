@@ -1,12 +1,11 @@
-"use client";
-
 import type { KeyActionRefusal, RotatePhase } from "./RotateAccountKeyView";
 
 import { useState } from "react";
-import { useTranslations } from "next-intl";
+import { useTranslations } from "use-intl";
 
 import { authClient } from "@/src/lib/auth-client";
-import { api } from "@/lib/trpc/client";
+import { useQueryClient } from "@tanstack/react-query";
+import * as customer from "@/src/lib/api/customer";
 
 /** The notice each control posts once its sign-in link is sent. */
 export type KeyActionLinkSentKey =
@@ -31,11 +30,12 @@ export interface KeyActionDeps {
   setPhase: (phase: RotatePhase) => void;
   setError: (error: string | null) => void;
   translate: KeyActionTranslate;
+  tooManyAttempts: string;
   /** Refetches the dashboard's `licensesWithCredits` list. */
   refetchKeys: () => void;
   /** Sends the magic link to `email`, back to this page. */
   sendMagicLink: (email: string) => Promise<{
-    error: { status?: number; message?: string } | null;
+    error: { status?: number; code?: string } | null;
   }>;
 }
 
@@ -82,10 +82,13 @@ export function keyActionHandlers(deps: KeyActionDeps) {
 
     if (linkError) {
       setPhase("verify");
-      // A 429 says what to do next, which is not "please try again".
+      // The address limit has a longer wait than the request limit.
       setError(
-        (linkError.status === 429 && linkError.message) ||
-          translate("linkFailed"),
+        linkError.code === "SIGN_IN_EMAIL_LIMIT"
+          ? translate("linkLimited")
+          : linkError.status === 429
+            ? deps.tooManyAttempts
+            : translate("linkFailed"),
       );
 
       return;
@@ -147,7 +150,8 @@ export function useKeyAction({
   linkSentKey,
 }: UseKeyActionOptions) {
   const t = useTranslations("licenseKeysCard");
-  const utils = api.useUtils();
+  const signIn = useTranslations("signIn");
+  const utils = useQueryClient();
   const [phase, setPhase] = useState<RotatePhase>("idle");
   const [error, setError] = useState<string | null>(null);
 
@@ -159,8 +163,9 @@ export function useKeyAction({
     setPhase,
     setError,
     translate: (key, values) => t(key, values),
+    tooManyAttempts: signIn("tooManyAttemptsLater"),
     refetchKeys: () => {
-      void utils.customer.licensesWithCredits.invalidate();
+      void utils.invalidateQueries(customer.licensesWithCredits());
     },
     // Back to this page once the link is followed, with an email session.
     sendMagicLink: (to) =>

@@ -1,12 +1,8 @@
 /**
  * The authenticated customer portal seam.
  *
- * Two source files, both money and entitlement code, both at 0% before this
- * file existed:
- *
- * - `server/api/trpc.ts` — builds the request context from Better Auth and
- *   decides, in two middlewares, who may call a procedure at all.
- * - `server/api/routers/customer.ts` — turns pooled credit grants into the
+ * - The screen middleware reads Better Auth and enforces access.
+ * - `src/lib/portal/customer.ts` — turns pooled credit grants into the
  *   balance, the minutes and the top-up history a customer reads, and mints
  *   the Stripe billing-portal link.
  *
@@ -17,7 +13,7 @@
 import assert from "node:assert/strict";
 import test, { beforeEach } from "node:test";
 
-import { TRPCError } from "@trpc/server";
+import { ApiError } from "@/src/lib/api/errors";
 
 import {
   accountKeyRow,
@@ -26,8 +22,7 @@ import {
   calls,
   fakeEnv,
   grantRow,
-  loadCustomerRouter,
-  loadTRPC,
+  loadCustomerActions,
   onlyPortalSession,
   requestHeaders,
   resetHarness,
@@ -40,15 +35,15 @@ beforeEach(() => {
 /** A session proven by the magic link; the default for every test here. */
 const EMAIL_SESSION = { id: "session_1", signInMethod: "email" };
 
-/** A signed-in context, built by the real `createTRPCContext`. */
+/** A signed-in context, built by the real `screenCaller`. */
 async function contextFor(
   user: Record<string, unknown> | null,
   headers = requestHeaders(),
   session: Record<string, unknown> = EMAIL_SESSION,
 ) {
-  const { createTRPCContext } = await loadTRPC();
+  const { screenCaller } = await import("@/src/lib/portal/caller");
   behaviour.session = user ? { user, session } : null;
-  return createTRPCContext({ headers });
+  return screenCaller(new Request("https://hyperwhisper.test/", { headers }));
 }
 
 function customerUser(overrides: Record<string, unknown> = {}) {
@@ -65,7 +60,7 @@ function customerUser(overrides: Record<string, unknown> = {}) {
 }
 
 // ---------------------------------------------------------------------------
-// server/api/trpc.ts — the context
+// src/lib/portal/caller.ts — the context
 // ---------------------------------------------------------------------------
 
 test("a request with no session gets a null user and no admin rights", async () => {
@@ -76,9 +71,10 @@ test("a request with no session gets a null user and no admin rights", async () 
   assert.equal(ctx.isAdmin, false);
   // The middlewares and the routers read the IP and the rate-limit keys off
   // these headers, so the same object has to survive into the context.
-  assert.equal(ctx.headers, headers);
+  assert.deepEqual([...ctx.headers], [...headers]);
   // Better Auth is asked with the request's own headers, not a fresh set.
-  assert.deepEqual(calls.getSession, [headers]);
+  assert.equal(calls.getSession.length, 1);
+  assert.equal(calls.getSession[0], ctx.headers);
 });
 
 test("admin rights come from the session role, never from the request", async () => {
@@ -105,7 +101,11 @@ test("the admin role counts only on a session proven by email", async () => {
     { id: "s", signInMethod: null },
     { id: "s" },
   ]) {
-    const ctx = await contextFor(customerUser({ role: "admin" }), undefined, session);
+    const ctx = await contextFor(
+      customerUser({ role: "admin" }),
+      undefined,
+      session,
+    );
 
     assert.equal(ctx.isAdmin, false, JSON.stringify(session));
     await assert.rejects(callTier("adminOnly", ctx), { code: "FORBIDDEN" });
@@ -120,48 +120,44 @@ test("a role that merely contains admin is not the admin role", async () => {
 });
 
 // ---------------------------------------------------------------------------
-// server/api/trpc.ts — the three procedure tiers
+// src/server/http/app/shared.ts — the three access policies
 // ---------------------------------------------------------------------------
 
 /**
- * A throwaway router over the REAL exported procedures. The admin middleware
- * has no other caller a test can reach without loading the whole admin
- * surface, and what is under test is the middleware, not the router.
+ * Exercise the three access policies without loading the admin actions.
  */
-async function tierRouter() {
-  const { createTRPCRouter, publicProcedure, protectedProcedure, adminProcedure } =
-    await loadTRPC();
-  return createTRPCRouter({
-    open: publicProcedure.query(({ ctx }) => ({ user: ctx.user?.id ?? null })),
-    signedIn: protectedProcedure.query(({ ctx }) => ({ user: ctx.user.id })),
-    adminOnly: adminProcedure.query(({ ctx }) => ({ user: ctx.user.id })),
-  });
-}
-
 async function callTier(path: string, ctx: unknown) {
-  const { callTRPCProcedure } = await import("@trpc/server");
-  const router = await tierRouter();
-  return callTRPCProcedure({
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    router: router as any,
+  const { Hono } = await import("hono");
+  const { isPublic, requireUser, requireAdmin, answer, screenError } =
+    await import("@/src/server/http/app/shared");
+  const { callScreen } = await import("./screen-request");
+  const router = new Hono()
+    .onError(screenError)
+    .get("/open", isPublic, (c) => answer(c, { user: null }))
+    .get("/signedIn", requireUser, (c) =>
+      answer(c, { user: c.var.caller.user.id }),
+    )
+    .get("/adminOnly", requireAdmin, (c) =>
+      answer(c, { user: c.var.caller.user.id }),
+    );
+  return callScreen(
+    router,
     path,
-    getRawInput: async () => undefined,
-    ctx,
-    type: "query",
-    signal: undefined,
-    batchIndex: 0,
-  });
+    "query",
+    undefined,
+    (ctx as { headers: Headers }).headers,
+  );
 }
 
-test("publicProcedure runs for a signed-out caller", async () => {
+test("isPublic runs for a signed-out caller", async () => {
   const ctx = await contextFor(null);
   assert.deepEqual(await callTier("open", ctx), { user: null });
 });
 
-test("protectedProcedure refuses a signed-out caller and admits a signed-in one", async () => {
+test("requireUser refuses a signed-out caller and admits a signed-in one", async () => {
   const anonymous = await contextFor(null);
   await assert.rejects(callTier("signedIn", anonymous), (error: unknown) => {
-    assert.ok(error instanceof TRPCError);
+    assert.ok(error instanceof ApiError);
     assert.equal(error.code, "UNAUTHORIZED");
     assert.equal(
       error.message,
@@ -174,17 +170,17 @@ test("protectedProcedure refuses a signed-out caller and admits a signed-in one"
   assert.deepEqual(await callTier("signedIn", signedIn), { user: "user_1" });
 });
 
-test("adminProcedure separates signed-out from signed-in-but-not-admin", async () => {
+test("requireAdmin separates signed-out from signed-in-but-not-admin", async () => {
   const anonymous = await contextFor(null);
   await assert.rejects(callTier("adminOnly", anonymous), (error: unknown) => {
-    assert.ok(error instanceof TRPCError);
+    assert.ok(error instanceof ApiError);
     assert.equal(error.code, "UNAUTHORIZED");
     return true;
   });
 
   const plain = await contextFor(customerUser({ role: "user" }));
   await assert.rejects(callTier("adminOnly", plain), (error: unknown) => {
-    assert.ok(error instanceof TRPCError);
+    assert.ok(error instanceof ApiError);
     // A signed-in non-admin must read FORBIDDEN, not UNAUTHORIZED: the client
     // sends the caller to sign in again on UNAUTHORIZED, which loops forever.
     assert.equal(error.code, "FORBIDDEN");
@@ -197,8 +193,7 @@ test("adminProcedure separates signed-out from signed-in-but-not-admin", async (
 });
 
 test("the admin middleware does not trust isAdmin without a user", async () => {
-  // A context hand-built with isAdmin true but no user is what a future bug in
-  // createTRPCContext would produce. The middleware must still refuse.
+  // Caller-supplied flags cannot replace the database session.
   await assert.rejects(
     callTier("adminOnly", {
       user: null,
@@ -206,7 +201,7 @@ test("the admin middleware does not trust isAdmin without a user", async () => {
       headers: requestHeaders(),
     }),
     (error: unknown) => {
-      assert.ok(error instanceof TRPCError);
+      assert.ok(error instanceof ApiError);
       assert.equal(error.code, "UNAUTHORIZED");
       return true;
     },
@@ -214,7 +209,7 @@ test("the admin middleware does not trust isAdmin without a user", async () => {
 });
 
 // ---------------------------------------------------------------------------
-// server/api/routers/customer.ts — licensesWithCredits
+// src/lib/portal/customer.ts — licensesWithCredits
 // ---------------------------------------------------------------------------
 
 test("two keys on one account report the pooled balance once", async () => {
@@ -240,11 +235,11 @@ test("two keys on one account report the pooled balance once", async () => {
     [1_000, 1_000],
   );
   assert.equal(result.totalCredits, 1_000);
-  assert.equal(result.creditsPerMinute, 1.67);
-  assert.equal(result.totalMinutesRemaining, 598); // floor(1000 / 1.67)
+  assert.equal(result.creditsPerMinute, 9.83);
+  assert.equal(result.totalMinutesRemaining, 101); // floor(1000 / 9.83)
   assert.deepEqual(
     result.licenses.map((l) => l.minutesRemaining),
-    [598, 598],
+    [101, 101],
   );
   // The balance read is asked once per DISTINCT owner, not once per key.
   assert.deepEqual(calls.getCreditBalancesForUsers, [["user_1"]]);
@@ -314,7 +309,7 @@ test("a license row is reported field by field, with an ISO creation time", asyn
     canTopUp: true,
     status: "revoked",
     credits: 42,
-    minutesRemaining: 25, // floor(42 / 1.67)
+    minutesRemaining: 4, // floor(42 / 9.83)
     createdAt: "2026-03-04T05:06:07.000Z",
     stripeCustomerId: "cus_visible",
     polarCustomerId: "polar_visible",
@@ -356,12 +351,32 @@ test("no session reads a full key; its proof says which it may top up", async ()
     };
     const email = session.signInMethod === "email";
 
-    assert.deepEqual(licenses.map((l) => l.key), ["HW-AAAA…", "HW-BBBB…"], label);
-    assert.deepEqual(licenses.map((l) => l.masked), [true, true], label);
-    assert.deepEqual(licenses.map((l) => l.canTopUp), expected, label);
+    assert.deepEqual(
+      licenses.map((l) => l.key),
+      ["HW-AAAA…", "HW-BBBB…"],
+      label,
+    );
+    assert.deepEqual(
+      licenses.map((l) => l.masked),
+      [true, true],
+      label,
+    );
+    assert.deepEqual(
+      licenses.map((l) => l.canTopUp),
+      expected,
+      label,
+    );
     assert.deepEqual(
       licenses.map((l) => [l.stripeCustomerId, l.polarCustomerId]),
-      email ? [["cus_1", "polar_a"], ["cus_1", "polar_b"]] : [[null, null], [null, null]],
+      email
+        ? [
+            ["cus_1", "polar_a"],
+            ["cus_1", "polar_b"],
+          ]
+        : [
+            [null, null],
+            [null, null],
+          ],
       label,
     );
   }
@@ -376,7 +391,7 @@ test("a mask never carries a whole key, however short", async () => {
 });
 
 test("the billing portal opens only for a session proven by email", async () => {
-  const { STRIPE_PORTAL_NEEDS_EMAIL_MESSAGE } = await loadCustomerRouter();
+  const { STRIPE_PORTAL_NEEDS_EMAIL_MESSAGE } = await loadCustomerActions();
 
   behaviour.accountKeys = [accountKeyRow({ id: "row_a" })];
 
@@ -404,7 +419,7 @@ test("an account with no keys skips the balance read entirely", async () => {
 
   assert.deepEqual(result, {
     licenses: [],
-    creditsPerMinute: 1.67,
+    creditsPerMinute: 9.83,
     totalCredits: 0,
     totalMinutesRemaining: 0,
   });
@@ -412,7 +427,9 @@ test("an account with no keys skips the balance read entirely", async () => {
 });
 
 test("the email is lowercased before the database is asked", async () => {
-  const ctx = await contextFor(customerUser({ email: "Mixed.Case@Example.COM" }));
+  const ctx = await contextFor(
+    customerUser({ email: "Mixed.Case@Example.COM" }),
+  );
   behaviour.accountKeys = [];
 
   await callCustomer("licensesWithCredits", ctx);
@@ -429,7 +446,7 @@ test("the email is lowercased before the database is asked", async () => {
 });
 
 // ---------------------------------------------------------------------------
-// server/api/routers/customer.ts — credits
+// src/lib/portal/customer.ts — credits
 // ---------------------------------------------------------------------------
 
 test("credits pools the balance across a multi-key account", async () => {
@@ -444,8 +461,8 @@ test("credits pools the balance across a multi-key account", async () => {
 
   assert.deepEqual(await callCustomer("credits", ctx), {
     totalCredits: 2_340,
-    minutesRemaining: 1_401, // floor(2340 / 1.67)
-    creditsPerMinute: 1.67,
+    minutesRemaining: 238, // floor(2340 / 9.83)
+    creditsPerMinute: 9.83,
   });
   assert.deepEqual(calls.getCreditBalancesForUsers, [["user_1", "user_2"]]);
 });
@@ -453,14 +470,13 @@ test("credits pools the balance across a multi-key account", async () => {
 test("credits floors the minutes rather than rounding them up", async () => {
   const ctx = await contextFor(customerUser());
   behaviour.accountKeys = [accountKeyRow()];
-  behaviour.balances.set("user_1", 1);
+  behaviour.balances.set("user_1", 9);
 
-  // 1 / 1.67 is 0.59 of a minute. A customer with that much must not be told
-  // they have a minute left.
+  // Just under a minute, so rounding to the nearest minute would overstate it.
   assert.deepEqual(await callCustomer("credits", ctx), {
-    totalCredits: 1,
+    totalCredits: 9,
     minutesRemaining: 0,
-    creditsPerMinute: 1.67,
+    creditsPerMinute: 9.83,
   });
 });
 
@@ -471,7 +487,7 @@ test("credits answers zero for an account with no keys", async () => {
   assert.deepEqual(await callCustomer("credits", ctx), {
     totalCredits: 0,
     minutesRemaining: 0,
-    creditsPerMinute: 1.67,
+    creditsPerMinute: 9.83,
   });
   assert.deepEqual(calls.getCreditBalancesForUsers, []);
 });
@@ -480,18 +496,22 @@ test("a signed-in user with no email is refused before any read", async () => {
   const ctx = await contextFor(customerUser({ email: undefined }));
 
   for (const path of ["licensesWithCredits", "credits", "creditHistory"]) {
-    await assert.rejects(callCustomer(path, ctx), (error: unknown) => {
-      assert.ok(error instanceof TRPCError);
-      assert.equal(error.code, "BAD_REQUEST");
-      assert.equal(error.message, "User email not found");
-      return true;
-    }, path);
+    await assert.rejects(
+      callCustomer(path, ctx),
+      (error: unknown) => {
+        assert.ok(error instanceof ApiError);
+        assert.equal(error.code, "BAD_REQUEST");
+        assert.equal(error.message, "User email not found");
+        return true;
+      },
+      path,
+    );
   }
 
   await assert.rejects(
     callCustomer("stripePortalUrl", ctx, "mutation"),
     (error: unknown) => {
-      assert.ok(error instanceof TRPCError);
+      assert.ok(error instanceof ApiError);
       assert.equal(error.code, "BAD_REQUEST");
       return true;
     },
@@ -511,11 +531,15 @@ test("every customer procedure refuses a signed-out caller", async () => {
   ];
 
   for (const [path, type] of paths) {
-    await assert.rejects(callCustomer(path, anonymous, type), (error: unknown) => {
-      assert.ok(error instanceof TRPCError);
-      assert.equal(error.code, "UNAUTHORIZED");
-      return true;
-    }, path);
+    await assert.rejects(
+      callCustomer(path, anonymous, type),
+      (error: unknown) => {
+        assert.ok(error instanceof ApiError);
+        assert.equal(error.code, "UNAUTHORIZED");
+        return true;
+      },
+      path,
+    );
   }
 
   assert.deepEqual(calls.getAccountKeysByEmail, []);
@@ -523,7 +547,7 @@ test("every customer procedure refuses a signed-out caller", async () => {
 });
 
 // ---------------------------------------------------------------------------
-// server/api/routers/customer.ts — creditHistory
+// src/lib/portal/customer.ts — creditHistory
 // ---------------------------------------------------------------------------
 
 test("creditHistory reports each paid grant with its expiry state", async () => {
@@ -539,6 +563,7 @@ test("creditHistory reports each paid grant with its expiry state", async () => 
       expiresAt: new Date("2099-01-01T00:00:00.000Z"),
       originalAmount: 5_000,
       remainingAmount: 4_200,
+      refundedAmount: 500,
       status: "active",
     }),
     grantRow({
@@ -570,6 +595,7 @@ test("creditHistory reports each paid grant with its expiry state", async () => 
       expiresAt: "2099-01-01T00:00:00.000Z",
       originalAmount: 5_000,
       remainingAmount: 4_200,
+      refundedAmount: 500,
       expired: false,
       status: "active",
     },
@@ -579,6 +605,7 @@ test("creditHistory reports each paid grant with its expiry state", async () => 
       expiresAt: "2024-06-01T00:00:00.000Z",
       originalAmount: 1_000,
       remainingAmount: 250,
+      refundedAmount: 0,
       expired: true,
       status: "expired",
     },
@@ -588,6 +615,7 @@ test("creditHistory reports each paid grant with its expiry state", async () => 
       expiresAt: null,
       originalAmount: 100,
       remainingAmount: 100,
+      refundedAmount: 0,
       expired: false,
       status: "active",
     },
@@ -628,7 +656,7 @@ test("creditHistory skips the grant read for an account with no keys", async () 
 });
 
 // ---------------------------------------------------------------------------
-// server/api/routers/customer.ts — billingProviders
+// src/lib/portal/customer.ts — billingProviders
 // ---------------------------------------------------------------------------
 
 test("billingProviders flags each provider the account has history with", async () => {
@@ -651,9 +679,21 @@ test("billingProviders flags each provider the account has history with", async 
   });
 
   behaviour.accountKeys = [
-    accountKeyRow({ id: "row_a", stripeCustomerId: null, polarCustomerId: null }),
-    accountKeyRow({ id: "row_b", stripeCustomerId: "cus_2", polarCustomerId: null }),
-    accountKeyRow({ id: "row_c", stripeCustomerId: null, polarCustomerId: "polar_2" }),
+    accountKeyRow({
+      id: "row_a",
+      stripeCustomerId: null,
+      polarCustomerId: null,
+    }),
+    accountKeyRow({
+      id: "row_b",
+      stripeCustomerId: "cus_2",
+      polarCustomerId: null,
+    }),
+    accountKeyRow({
+      id: "row_c",
+      stripeCustomerId: null,
+      polarCustomerId: "polar_2",
+    }),
   ];
   assert.deepEqual(await callCustomer("billingProviders", ctx), {
     hasStripe: true,
@@ -680,7 +720,7 @@ test("billingProviders answers false for an emailless user without a read", asyn
 });
 
 // ---------------------------------------------------------------------------
-// server/api/routers/customer.ts — stripePortalUrl
+// src/lib/portal/customer.ts — stripePortalUrl
 // ---------------------------------------------------------------------------
 
 test("stripePortalUrl opens the portal for the first key with a Stripe customer", async () => {
@@ -718,14 +758,18 @@ test("stripePortalUrl falls back to the production site for the return URL", asy
 test("stripePortalUrl refuses when no key carries a Stripe customer", async () => {
   const ctx = await contextFor(customerUser());
   behaviour.accountKeys = [
-    accountKeyRow({ id: "row_a", stripeCustomerId: null, polarCustomerId: "polar_1" }),
+    accountKeyRow({
+      id: "row_a",
+      stripeCustomerId: null,
+      polarCustomerId: "polar_1",
+    }),
     accountKeyRow({ id: "row_b", stripeCustomerId: null }),
   ];
 
   await assert.rejects(
     callCustomer("stripePortalUrl", ctx, "mutation"),
     (error: unknown) => {
-      assert.ok(error instanceof TRPCError);
+      assert.ok(error instanceof ApiError);
       assert.equal(error.code, "NOT_FOUND");
       assert.equal(error.message, "No Stripe billing history found");
       return true;
@@ -760,7 +804,7 @@ test("stripePortalUrl refuses when every cached customer belongs to another emai
   await assert.rejects(
     callCustomer("stripePortalUrl", ctx, "mutation"),
     (error: unknown) => {
-      assert.ok(error instanceof TRPCError);
+      assert.ok(error instanceof ApiError);
       assert.equal(error.code, "NOT_FOUND");
       return true;
     },
@@ -776,7 +820,7 @@ test("stripePortalUrl refuses an account with no keys at all", async () => {
   await assert.rejects(
     callCustomer("stripePortalUrl", ctx, "mutation"),
     (error: unknown) => {
-      assert.ok(error instanceof TRPCError);
+      assert.ok(error instanceof ApiError);
       assert.equal(error.code, "NOT_FOUND");
       return true;
     },
@@ -789,12 +833,13 @@ test("stripePortalUrl refuses an account with no keys at all", async () => {
 // ---------------------------------------------------------------------------
 
 test("the customer router exposes exactly the portal procedures", async () => {
-  const { customerRouter } = await loadCustomerRouter();
-  const record = (
-    customerRouter as unknown as { _def: { record: Record<string, unknown> } }
-  )._def.record;
-
-  assert.deepEqual(Object.keys(record).sort(), [
+  const { customer } = await import("@/src/server/http/app/customer");
+  const paths = new Set(
+    customer.routes
+      .filter((r) => r.method !== "ALL")
+      .map((r) => r.path.slice(1)),
+  );
+  assert.deepEqual([...paths].sort(), [
     "billingProviders",
     "creditHistory",
     "credits",

@@ -100,7 +100,8 @@ export type LanguageMappedProvider =
   | 'azure-mai'
   | 'elevenlabs'
   | 'openai'
-  | 'meta';
+  | 'meta'
+  | 'gemini-transcribe';
 
 /**
  * Why an explicitly requested language was discarded.
@@ -183,6 +184,7 @@ function resolveExplicit(
     case 'elevenlabs': return resolveElevenLabsLanguage(language);
     case 'openai': return resolveOpenAILanguage(language);
     case 'meta': return resolveMetaLanguageBias(language);
+    case 'gemini-transcribe': return resolveGeminiTranscribeLanguage(language);
   }
 }
 
@@ -651,6 +653,23 @@ const META_LANGUAGE_BIAS_BY_BASE: Readonly<Record<string, string>> = {
 function resolveMetaLanguageBias(language: string): Resolution {
   const name = META_LANGUAGE_BIAS_BY_BASE[primarySubtag(language)];
   return name ? { code: name } : NO_LOCALE;
+}
+
+// ---------------------------------------------------------------------------
+// Gemini 3.5 Transcribe — any well-formed tag, bare or region-qualified
+// ---------------------------------------------------------------------------
+
+// Google publishes "85+ languages" and no per-code list for this endpoint (the
+// catalog marks its codes `"unverified"`), so there is no allow-list to mirror:
+// guessing one would drop languages that work. What can be checked is the SHAPE.
+// A language, an optional script and an optional region pass; free text from the
+// Linux mode editor, the Local API or a restored backup (`en US`,
+// `English (US)`) is not a code and falls back to auto-detect (#3107).
+const LANGUAGE_TAG = /^[a-z]{2,3}(?:-[a-z]{4})?(?:-(?:[a-z]{2}|[0-9]{3}))?$/i;
+
+function resolveGeminiTranscribeLanguage(language: string): Resolution {
+  const tag = canonicalBcp47(language.trim());
+  return LANGUAGE_TAG.test(tag) ? { code: tag } : NO_LOCALE;
 }
 
 // ---------------------------------------------------------------------------

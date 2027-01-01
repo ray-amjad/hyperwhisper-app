@@ -1,5 +1,5 @@
 // The ordered docs tree: the one source for the sidebar, the prev/next links,
-// the breadcrumbs, generateStaticParams, the sitemaps and /docs/llms.txt.
+// the breadcrumbs, the sitemaps and /docs/llms.txt.
 // Adding a page means adding its .mdx under src/content/docs and one entry
 // here; tests/docs-content.test.ts fails when the two disagree.
 //
@@ -97,7 +97,7 @@ export const DOCS_NAV: DocGroup[] = [
   ]),
   group("Transcription & Models", [
     page("transcription-modes", "Transcription Modes"),
-    page("models", "Whisper & Parakeet Models: Sizes, Speed, Languages"),
+    page("models", "Download Whisper Models Locally: Sizes & All Models"),
     page("choosing-a-provider", "Providers"),
     page("api-keys", "API Keys"),
     page("custom-endpoints", "Custom OpenAI Endpoints (Ollama, LM Studio, OpenRouter)"),

@@ -1,4 +1,3 @@
-import { NextResponse } from "next/server";
 
 import { findAccountByKey, type AccountKeyRow } from "@/src/lib/db-layer";
 import { licenseErrorCode, licenseErrorDocs } from "@/src/lib/license-error-code";
@@ -33,10 +32,10 @@ import {
 export function invalidLicenseResponse(
   result: LicenseInvalid,
   headers?: Record<string, string>,
-): NextResponse {
+): Response {
   const code = licenseErrorCode(result.error);
 
-  return NextResponse.json(
+  return Response.json(
     {
       valid: false,
       error: result.error,

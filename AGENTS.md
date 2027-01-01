@@ -5,7 +5,7 @@
 > - Internal-only material stays **out**: `.claude/`, `.codex/`, `app/ios/`, `tasks/`, `notes/`, `plans/` are gitignored — keep them that way. **Exception:** `.claude/skills/` **is** tracked (repo-shareable skills ship with the project). Since it's public, treat everything under `.claude/skills/` like any other committed file: **no secrets, API keys, tokens, or personal paths** in a skill's `SKILL.md` or scripts. `.env` files inside skills stay gitignored — put secrets there (or in Infisical), never inline.
 > - HyperWhisper Cloud is the paid moat: entitlement is **enforced server-side**. Never add a client-side bypass, fake/test license key, or debug backdoor.
 
-HyperWhisper — macOS / Windows / iOS speech-to-text app with a Fly.io transcription backend, Next.js marketing site, which also serves the docs at /docs.
+HyperWhisper — macOS / Windows / iOS speech-to-text app with a Fly.io transcription backend, React Router and Hono marketing site, which also serves the docs at /docs.
 
 ## Project map
 
@@ -13,7 +13,7 @@ HyperWhisper — macOS / Windows / iOS speech-to-text app with a Fly.io transcri
 - `app/windows` — Windows app (C# / WPF / .NET 10)
 - `app/ios` — iOS app
 - `hyperwhisper-cloud` — Fly.io edge transcription service
-- `nextjs` — Next.js marketing & license website
+- `nextjs` — React Router pages and Hono APIs on one Worker. Run npm ci in this directory. See the [switch and rollback procedure](nextjs/DEPLOY-CLOUDFLARE.md#switching-over-and-going-back).
 - `nextjs/src/content/docs` — documentation pages (MDX), served by `nextjs` at /docs
 - `shared-types` — TypeScript types shared across projects (Drizzle types)
 - `shared-backup` — Cross-platform backup schema (JSON Schema + CLAUDE.md)
@@ -32,6 +32,10 @@ HyperWhisper — macOS / Windows / iOS speech-to-text app with a Fly.io transcri
 **Run `bash tools/check.sh` on the exact commit and paste its last lines in the pull request.** GitHub runs no checks on a pull request or on `main`: only deploys, releases, a weekly dependency audit and a daily check of the download links. The script runs what the files you touched need.
 
 The macOS and Windows apps and the Linux package cannot be built in a sandbox. When you touched one, the last lines name the workflow to start by hand on your branch (`gh workflow run macos-ci.yml --ref <branch>`); it must be green on that commit before the merge.
+</important>
+
+<important if="you are writing or changing text that customers read: a screen, a message, an error, an email or a landing page">
+One idea per sentence. At most 40 words in one block (a paragraph, a list item, a card description). Say what to do first, and leave out how it works inside. Never cut a limit, a deadline, a price or a security warning to get there: use another short block. `node tools/check-copy-length.mjs` fails on new or reworded text that is longer. If a text must be longer, put `copy-length: <reason>` in a comment above it. Legal pages, blog posts, guides, comparison pages and lessons are not covered.
 </important>
 
 <important if="you are adding, rotating, or referencing any secret, API key, or credential">

@@ -6,11 +6,8 @@
  * returned it, so the caller got a server error AFTER the session was already
  * revoked.
  *
- * When Better Auth sends its own session-clearing cookies, the route must NOT
- * copy them: the real `nextCookies()` plugin (mocked away here) already wrote
- * them to Next's cookie store, and a hand copy wins Next's merge and loses
- * `Max-Age=0`. Only when Better Auth sends none does the route clear the
- * session cookie itself.
+ * Every clearing cookie has to reach the redirect with Max-Age=0.
+ * Fall back to the session cookie when Better Auth sends none.
  *
  * Better Auth is replaced at the module boundary, before the route is loaded,
  * so the route binds to the fake. Do not import the route path statically.
@@ -18,7 +15,7 @@
 import assert from "node:assert/strict";
 import { beforeEach, test } from "node:test";
 
-import { NextRequest } from "next/server";
+
 
 import { moduleMock, moduleUrl } from "./module-mock";
 
@@ -44,10 +41,10 @@ moduleMock.module(moduleUrl("../src/lib/auth.ts"), {
   },
 });
 
-const loadRoute = () => import("@/app/[locale]/user/auth/sign-out/route");
+const loadRoute = () => import("@/src/server/http/portal/sign-out/route");
 
 function signOutRequest(locale: string) {
-  const request = new NextRequest(
+  const request = new Request(
     `https://hyperwhisper.test/${locale}/user/auth/sign-out`,
     { method: "POST", headers: { cookie: "better-auth.session_token=abc" } },
   );
@@ -59,7 +56,7 @@ beforeEach(() => {
   betterAuthSetCookies = [];
 });
 
-test("redirects to the locale sign-in page without copying Better Auth's cookies", async () => {
+test("redirects to the locale sign-in page with every Better Auth clearing cookie", async () => {
   betterAuthSetCookies = [
     "better-auth.session_token=; Max-Age=0; Path=/; HttpOnly; Secure",
     "better-auth.session_data=; Max-Age=0; Path=/; HttpOnly; Secure",
@@ -75,9 +72,10 @@ test("redirects to the locale sign-in page without copying Better Auth's cookies
     response.headers.get("location"),
     "https://hyperwhisper.test/fr/user/sign-in",
   );
-  // nextCookies() delivers these in the running app; a copy here would
-  // replace them with versions that lost Max-Age=0.
-  assert.deepEqual(response.headers.getSetCookie(), []);
+  assert.deepEqual(response.headers.getSetCookie(), [
+    "better-auth.session_token=; Path=/; Max-Age=0; HttpOnly; Secure",
+    "better-auth.session_data=; Path=/; Max-Age=0; HttpOnly; Secure",
+  ]);
   assert.equal(signOutCalls.length, 1);
   assert.equal(signOutCalls[0].asResponse, true);
   assert.equal(

@@ -5,6 +5,7 @@ import { roundUpToTenth } from './utils';
 import {
   applyKeytermsSurcharge,
   ASSEMBLYAI_SYNC_USD_PER_MINUTE,
+  SONIOX_AUDIO_USD_PER_HOUR,
   dearestModel,
   defaultModelRow,
   findModelRow,
@@ -520,8 +521,14 @@ export function computeMistralTranscriptionCost(durationSeconds: number, model?:
   return computeRowDurationCost(findModelRow('mistral', model) ?? defaultModelRow('mistral'), durationSeconds);
 }
 
-export function computeSonioxTranscriptionCost(durationSeconds: number, contextTextTokens: number = 0): number {
-  const audioAndOutput = (durationSeconds / 60) * perMinuteRate(defaultModelRow('soniox'));
+export function computeSonioxTranscriptionCost(
+  durationSeconds: number,
+  contextTextTokens: number = 0,
+  outcome: 'speech' | 'no_speech' = 'speech',
+): number {
+  const audioAndOutput = outcome === 'no_speech'
+    ? (durationSeconds / 3600) * SONIOX_AUDIO_USD_PER_HOUR
+    : (durationSeconds / 60) * perMinuteRate(defaultModelRow('soniox'));
   const contextCost = Math.max(0, contextTextTokens) * sonioxContextText().usdPerToken;
   return roundUsd(audioAndOutput + contextCost);
 }

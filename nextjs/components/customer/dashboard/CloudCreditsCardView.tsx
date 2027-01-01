@@ -1,5 +1,4 @@
-"use client";
-
+import { ErrorMessage } from "@/components/ui/ErrorMessage";
 import { ErrorReveal } from "@/components/ErrorReveal";
 import { Spinner } from "@/components/ui/Spinner";
 import {
@@ -66,6 +65,8 @@ export interface CloudCreditsCardLabels {
 
 export interface CloudCreditsCardViewProps {
   totalCredits: number;
+  /** The page's locale, which groups the balance like the labels around it. */
+  locale: string;
   /** False hides the whole buy block — and with it the error region. */
   canTopUp: boolean;
   tiers: readonly CloudCreditsTierView[];
@@ -115,6 +116,7 @@ export interface CloudCreditsCardViewProps {
  */
 export default function CloudCreditsCardView({
   totalCredits,
+  locale,
   canTopUp,
   tiers,
   labels,
@@ -134,7 +136,7 @@ export default function CloudCreditsCardView({
       <div className="mb-5">
         <p className={`${LABEL} mb-2`}>{labels.title}</p>
         <p className="text-[34px] sm:text-[40px] font-semibold leading-none tracking-[-0.035em] text-white tabular-nums">
-          {totalCredits.toLocaleString()}
+          {totalCredits.toLocaleString(locale)}
         </p>
         {/* No `> 0` test here. The wrapper already made that call and a null
             string IS the answer — same shape as `tier.minutesLabel` below. */}
@@ -147,7 +149,9 @@ export default function CloudCreditsCardView({
 
       {canTopUp && (
         <>
-          <div className="grid grid-cols-3 gap-2.5">
+          {/* Two columns on a small screen, as on /credits: a third of it is
+              narrower than "Individuell" and the longer words for Custom. */}
+          <div className="grid grid-cols-2 gap-2.5 md:grid-cols-3">
             {tiers.map((tier) => {
               const isLoading = loadingTier === tier.amount;
               const isDisabled = loadingTier !== null;
@@ -183,7 +187,7 @@ export default function CloudCreditsCardView({
             {/* Custom amount: toggles an inline input below the tier grid. */}
             <button
               aria-pressed={showCustom}
-              className={`${TILE} ${showCustom ? TILE_ON : TILE_OFF}`}
+              className={`${TILE} col-span-2 md:col-span-1 ${showCustom ? TILE_ON : TILE_OFF}`}
               disabled={loadingTier !== null}
               onClick={onToggleCustom}
             >
@@ -238,13 +242,7 @@ export default function CloudCreditsCardView({
               reveals instead of arriving in one frame; the mt-2 stays inside
               the clip, so a closed wrapper takes no space. */}
           <ErrorReveal>
-            {error && (
-              <div className="mt-2">
-                <span className="text-rose-300 text-sm" role="alert">
-                  {error}
-                </span>
-              </div>
-            )}
+            {error && <ErrorMessage className="mt-2">{error}</ErrorMessage>}
           </ErrorReveal>
         </>
       )}

@@ -124,7 +124,14 @@ public sealed class VocabularyViewModel : ViewModelBase
         if (item == null) { Status.Failure("vocabulary.no_selection", "Select a vocabulary item to delete."); return; }
         try
         {
-            if (await _repository.DeleteAsync(item.Id, cancellationToken)) { Items.Remove(item); Status.Success("Vocabulary deleted"); }
+            if (await _repository.DeleteAsync(item.Id, cancellationToken))
+            {
+                Items.Remove(item);
+                // The row being edited is gone: let it go the way a not-found delete does below, or the
+                // next save writes its id back (#3066).
+                if (_selected?.Id == item.Id) { _selected = null; Notify(nameof(Selected)); }
+                Status.Success("Vocabulary deleted");
+            }
             else
             {
                 // Issue #2749: another writer removed the row, so Items no longer matches the
@@ -178,16 +185,8 @@ public sealed class VocabularyViewModel : ViewModelBase
     /// <summary>What the last successful import did; null before one.</summary>
     public VocabularyImportResult? LastImport { get; private set; }
 
-    private string Text(string key, string english, params object?[] arguments)
-    {
-        string? template;
-        // A head's localizer may throw on a key it lacks (Linux GetRequired); English then.
-        try { template = Localize?.Invoke(key); }
-        catch (Exception) { template = null; }
-        if (string.IsNullOrEmpty(template)) template = english;
-        try { return arguments.Length == 0 ? template : string.Format(System.Globalization.CultureInfo.CurrentCulture, template, arguments); }
-        catch (FormatException) { return string.Format(System.Globalization.CultureInfo.InvariantCulture, english, arguments); }
-    }
+    private string Text(string key, string english, params object?[] arguments) =>
+        LocalizedText.Format(Localize, key, english, arguments);
 
     /// <summary>
     /// Imports a CSV or TXT file (#2409; the extension picks the format) and merges it into the

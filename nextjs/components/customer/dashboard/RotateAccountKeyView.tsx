@@ -1,3 +1,4 @@
+import { ErrorMessage } from "@/components/ui/ErrorMessage";
 import { ErrorReveal } from "@/components/ErrorReveal";
 import { Spinner } from "@/components/ui/Spinner";
 import {
@@ -54,7 +55,7 @@ export interface KeyActionRefusal<M> {
 }
 
 /**
- * What a refused rotation leaves on screen, by tRPC error code. Pure, so the
+ * What a refused rotation leaves on screen, by screen API error code. Pure, so the
  * rules are tested directly:
  * - CONFLICT (rotated elsewhere): the panel CLOSES and the key is refetched,
  *   so a second Confirm can never rotate the key the user just installed.
@@ -350,9 +351,7 @@ export default function RotateAccountKeyView({
         {notice}
       </p>
       <ErrorReveal className="" open={Boolean(shownError)}>
-        <p className="pt-1.5 text-xs text-rose-300 empty:hidden" role="alert">
-          {shownError}
-        </p>
+        <ErrorMessage className="mt-1.5">{shownError}</ErrorMessage>
       </ErrorReveal>
     </div>
   );

@@ -131,6 +131,15 @@ test("every MDX component a page uses exists", () => {
   }
 });
 
+test("shortcut chords use inline code with platform separators", () => {
+  const invalidShortcut =
+    /\*\*(?:⌘|⌥|⌃|⇧|Ctrl\+)[^*]*\*\*|`(?:⌘|⌥|⌃|⇧) [^`]+`|`Ctrl [A-Za-z]`/;
+
+  for (const [slug, raw] of Array.from(sources)) {
+    assert.doesNotMatch(raw, invalidShortcut, slug);
+  }
+});
+
 function headingIds(raw: string): Set<string> {
   const slugger = new GithubSlugger();
   const ids = new Set<string>();
@@ -194,12 +203,14 @@ test("the models page targets Whisper vs Parakeet, sizes, and the latest Whisper
 
   assert.equal(
     data.title,
-    "Whisper & Parakeet Models: Sizes, Speed, Languages",
+    "Download Whisper Models Locally: Sizes & All Models",
   );
-  assert.match(data.description, /Whisper models/i);
-  assert.match(data.description, /Parakeet vs Whisper/i);
-  assert.match(data.description, /latest Whisper model/i);
-  assert.match(data.description, /DirectML/i);
+  assert.match(data.description, /Download Whisper models/i);
+  assert.match(data.description, /78 MB/);
+  assert.match(data.description, /3\.1 GB/);
+  assert.match(data.description, /on-device/i);
+  assert.match(data.description, /Model Library/i);
+  assert.match(data.description, /click Download/i);
   assert.ok(ids.has("models-hyperwhisper-ships-at-a-glance"));
   assert.ok(ids.has("whisper-vs-parakeet"), "missing Whisper vs Parakeet heading");
   assert.ok(ids.has("latest-whisper-model"), "missing latest Whisper model heading");
@@ -207,12 +218,17 @@ test("the models page targets Whisper vs Parakeet, sizes, and the latest Whisper
   assert.match(raw, /https:\/\/www\.hyperwhisper\.com\/en\/download/);
   assert.match(raw, /ggml-large-v3-turbo\.bin/);
   assert.match(raw, /DirectML/);
+  assert.match(raw, /\| Size on disk \| Speed \/ accuracy \| Local vs cloud \|/);
+  assert.match(raw, /\*\*Whisper Base\*\* \| 148 MB/);
+  assert.match(raw, /\*\*Whisper Medium\*\* \| 1\.5 GB/);
+  assert.match(raw, /\*\*HyperWhisper Cloud\*\*.*\| Cloud \|/);
+  assert.match(raw, /How to download/);
 });
 
 test("every docs page emits Organization, WebSite, TechArticle and BreadcrumbList JSON-LD", async () => {
   const { docsPageJsonLd } = await import("../lib/docs/json-ld");
   const page = readFileSync(
-    fileURLToPath(new URL("../app/docs/[[...slug]]/page.tsx", import.meta.url)),
+    fileURLToPath(new URL("../app/routes/docs/page.tsx", import.meta.url)),
     "utf8",
   );
 
@@ -266,4 +282,24 @@ test("the Cloud error codes page has every code the license routes link to", () 
     codes.filter((code) => !page.includes(`\n### ${code}\n`)),
     [],
   );
+});
+
+test("no page embeds one of the removed Loom videos (#3298)", () => {
+  for (const [slug, source] of Array.from(sources)) {
+    assert.doesNotMatch(source, /loom\.com/i, slug);
+  }
+});
+
+test("each provider that lost its video says where to get a key (#3298)", () => {
+  const sections = (sources.get("api-keys") ?? "").split(/^### /m);
+
+  for (const provider of ["OpenAI", "Groq", "Deepgram", "Assembly AI", "Anthropic", "Google Gemini"]) {
+    const section = sections.find((s) => s.startsWith(`${provider}\n`));
+
+    assert.match(
+      section ?? "",
+      /\n\nGet your API key at \[[^\]]+\]\(https:\/\/[^)]+\)\.\n/,
+      provider,
+    );
+  }
 });

@@ -28,18 +28,7 @@ const mutations = {
     file: VIEW,
     describe: 'delete the role="alert" region from the View',
     expect: "cloud-credits-card-view + cloud-credits-card-error-state",
-    apply: (s) =>
-      s.replace(
-        `            {error && (
-              <div className="mt-2">
-                <span className="text-rose-300 text-sm" role="alert">
-                  {error}
-                </span>
-              </div>
-            )}
-`,
-        "",
-      ),
+    apply: (s) => s.replace("{error && <ErrorMessage", "{false && <ErrorMessage"),
   },
   b: {
     file: VIEW,
@@ -433,7 +422,17 @@ function runOne(key) {
   let exitCode = 0;
 
   try {
-    output = execFileSync("npm", ["test"], {
+    output = execFileSync(
+      process.argv.includes("--focused") ? process.execPath : "npm",
+      process.argv.includes("--focused")
+        ? ["--import", "tsx", "--experimental-test-module-mocks", "--test",
+            "tests/abandoned-redirect.test.ts",
+            "tests/buy-credits-seam.test.ts",
+            "tests/cloud-credits-card-error-state.test.ts",
+            "tests/cloud-credits-card-view.test.ts",
+            "tests/cloud-credits-card-wiring.test.ts",
+          ]
+        : ["test"], {
       encoding: "utf8",
       stdio: ["ignore", "pipe", "pipe"],
     });

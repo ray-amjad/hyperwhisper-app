@@ -23,7 +23,7 @@ import { magicLinkClient } from "better-auth/client/plugins";
  *     `allowedMediaTypes: ["application/json"]`
  *     (`better-auth/dist/api/index.mjs`), and `better-call/dist/utils.mjs`
  *     throws `415 UNSUPPORTED_MEDIA_TYPE` for a request that carries a body
- *     stream with no `Content-Type`. Next.js hands a POST route handler a
+ *     stream with no `Content-Type`. The runtime can hand a POST route handler a
  *     (possibly empty) body stream, so this fires on every refresh.
  *  5. `session-atom.mjs` wraps that POST in a bare `try { … } catch {}`, so the
  *     415 is swallowed and the stale, un-refreshed GET result is kept. No

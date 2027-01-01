@@ -1,6 +1,4 @@
-import { MetadataRoute } from "next";
-
-import { docsSitemapEntries } from "@/lib/docs/sitemap";
+import { docsSitemapEntries, type SitemapEntry } from "@/lib/docs/sitemap";
 import { SITE_URL } from "@/lib/site-metadata";
 import { getAllBlogPosts } from "@/src/content/blog";
 import {
@@ -9,18 +7,12 @@ import {
   locales,
 } from "@/src/i18n/locales";
 
-// Rebuilt hourly from the database, like the pages it lists. Without this the
-// sitemap is rendered once and never again, and the build has
-// no database, so it would hold only the code blog posts until the next
-// revalidatePath from the add-blog-post webhook. scripts/cf-build.mjs also
-// keeps that build-time render out of the deployed cache. A failed
-// revalidation throws (src/content/blog.ts) and keeps the last good copy.
-export const revalidate = 3600;
-
-export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+// The edge cache refreshes this list after 60 seconds. Let database
+// failures propagate so a failed refresh preserves the last good copy.
+export default async function sitemap(): Promise<SitemapEntry[]> {
   const baseUrl = SITE_URL;
 
-  // Each path must be app/[locale]<path>/page.tsx and render on every locale;
+  // Each path must be a marketing route and render on every locale;
   // tests/sitemap-routes.test.ts fails tools/check.sh when one does not.
   const pages = [
     "", // home page
@@ -35,10 +27,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     "/legal/refund-policy",
   ];
 
-  const sitemap: MetadataRoute.Sitemap = [];
+  const sitemap: SitemapEntry[] = [];
 
   // lastmod is omitted here on purpose. `new Date()` made every localized URL
-  // look freshly updated on each hourly revalidate, so Google ignored lastmod
+  // look freshly updated on each refresh, so Google ignored lastmod
   // for the whole sitemap — including rewritten blog posts.
   pages.forEach((page) => {
     locales.forEach((locale) => {
@@ -74,7 +66,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.6,
   });
 
-  // The docs (app/docs): English only with no locale prefix, so no
+  // The docs (app/routes/docs): English only with no locale prefix, so no
   // alternates. One entry per page in lib/docs/nav.ts, the same list
   // /docs/sitemap.xml serves.
   sitemap.push(...docsSitemapEntries());

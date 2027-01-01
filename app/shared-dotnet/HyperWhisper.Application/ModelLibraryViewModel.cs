@@ -1,7 +1,10 @@
 using System.Collections.ObjectModel;
+using System.Net;
+using System.Net.Sockets;
 using System.Windows.Input;
 using HyperWhisper.ModelManagement;
 using HyperWhisper.ModelReadiness;
+using HyperWhisper.PortableApplication.Persistence;
 
 namespace HyperWhisper.PortableApplication.ViewModels;
 
@@ -13,9 +16,11 @@ public sealed class ManagedModelViewModel : ViewModelBase
     private ReadinessState _readiness;
     private string? _readinessDetail;
 
-    public ManagedModelViewModel(ModelCapability capability, ManagedModel? model, bool installed)
+    public ManagedModelViewModel(ModelCapability capability, ManagedModel? model, bool installed,
+        PortableCustomPostProcessingEndpoint? customEndpoint = null)
     {
         Capability = capability ?? throw new ArgumentNullException(nameof(capability));
+        CustomEndpoint = customEndpoint;
         Model = model;
         _installed = installed;
         _readiness = capability.Deployment == ModelDeployment.Local
@@ -26,6 +31,10 @@ public sealed class ManagedModelViewModel : ViewModelBase
 
     public ModelCapability Capability { get; }
     public ManagedModel? Model { get; }
+
+    /// <summary>The user's own endpoint behind this row, or null on every catalog row.</summary>
+    public PortableCustomPostProcessingEndpoint? CustomEndpoint { get; }
+    public bool IsCustomEndpoint => CustomEndpoint is not null;
     public string Id => Capability.Key;
     public string ModelId => Capability.ModelId;
     /// <summary>
@@ -48,6 +57,8 @@ public sealed class ManagedModelViewModel : ViewModelBase
     {
         get
         {
+            // The user typed this name, so nothing is stripped from it.
+            if (IsCustomEndpoint) return Capability.DisplayName;
             var name = Capability.DisplayName.Replace(" (Recommended)", "", StringComparison.Ordinal);
             // 3. The on-device rows are spelled "Nemotron 3.5 Streaming (Multilingual)" and
             //    "Parakeet v2 (English)". Windows prints only the name and puts the language in
@@ -65,7 +76,8 @@ public sealed class ManagedModelViewModel : ViewModelBase
     /// null. Windows shows exactly these two pills on its on-device rows.
     /// </summary>
     public string? LanguageTag =>
-        Capability.DisplayName.EndsWith(" (English)", StringComparison.Ordinal) ? "EN"
+        IsCustomEndpoint ? null
+        : Capability.DisplayName.EndsWith(" (English)", StringComparison.Ordinal) ? "EN"
         : Capability.DisplayName.EndsWith(" (Multilingual)", StringComparison.Ordinal) ? "Multilingual"
         : null;
 
@@ -131,6 +143,8 @@ public sealed class ManagedModelViewModel : ViewModelBase
         ["gemini-transcribe"] = "Gemini",
         ["cerebras"] = "Cerebras",
         ["meta"] = "Meta",
+        // What Windows prints on a custom endpoint's row (ModelLibraryManager.BuildCustomEndpointRows).
+        ["custom"] = "OpenAI-compatible",
     };
 
     public string ProviderName =>
@@ -144,6 +158,41 @@ public sealed class ManagedModelViewModel : ViewModelBase
         : Capability.ProviderId;
 
     /// <summary>
+    /// The line under the name: the provider, or the model and address of a custom endpoint. macOS
+    /// (ModelLibraryView.customEndpointRow) prints the address first, on a row as wide as the page.
+    /// This column is narrower and cuts the end off, so the model comes first and stays readable.
+    /// </summary>
+    public string SubtitleText => CustomEndpoint is { } endpoint
+        ? $"{endpoint.ModelName} • {DisplayUrl(endpoint.EndpointUrl)}"
+        : ProviderName;
+
+    /// <summary>
+    /// macOS' CustomPostProcessingEndpoint.displayURL: no scheme, at most 40 characters.
+    /// </summary>
+    private static string DisplayUrl(string? url)
+    {
+        var display = FullDisplayUrl(url);
+        return display.Length > 40 ? display[..37] + "..." : display;
+    }
+
+    /// <summary>
+    /// The whole address without its scheme. An imported URL can carry a password or a key in its
+    /// user info or query, so those are dropped as well.
+    /// </summary>
+    private static string FullDisplayUrl(string? url)
+    {
+        var display = (url ?? string.Empty)
+            .Replace("https://", "", StringComparison.OrdinalIgnoreCase)
+            .Replace("http://", "", StringComparison.OrdinalIgnoreCase);
+        var end = display.IndexOfAny(['?', '#']);
+        if (end >= 0) display = display[..end];
+        var slash = display.IndexOf('/');
+        var at = (slash < 0 ? display : display[..slash]).LastIndexOf('@');
+        if (at >= 0) display = display[(at + 1)..];
+        return display;
+    }
+
+    /// <summary>
     /// The bare logo name for the row's 32px avatar tile, or null when no PNG ships for this
     /// provider. Null is the signal to draw <see cref="ProviderMonogram"/> instead; it must not
     /// be turned into an image path. Windows does the same at LibraryModel.cs:122-126.
@@ -152,7 +201,7 @@ public sealed class ManagedModelViewModel : ViewModelBase
     {
         get
         {
-            var name = ProviderAssets.AssetNameFor(Capability.ProviderId);
+            var name = ProviderAssets.AssetNameFor(IsCustomEndpoint ? "openai" : Capability.ProviderId);
             return ProviderAssets.Exists(name) ? name : null;
         }
     }
@@ -244,7 +293,10 @@ public sealed class ManagedModelViewModel : ViewModelBase
     public string DownloadSizeText => IsLocal && Capability.ApproximateSizeBytes is { } bytes
         ? $"{bytes / 1_000_000d:F0} MB"
         : string.Empty;
-    public string DetailToolTip => string.Join(" · ", new[] { ProviderName, ModelId, Size, CapabilitySummary }
+    /// <summary>The row's tooltip. On an endpoint's row it is the whole line under the name, uncut.</summary>
+    public string DetailToolTip => CustomEndpoint is { } endpoint
+        ? $"{endpoint.ModelName} • {FullDisplayUrl(endpoint.EndpointUrl)}"
+        : string.Join(" · ", new[] { ProviderName, ModelId, Size, CapabilitySummary }
         .Where(part => !string.IsNullOrWhiteSpace(part)));
 
     /// <summary>
@@ -280,7 +332,8 @@ public sealed class ManagedModelViewModel : ViewModelBase
     public bool IsLocal => Capability.Deployment == ModelDeployment.Local;
     public bool CanDownload => IsLocal && Model is not null && !Installed;
     public bool CanDelete => IsLocal && Model is not null && Installed;
-    public bool NeedsCredential => !IsLocal && Capability.CredentialAccount is not null;
+    // A custom endpoint's key is optional and is edited with the endpoint, never on the API keys page.
+    public bool NeedsCredential => !IsLocal && !IsCustomEndpoint && Capability.CredentialAccount is not null;
 
     public bool Installed
     {
@@ -413,6 +466,49 @@ public sealed class ModelLibraryViewModel : ViewModelBase, IDisposable
         }
     }
     public ObservableCollection<ManagedModelViewModel> Items { get; } = new();
+
+    /// <summary>
+    /// Replaces the custom endpoint rows. Every stored endpoint gets one, even when its URL breaks the
+    /// strict rule (an imported backup can carry such a URL), because its row is the only place to
+    /// repair or delete it.
+    /// </summary>
+    public void SetCustomEndpoints(IReadOnlyList<PortableCustomPostProcessingEndpoint> endpoints)
+    {
+        ArgumentNullException.ThrowIfNull(endpoints);
+        if (_allItems.Where(item => item.IsCustomEndpoint).Select(item => item.CustomEndpoint!)
+            .SequenceEqual(endpoints)) return;
+        _allItems.RemoveAll(item => item.IsCustomEndpoint);
+        foreach (var endpoint in endpoints)
+        {
+            // Windows counts a server on this machine or network as offline and installed.
+            var isLocal = IsLocalEndpoint(endpoint.EndpointUrl);
+            _allItems.Add(new ManagedModelViewModel(new ModelCapability(
+                $"custom/{endpoint.Id:D}", endpoint.Name ?? string.Empty, "custom", endpoint.ModelName ?? string.Empty,
+                isLocal ? ModelDeployment.Local : ModelDeployment.Cloud, ModelWorkload.Text, ModelSurface.CustomEndpoint,
+                SupportsCustomVocabulary: false, SupportsAllLanguages: true, SupportedLanguages: [],
+                SupportsStreaming: false, ByokEligible: true, RequiresCredential: false),
+                model: null, installed: isLocal, endpoint));
+        }
+        ApplyView();
+    }
+
+    /// <summary>The same rule as Windows' ModelLibraryManager.IsLocalEndpoint.</summary>
+    private static bool IsLocalEndpoint(string? url)
+    {
+        if (!Uri.TryCreate(url, UriKind.Absolute, out var uri)) return false;
+        if (uri.IsLoopback) return true;
+        var host = uri.Host.TrimEnd('.');
+        if (host.EndsWith(".local", StringComparison.OrdinalIgnoreCase)) return true;
+        if (!IPAddress.TryParse(host, out var address)) return false;
+        if (IPAddress.IsLoopback(address)) return true;
+        return address.AddressFamily switch
+        {
+            AddressFamily.InterNetwork => address.GetAddressBytes() is
+                [10, ..] or [172, >= 16 and <= 31, ..] or [192, 168, ..] or [169, 254, ..],
+            AddressFamily.InterNetworkV6 => address.IsIPv6LinkLocal || address.IsIPv6SiteLocal,
+            _ => false,
+        };
+    }
 
     public ManagedModelViewModel? Selected { get => _selected; set { if (Set(ref _selected, value)) RaiseCommands(); } }
     public string SearchText { get => _searchText; set { if (Set(ref _searchText, value ?? string.Empty)) ApplyView(); } }
@@ -582,12 +678,15 @@ public sealed class ModelLibraryViewModel : ViewModelBase, IDisposable
     public async Task RefreshSelectedReadinessAsync(CancellationToken cancellationToken = default)
     {
         var target = Selected;
-        if (target is null || _readiness is null) return;
+        if (target is null || target.IsCustomEndpoint || _readiness is null) return;
         await RefreshAsync([target], cancellationToken);
     }
 
     public Task RefreshVisibleReadinessAsync(CancellationToken cancellationToken = default)
-        => _readiness is null ? Task.CompletedTask : RefreshAsync(Items.ToArray(), cancellationToken);
+        => _readiness is null ? Task.CompletedTask : RefreshAsync(
+            // There is no content-free probe for a user's own server, so checking its row could only
+            // ever paint it as a failure. The endpoint window has Test Connection.
+            Items.Where(item => !item.IsCustomEndpoint).ToArray(), cancellationToken);
 
     private IEnumerable<ManagedModelViewModel> RowsFor(ManagedModel model)
         => _allItems.Where(row => string.Equals(row.Model?.Id, model.Id, StringComparison.Ordinal));

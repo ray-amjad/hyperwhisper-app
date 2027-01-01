@@ -1,5 +1,3 @@
-"use client";
-
 import {
   Navbar as HeroUINavbar,
   NavbarContent,
@@ -11,12 +9,14 @@ import {
 } from "@heroui/navbar";
 import clsx from "clsx";
 import { Github } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { Link as RouterLink } from "react-router";
+import { useTranslations } from "use-intl";
 import {
   useEffect,
   useLayoutEffect,
   useRef,
   useState,
+  type ComponentProps,
   type CSSProperties,
 } from "react";
 
@@ -35,6 +35,27 @@ const SKY_TOP =
 
 const NAV_LINK =
   "rounded text-[14.5px] text-white/[.78] transition-colors hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--dusk-lav)]";
+
+/**
+ * A link whose href already has its locale. A page opens inside the app, so
+ * Back finds the page it left as it was (#3301). A section link stays a native
+ * <a>: client-side routing breaks anchor scrolling.
+ */
+function SiteLink({
+  href,
+  children,
+  ...props
+}: ComponentProps<"a"> & { href: string }) {
+  return href.includes("#") ? (
+    <a href={href} {...props}>
+      {children}
+    </a>
+  ) : (
+    <RouterLink to={href} {...props}>
+      {children}
+    </RouterLink>
+  );
+}
 
 /**
  * The site navbar. `overlay` (the homepage) lays it over the hero sky:
@@ -138,7 +159,7 @@ export const Navbar = ({ overlay = false }: { overlay?: boolean }) => {
   /*
     The latency and model-chooser pages are English-only — they 404 on every
     other locale — so their hrefs are the absolute /en/... and they are rendered
-    with a native <a>, never LocaleLink (which would prefix them into
+    with SiteLink, never LocaleLink (which would prefix them into
     /ja/en/latency). Labels are hardcoded for the same reason: the page each one
     opens is English either way.
   */
@@ -242,9 +263,9 @@ export const Navbar = ({ overlay = false }: { overlay?: boolean }) => {
       >
         <NavbarBrand as="li" className="gap-3 max-w-fit">
           {nativeLinks ? (
-            <a className={brandClassName} href={siteHref("/")}>
+            <SiteLink className={brandClassName} href={siteHref("/")}>
               {brand}
-            </a>
+            </SiteLink>
           ) : (
             <LocaleLink className={brandClassName} href="/">
               {brand}
@@ -253,12 +274,8 @@ export const Navbar = ({ overlay = false }: { overlay?: boolean }) => {
         </NavbarBrand>
       </NavbarContent>
 
-      {/*
-        IMPORTANT: Use native <a> tags for anchor links (/#features, /#pricing, /#faq).
-        The leading "/" ensures navigation to the home page first when on other pages.
-        Do NOT use LocaleLink/Link from next-intl for hash navigation.
-        next-intl's Link breaks anchor scrolling by using client-side routing.
-      */}
+      {/* The leading "/" of /#features and the like opens the home page first
+          when on another page. */}
       {/*
         NavbarContent already renders a <ul>, so the links are its <li>s directly. A <ul> nested
         here made the outer list hold one <ul> and no items, and a screen reader announced the
@@ -274,10 +291,10 @@ export const Navbar = ({ overlay = false }: { overlay?: boolean }) => {
           <NavbarItem key={item.href}>
             {/* One transition property and its own focus ring, so the
                 colour hover never snaps (#848) and a keyboard user sees
-                where they are (a native <a> has no HeroUI focus ring). */}
-            <a className={NAV_LINK} href={item.href}>
+                where they are (a plain link has no HeroUI focus ring). */}
+            <SiteLink className={NAV_LINK} href={item.href}>
               {item.label}
-            </a>
+            </SiteLink>
           </NavbarItem>
         ))}
       </NavbarContent>
@@ -347,17 +364,17 @@ export const Navbar = ({ overlay = false }: { overlay?: boolean }) => {
             : ({ "--navbar-height": `${menuTop}px` } as CSSProperties)
         }
       >
-        {/* Use native <a> for anchor links and already-localed hrefs, LocaleLink for page routes */}
+        {/* SiteLink for sections and already-localed hrefs, LocaleLink for page routes */}
         {navMenuItems.map((item, index) => (
           <NavbarMenuItem key={`${item}-${index}`}>
             {item.href.includes("#") || "raw" in item ? (
-              <a
+              <SiteLink
                 className="text-white/80 hover:text-white transition-colors text-lg"
                 href={item.href}
                 onClick={closeMenu}
               >
                 {item.label}
-              </a>
+              </SiteLink>
             ) : (
               <LocaleLink
                 className="text-white/80 hover:text-white transition-colors text-lg"

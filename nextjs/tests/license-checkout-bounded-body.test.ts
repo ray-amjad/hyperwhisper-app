@@ -18,7 +18,6 @@
  */
 import { afterEach, beforeEach, describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { NextRequest } from "next/server";
 
 import { accountKeyRow } from "./account-key-fixture";
 import { moduleMock, moduleUrl } from "./module-mock";
@@ -32,6 +31,7 @@ const rows = new Map<string, AccountKeyRow>();
 
 moduleMock.module(moduleUrl("../src/lib/db-layer.ts"), {
   namedExports: {
+    findAccountById: async () => null,
     findAccountByKey: async (key: string) => {
       dbCalls.push("findAccountByKey");
       return rows.get(key) ?? null;
@@ -45,7 +45,7 @@ moduleMock.module(moduleUrl("../src/lib/db-layer.ts"), {
     },
     deductCreditBalance: async (_userId: string, amount: number) => {
       dbCalls.push("deductCreditBalance");
-      return 4_200 - amount;
+      return { status: "applied", balance: 4_200 - amount, deductedAmount: amount };
     },
     updateAccountKey: async () => {
       dbCalls.push("updateAccountKey");
@@ -104,7 +104,7 @@ const OVERSIZE = 17 * 1024;
 interface RouteCase {
   name: string;
   path: string;
-  load: () => Promise<{ POST: (req: NextRequest) => Promise<Response> }>;
+  load: () => Promise<{ POST: (req: Request) => Promise<Response> }>;
   /** A small body that today gets the route's normal success reply. */
   body: Record<string, unknown>;
   /** Asserts the success reply for `body`. */
@@ -115,7 +115,7 @@ const ROUTES: RouteCase[] = [
   {
     name: "POST /api/license/activate",
     path: "/api/license/activate",
-    load: () => import("@/app/api/license/activate/route"),
+    load: () => import("@/src/server/http/api/license/activate/route"),
     body: { license_key: KEY },
     expectOk: (json) => {
       assert.equal(json.valid, true);
@@ -125,14 +125,14 @@ const ROUTES: RouteCase[] = [
   {
     name: "POST /api/license/validate",
     path: "/api/license/validate",
-    load: () => import("@/app/api/license/validate/route"),
+    load: () => import("@/src/server/http/api/license/validate/route"),
     body: { license_key: KEY, device_id: "device-1", device_name: "Mac" },
     expectOk: (json) => assert.deepEqual(json, { valid: true }),
   },
   {
     name: "POST /api/license/credits",
     path: "/api/license/credits",
-    load: () => import("@/app/api/license/credits/route"),
+    load: () => import("@/src/server/http/api/license/credits/route"),
     body: { license_key: KEY, amount: 100 },
     expectOk: (json) => {
       assert.equal(json.credits_remaining, 4_100);
@@ -142,7 +142,7 @@ const ROUTES: RouteCase[] = [
   {
     name: "POST /api/checkout/credits",
     path: "/api/checkout/credits",
-    load: () => import("@/app/api/checkout/credits/route"),
+    load: () => import("@/src/server/http/api/checkout/credits/route"),
     body: { amount: 5 },
     expectOk: (json) =>
       assert.deepEqual(json, { checkoutUrl: "https://checkout.stripe.test/c/1" }),
@@ -197,17 +197,17 @@ function streamRequest(
   path: string,
   body: ReadableStream<Uint8Array>,
   headers: Record<string, string> = {},
-): NextRequest {
-  return new NextRequest(`https://hyperwhisper.test${path}`, {
+): Request {
+  return new Request(`https://hyperwhisper.test${path}`, {
     method: "POST",
     headers: { "content-type": "application/json", ...headers },
     body,
     duplex: "half",
-  } as ConstructorParameters<typeof NextRequest>[1] & { duplex: "half" });
+  } as ConstructorParameters<typeof Request>[1] & { duplex: "half" });
 }
 
-function postRequest(path: string, body: Record<string, unknown>): NextRequest {
-  return new NextRequest(`https://hyperwhisper.test${path}`, {
+function postRequest(path: string, body: Record<string, unknown>): Request {
+  return new Request(`https://hyperwhisper.test${path}`, {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify(body),

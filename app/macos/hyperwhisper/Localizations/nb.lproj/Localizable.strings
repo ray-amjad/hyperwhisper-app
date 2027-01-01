@@ -73,7 +73,7 @@
 // MARK: - App Messages
 "app.unknown.error" = "En ukjent feil oppstod";
 "app.microphone.permission.message" = "HyperWhisper trenger tilgang til mikrofonen din for å transkribere lyd.\n\nGå til Systeminnstillinger > Personvern og sikkerhet > Mikrofon og aktiver tilgang for HyperWhisper.";
-"app.recordings.location.message" = "HyperWhisper lagrer opptak til en mappe i Dokumenter slik at de er enkle å finne: Dokumenter/hyperwhisper/recordings. macOS kan be om tillatelse første gang vi prøver å lagre der. Hvis du heller ikke vil gi tilgang, kan vi lagre opptak i en privat appmappe i stedet.";
+"app.recordings.location.message" = "Opptak lagres i Documents/hyperwhisper/recordings, så de er enkle å finne. macOS kan be om tillatelse første gang.\n\nDu kan bruke en privat appmappe i stedet.";
 
 // MARK: - Settings
 
@@ -711,7 +711,7 @@ Rediger disse modusene for å velge en annen modell før du fjerner den.";
 "modes.postProcessing.sectionTitle" = "Etterbehandling";
 "modes.postProcessing.modeLabel" = "Modus";
 "modes.postProcessing.modeTitle" = "Etterbehandling";
-"modes.postProcessing.modeDescription" = "Velg hvordan transkripsjoner behandles:\n\n• Av: Ingen etterbehandling, rå transkripsjon\n• Sky (AI): AI-drevet forbedring (krever internett)\n• Lokal: Bruker en enhetsintern LLM som Gemma via llama.cpp\n\nSkybehandling sender tekst til den valgte AI-leverandøren. Lokal modus forblir på maskinen din, men krever at den lokale serveren kjører.";
+"modes.postProcessing.modeDescription" = "Av: rå transkripsjon.\n\nSky (AI): AI forbedrer teksten. Krever internett og sender teksten til den valgte AI-leverandøren.\n\nLokal: En modell på Mac-en, som Gemma, forbedrer teksten. Den forblir på maskinen din, men krever at den lokale serveren kjører.";
 "modes.postProcessing.providerLabel" = "Leverandør";
 "modes.postProcessing.apiKeyMissing" = "%@ API-nøkkel ikke konfigurert. Legg den til i Innstillinger for å aktivere etterbehandling.";
 "modes.postProcessing.configure" = "Konfigurer i Innstillinger";

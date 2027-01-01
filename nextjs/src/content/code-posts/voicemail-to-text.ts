@@ -166,7 +166,7 @@ export const voicemailToText: BlogPost = {
   locale: "en",
   slug: "voicemail-to-text",
   frontMatter: {
-    title: "Voicemail to Text on Android and iPhone (2026)",
+    title: "Voicemail to Text on Android and iPhone ({{YEAR}})",
     description:
       "Voicemail to text on Android and iPhone: Live Voicemail, Google Phone, Samsung, Verizon and AT&T. Export audio to a computer — not an App Store app.",
     date: "2026-12-11T16:00:00.000Z",

@@ -136,7 +136,7 @@
       },
       "apiKey": {
         "question": "需要为 API 访问付费吗？",
-        "answer": "以下提供商需要你自备 API 密钥：Groq、SpaceXAI Grok、OpenAI、Deepgram、AssemblyAI、ElevenLabs、Mistral、Soniox、Google Gemini。部分提供商会给新用户免费额度；Deepgram 提供 $200，AssemblyAI 提供 $50。长期来看，这比任何订阅都更划算。\n\n你也可以使用内置的 HyperWhisper Cloud，无需 API 密钥，按量计费。\n\n同时，本地离线模式不需要任何 API 密钥，而且完全免费。"
+        "answer": "你可以使用 Groq、SpaceXAI Grok、OpenAI、Deepgram、AssemblyAI、ElevenLabs、Mistral、Soniox 和 Google Gemini 的自有密钥。\n\n部分服务会向新用户赠送免费积分：Deepgram $200，AssemblyAI $50。长期来看，自有密钥的费用比任何订阅都低很多。\n\n没有密钥？使用 HyperWhisper Cloud，按量付费。或者使用完全免费的本地离线模式。"
       },
       "languages": {
         "question": "支持哪些语言？",
@@ -156,7 +156,7 @@
       },
       "cloud": {
         "question": "什么是 HyperWhisper Cloud？",
-        "answer": "HyperWhisper Cloud 是内置的云端转录服务，专为想要快速上手、不太熟悉技术的用户打造。\n\n它采用即用即付的积分制。你最低只需充值 $5（每 $1 可换 1,000 积分），而且只在转录时才会消耗。你第一次购买积分时会自动创建你的 Account Key，因此无需再额外购买任何东西。\n    \nHyperWhisper Cloud 提供 12 个转录提供商，从 Groq Whisper 到 ElevenLabs Scribe v2（请参阅[完整列表与费率](https://hyperwhisper.com/docs/cloud-credits)）。新安装会从 ElevenLabs Scribe v2 开始。后处理会自动进行，新安装会从 Claude Haiku 5.5 开始。除了你消耗了多少积分之外，我们不存储任何其他数据，而且我们已在所有上游提供商处替你选择退出模型训练。详情请参阅我们的[数据隐私指南](https://hyperwhisper.com/docs/data-privacy)。\n\n积分按提供商自身的处理成本计费——转录不加价。结账时会加收固定 6% 的支付处理费，并以独立项目显示。未使用的积分将于 12 个月后过期（见下文）。\n\n为了让你安心，整个应用都采用 Apache-2.0 开源——包括 Cloud 后端在内。你可以[在 GitHub 上](https://github.com/ray-amjad/hyperwhisper-app/tree/main/hyperwhisper-cloud)阅读在你的应用与我们代理连接的提供商之间运行的每一行代码。"
+        "answer": "内置云端转录，助你快速开始。\n\n**价格：**按量付费，$5 起（每 $1 可得 1,000 积分），转录不加价。结账时加收固定 6% 的支付处理费，并单独显示。未使用的积分将在 12 个月后过期。\n\n**开始：**首次购买会创建你的 Account Key。\n\n**模型：**12 家转录提供商（参见[完整列表与费率](https://hyperwhisper.com/docs/cloud-credits)）。新安装默认使用 ElevenLabs Scribe v2，Claude Haiku 5.5 会自动润色文本。\n\n**隐私：**除了你消耗的积分数量，我们不存储其他内容。我们已在使用的每家上游提供商处为你关闭模型训练。请参阅[数据隐私指南](https://hyperwhisper.com/docs/data-privacy)。\n\n**开源：**应用和 Cloud 后端采用 Apache-2.0 许可。到 [GitHub](https://github.com/ray-amjad/hyperwhisper-app/tree/main/hyperwhisper-cloud) 阅读代码。"
       },
       "dataTraining": {
         "question": "我的语音数据会被用于训练 AI 模型吗？",
@@ -164,7 +164,7 @@
       },
       "lifetime": {
         "question": "有订阅制吗？",
-        "answer": "没有——永远不会有。HyperWhisper 是一款你拥有的开源应用，而不是你租用的订阅服务。免费下载，并永远免费使用本地离线转录。当你需要零设置的云端转录时，HyperWhisper Cloud 采用简单的即用即付积分制——只在需要时才充值，没有月费，也没有任何需要取消的东西。"
+        "answer": "不，永远不会。下载应用，永久免费使用离线转录。\n\n想要免设置的云端转录？需要时购买 HyperWhisper Cloud 积分即可。没有月费，也无需取消任何服务。"
       },
       "deviceLimit": {
         "question": "我的账户密钥可以在多少台设备上使用？",
@@ -180,7 +180,7 @@
       },
       "creditExpiry": {
         "question": "我的 Cloud 积分会过期吗？",
-        "answer": "会——积分在购买后 12 个月过期。这是标准的会计与责任保障措施，也是 OpenAI、Google、Anthropic 与 OpenRouter 等提供商采用的同一套 12 个月政策。当你转录时，最旧的积分总是最先被消耗，因此最接近过期的积分会比任何较新的充值更早被使用。"
+        "answer": "是的，购买后 12 个月过期。\n\n我们始终先消耗最旧的积分。"
       },
       "dataStorage": {
         "question": "你们会存储我的音频或转录内容吗？",
@@ -256,7 +256,7 @@
     "linuxInstallCommandLabel": "Debian 安装命令",
     "linuxInputGroupNote": "在 X11 上，全局快捷键无需加入该组即可使用。在 GNOME 和 KDE Plasma 的 Wayland 会话中，全局快捷键需要 input 组，而自动粘贴在所有桌面环境中都需要它。加入该组后，请注销并重新登录。",
     "aptTitle": "自行托管 APT 仓库",
-    "aptBody": "Linux 版本还附带一个静态 APT 仓库归档。HyperWhisper 目前不运营公共 APT 端点；有关签名的自托管设置、桌面配套组件、隐私详情和卸载方法，请参阅 Linux 安装指南。",
+    "aptBody": "HyperWhisper 目前不运营公共 APT 端点；有关签名的自托管设置、桌面配套组件、隐私详情和卸载方法，请参阅 Linux 安装指南。",
     "linuxGuideCta": "阅读 Linux 安装指南",
     "learnMoreLinux": "进一步了解 Linux 版 HyperWhisper",
     "heroLead": "免费且开源。选择你的平台。",
@@ -386,9 +386,9 @@
   },
   "cloudCreditsCard": {
     "title": "Cloud Credits",
-    "minutesRemaining": "剩余约 {minutes} 分钟",
+    "minutesRemaining": "剩余约 {minutes, number} 分钟",
     "creditsCount": "{count, number} 积分",
-    "minutes": "约 {minutes} 分钟",
+    "minutes": "约 {minutes, number} 分钟",
     "custom": "自定义",
     "customSub": "你的金额",
     "topUp": "充值"
@@ -410,6 +410,7 @@
     "sendLink": "给我发送登录链接",
     "sendingLink": "正在发送…",
     "linkSent": "登录链接已发送。请从收件箱打开链接，然后重新生成密钥。",
+    "linkLimited": "请使用最新邮件中的链接，或在 15 分钟后重试。",
     "linkFailed": "无法发送登录链接，请重试。",
     "errorUnavailable": "此密钥已无法再重新生成。其当前状态显示在上方。",
     "delete": "删除密钥",
@@ -447,6 +448,39 @@
     "newKeyDone": "我已保存",
     "topUpNeedsEmail": "如需在此购买积分，请先退出登录，再通过发送到你邮箱的链接登录。",
     "billingNeedsEmail": "如需打开 Stripe 账单门户，请先退出登录，再通过发送到你邮箱的链接登录。"
+  },
+  "accountDashboard": {
+    "pageTitle": "我的账户",
+    "loadFailed": "无法加载账户。请重试。",
+    "title": "控制台",
+    "loading": "正在加载账户密钥...",
+    "noKeys": "未找到账户密钥",
+    "getKey": "获取账户密钥",
+    "needHelp": "需要帮助吗？",
+    "accountKeys": "账户密钥",
+    "showKey": "显示账户密钥",
+    "hideKey": "隐藏账户密钥",
+    "copyKey": "复制到剪贴板",
+    "active": "有效",
+    "inactive": "无效",
+    "copyFailed": "复制失败，请显示密钥后手动复制",
+    "purchases": "积分购买记录",
+    "credits": "{count, plural, other {# 积分}}",
+    "expired": "已于 {date} 到期",
+    "expires": "{date} 到期",
+    "refunded": "已退款",
+    "creditsRefunded": "已退还 {count, number} 积分",
+    "creditsLeft": "剩余 {count, number}",
+    "showFewer": "收起",
+    "showAll": "显示全部（{count, number}）",
+    "billing": "账单与发票",
+    "opening": "正在打开",
+    "portalFailed": "无法打开账单门户。请重试。",
+    "noStripeHistory": "未找到 Stripe 账单记录。",
+    "portal": "{provider} 门户",
+    "signOut": "退出登录",
+    "signingOut": "正在退出登录...",
+    "signOutFailed": "退出登录失败，请重试。"
   },
   "openSource": {
     "heading": "开源，无所隐藏。",
@@ -543,5 +577,17 @@
   },
   "legal": {
     "onThisPage": "本页内容"
+  },
+  "switchAccount": {
+    "title": "你想为哪个账户充值？",
+    "otherAccount": "此链接对应的账户与你当前登录的账户不同。",
+    "unconfirmed": "我们无法确认此链接是否对应你当前登录的账户。",
+    "linkAccount": "链接中的账户",
+    "currentAccount": "当前登录账户",
+    "switch": "切换账户",
+    "switching": "正在退出登录…",
+    "stay": "继续使用此账户",
+    "switchHelp": "切换后，你会在此处退出登录，然后通过邮箱重新登录。",
+    "switchFailed": "退出登录失败，请重试。"
   }
 }

@@ -178,6 +178,7 @@ export const creditGrants = sqliteTable(
       .references(() => user.id, { onDelete: "cascade" }),
     sourceType: text("source_type").notNull(),
     sourceId: text("source_id").notNull(),
+    topUpReceiptState: text("top_up_receipt_state"),
     originalAmount: credits("original_amount").notNull(),
     remainingAmount: credits("remaining_amount").notNull(),
     refundedAmount: credits("refunded_amount").notNull().default("0"),
@@ -267,6 +268,18 @@ export const stripeProcessedEvents = sqliteTable(
     ),
   ],
 );
+
+export const stripePaymentReviews = sqliteTable("stripe_payment_reviews", {
+  stripeSessionId: text("stripe_session_id").primaryKey(),
+  reason: text("reason").notNull(),
+  amountTotal: integer("amount_total"),
+  currency: text("currency"),
+  creditAmount: integer("credit_amount").notNull(),
+  accountKeyId: text("account_key_id"),
+  keyHint: text("key_hint"),
+  alertedAt: instant("alerted_at"),
+  createdAt: instantNow("created_at"),
+});
 
 export const sttLatencySamples = sqliteTable(
   "stt_latency_samples",

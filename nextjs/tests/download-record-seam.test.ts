@@ -6,14 +6,15 @@
  * rate limit, the disposable-domain block and its subdomain walk, the two
  * failures the mutation swallows on purpose, and the appcast fallback.
  *
- * The last block runs the REAL router through tRPC's `callTRPCProcedure`, with
+ * The last block runs the REAL router through Hono's request helper, with
  * only its modules replaced (`mock.module`), so the wiring in `download.ts`
  * (the real disposable list, `fetch`, the origin) is proved too.
  */
 import assert from "node:assert/strict";
 import test, { afterEach, beforeEach, describe } from "node:test";
 
-import { TRPCError, callTRPCProcedure, type AnyRouter } from "@trpc/server";
+import { ApiError } from "../src/lib/api/errors";
+import { callDownload } from "./download-screen";
 
 import {
   createAppcastReader,
@@ -70,6 +71,7 @@ function recorder(
     getDisposableDomains: async () => new Set(domains),
     upsertEmail: async (row) => {
       calls.upserts.push(row);
+      return true;
     },
     sendWelcomeEmail: async (data) => {
       calls.welcomeEmails.push(data.customerEmail);
@@ -80,7 +82,6 @@ function recorder(
     }),
     origin: ORIGIN,
     supportEmail: "support@example.test",
-    welcomeVideoUrl: "https://video.example.test/welcome",
     ...source,
   });
   return { calls, record: (email: string) => record({ email, headers: new Headers({ "x-real-ip": "203.0.113.9" }) }) };
@@ -88,7 +89,7 @@ function recorder(
 
 async function rejectsWith(work: Promise<unknown>, code: string, message: string) {
   await assert.rejects(work, (error: unknown) => {
-    assert.ok(error instanceof TRPCError, `expected a TRPCError, got ${String(error)}`);
+    assert.ok(error instanceof ApiError, `expected a ApiError, got ${String(error)}`);
     assert.equal(error.code, code);
     assert.equal(error.message, message);
     return true;
@@ -162,7 +163,7 @@ describe("download recorder (#774)", () => {
     assert.deepEqual(calls.welcomeEmails, ["user@example.com"]);
   });
 
-  test("an upsertEmail that throws still returns success and still sends the welcome email", async () => {
+  test("a failed insert still allows the download but sends no welcome", async () => {
     const welcomeEmails: string[] = [];
     const { record } = recorder({
       upsertEmail: async () => {
@@ -181,7 +182,7 @@ describe("download recorder (#774)", () => {
       message: "Email recorded successfully",
       downloadUrl: FIRST_DMG,
     });
-    assert.deepEqual(welcomeEmails, ["visitor@example.org"]);
+    assert.deepEqual(welcomeEmails, []);
     assert.ok(errors.some((line) => line.startsWith("Error storing email:")), errors.join("\n"));
   });
 
@@ -221,6 +222,7 @@ moduleMock.module(moduleUrl("../src/lib/db-layer.ts"), {
   namedExports: {
     upsertEmail: async () => {
       routerCalls.upserts += 1;
+      return true;
     },
   },
 });
@@ -231,11 +233,9 @@ moduleMock.module(moduleUrl("../lib/services/email.ts"), {
         customerEmail: string;
         supportEmail: string;
         downloadUrl: string;
-        loomVideoUrl: string;
       }) => {
-        const video = new URL(data.loomVideoUrl);
         routerCalls.welcomeEmails.push(
-          `${data.customerEmail} ${data.supportEmail} ${data.downloadUrl} ${video.origin}${video.pathname.split("/").slice(0, 2).join("/")}`,
+          `${data.customerEmail} ${data.supportEmail} ${data.downloadUrl}`,
         );
         return { success: true };
       },
@@ -259,20 +259,9 @@ moduleMock.module(moduleUrl("../src/env/server.mjs"), {
   },
 });
 
-// A variable specifier, loaded after the mocks above so it binds to them.
-const DOWNLOAD_PATH = "../server/api/routers/download.ts";
 
 async function callRouter(path: string, type: "query" | "mutation", input?: unknown) {
-  const { downloadRouter } = await import(DOWNLOAD_PATH);
-  return callTRPCProcedure({
-    router: downloadRouter as unknown as AnyRouter,
-    path,
-    getRawInput: async () => input,
-    ctx: { headers: new Headers({ "x-real-ip": "203.0.113.7" }), user: null, isAdmin: false },
-    type,
-    signal: undefined,
-    batchIndex: 0,
-  });
+  return callDownload(path,type,input);
 }
 
 describe("download router wiring (#774)", () => {
@@ -311,7 +300,7 @@ describe("download router wiring (#774)", () => {
     });
     assert.equal(routerCalls.upserts, 1);
     assert.deepEqual(routerCalls.welcomeEmails, [
-      `visitor@example.org help@example.test ${ORIGIN}/download https://www.loom.com/share`,
+      `visitor@example.org help@example.test ${ORIGIN}/download`,
     ]);
 
     assert.deepEqual(await callRouter("getLatestUrl", "query"), { downloadUrl: FIRST_DMG });

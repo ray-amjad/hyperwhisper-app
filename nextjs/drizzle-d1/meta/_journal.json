@@ -29,6 +29,27 @@
       "when": 1798548418193,
       "tag": "0003_temporary_keys",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1798556509921,
+      "tag": "0004_stripe_payment_reviews",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "6",
+      "when": 1798665516754,
+      "tag": "0005_credit_deductions",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1798694036010,
+      "tag": "0006_top_up_receipt",
+      "breakpoints": true
     }
   ]
 }

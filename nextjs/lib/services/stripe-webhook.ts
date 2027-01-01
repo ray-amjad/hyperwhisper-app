@@ -4,10 +4,13 @@ import { stripe } from "@/lib/clients/stripe";
 import { emailService } from "@/lib/services/email";
 import { generateLicenseKey } from "@/lib/services/license-key";
 import { emailTag } from "@/lib/shared/redact";
+import { holdPaymentForReview } from "@/lib/services/payment-review-alert";
 import { refundedCreditsTotal } from "@/lib/services/credit-refund";
-import { CREDITS_PER_DOLLAR } from "@/app/api/checkout/credits/validation";
+import { CREDITS_PER_DOLLAR } from "@/src/server/http/api/checkout/credits/validation";
 import type { AccountKeyRow } from "@/src/lib/db-layer";
 import { ACCOUNT_KEY_DELETED_STATUS } from "@/lib/account-key-limits";
+import { maskAccountKey } from "@/src/lib/account-key-fingerprint";
+import { ACCOUNT_NOT_FOUND, findPaymentReview } from "@/src/lib/payment-reviews";
 import {
   dbErrorCode,
   dbErrorConstraint,
@@ -22,6 +25,9 @@ import {
   insertAccountKey,
   getOrCreateUser,
   grantCreditsForStripeEvent,
+  hasPendingTopUpReceipt,
+  claimTopUpReceipt,
+  finishTopUpReceipt,
   refundCreditGrant,
   hasProcessedStripeObject,
   getCreditBalance,
@@ -44,7 +50,7 @@ const accountKeyId = z.string().uuid();
  * 3. by the session's Stripe customer. Checkouts opened before the id was
  *    written carry only the string, which a rotation kills, but every top-up
  *    checkout runs under the customer cached on its key row
- *    (`app/api/checkout/credits/route.ts`), and a rotation keeps that. Used
+ *    (`src/server/http/api/checkout/credits/route.ts`), and a rotation keeps that. Used
  *    only when every row billed to that customer belongs to one user, since
  *    credits are the user's; the newest granted row wins.
  */
@@ -64,7 +70,7 @@ async function findTopUpAccount(
 
   if (byKey) return liveSiblingIfDeleted(byKey);
 
-  const customerId = getStripeCustomerId(session.customer);
+  const customerId = stripeId(session.customer);
 
   if (!customerId) return null;
 
@@ -72,7 +78,7 @@ async function findTopUpAccount(
 
   if (rows.length === 0) return null;
   // Ambiguous: the credits could land on the wrong user. Left unresolved, so
-  // the webhook answers 500 and the event surfaces for manual review.
+  // the payment is held for a person (#3020).
   if (new Set(rows.map((r) => r.userId)).size > 1) return null;
 
   return rows.find((r) => r.status === "granted") ?? rows[0];
@@ -82,9 +88,9 @@ async function findTopUpAccount(
  * A top-up checkout opened on a key the owner has since deleted from the
  * dashboard lands on the same user's newest live key instead: credits belong
  * to the user, not the key, and the owner always keeps one live key. Any
- * other status (revoked, refunded) is returned as is, and the top-up refuses
- * it as before. With no live sibling (an admin revoked the rest), the deleted
- * row is returned and refused too.
+ * other status (revoked, refunded) is returned as is, and the top-up is held
+ * for a person. With no live sibling (an admin revoked the rest), the deleted
+ * row is returned and held too.
  */
 async function liveSiblingIfDeleted(
   row: AccountKeyRow,
@@ -98,16 +104,16 @@ async function liveSiblingIfDeleted(
   return live ?? row;
 }
 
-/** Why a top-up's key row could not be found, for logs (never the full key). */
+/** Why a refunded top-up's key row could not be found, for logs (never the full key). */
 function missingTopUpAccount(licenseKey: string): string {
   return `top-up licence ${licenseKey.substring(0, 7)}... not found by row id, key or Stripe customer (deleted, or its key was rotated)`;
 }
 
-function getStripeCustomerId(
-  customer: Stripe.Checkout.Session["customer"]
+/** The id of a Stripe object that an event names or carries in full. */
+function stripeId(
+  value: string | { id: string } | null | undefined,
 ): string | null {
-  if (typeof customer === "string") return customer;
-  return customer?.id ?? null;
+  return typeof value === "string" ? value : (value?.id ?? null);
 }
 
 /**
@@ -196,19 +202,51 @@ async function handleCreditTopUp(
     `Processing credit top-up: ${creditAmount} credits for license ${licenseKey.substring(0, 7)}...`
   );
 
+  // Already in a person's hands (#3020): they refund or grant it themselves, so
+  // a key that works again meanwhile must not be credited as well.
+  const held = await findPaymentReview(session.id);
   const license = await findTopUpAccount(session);
 
-  if (!license) {
-    throw new Error(missingTopUpAccount(licenseKey));
-  }
+  // The money is taken and there is nowhere to put the credits: no account, or
+  // a key whose credits could not be spent. Asking Stripe to try again would
+  // change nothing, so the payment is saved for a person to decide.
+  if (held || !license || license.status !== "granted") {
+    // Read after the account: a delivery that credited this payment before the
+    // key stopped working is visible by now. Holding it would ask a person to
+    // refund or grant what the customer already has.
+    if (await hasProcessedStripeObject(session.id)) {
+      console.log(
+        `Credit top-up already processed for session ${session.id}, skipping`
+      );
+      return;
+    }
 
-  // Refuse to credit a non-granted (e.g. revoked) license: those credits would be
-  // unusable via /api/license/credits. Throw so the webhook returns non-2xx and the
-  // event surfaces for manual review/refund instead of silently crediting a dead row.
-  if (license.status !== "granted") {
-    throw new Error(
-      `Cannot grant credits to ${license.status} license: ${licenseKey.substring(0, 7)}...`
+    await holdPaymentForReview(
+      held ?? {
+        stripeSessionId: session.id,
+        reason: license?.status ?? ACCOUNT_NOT_FOUND,
+        amountTotal: session.amount_total ?? null,
+        currency: session.currency ?? null,
+        creditAmount,
+        accountKeyId:
+          license?.id ?? session.metadata?.account_key_id ?? null,
+        // Without a row: what the checkout carried, a hint already or (before
+        // #2012) the key.
+        keyHint: license
+          ? maskAccountKey(license.key)
+          : `${licenseKey.substring(0, 7)}…`,
+      },
+      {
+        paymentIntentId: stripeId(session.payment_intent),
+        customerEmail:
+          license?.email ??
+          session.customer_details?.email ??
+          session.customer_email ??
+          null,
+      },
     );
+
+    return;
   }
 
   // Idempotently record the checkout session and atomically grant credits.
@@ -218,40 +256,69 @@ async function handleCreditTopUp(
     stripeObjectId: session.id,
     userId: license.userId,
     creditAmount,
+    topUpReceipt: true,
     // Explicit (matches the mint path); the refund clawback resolves grants by
     // (sourceType, sourceId), so keep both paths writing the same provenance.
     sourceType: "stripe_credit_pack",
     sourceId: session.id,
   });
 
-  if (grantResult === "duplicate") {
+  if (grantResult === "processed") {
+    console.log(`Credits added: ${creditAmount} for session ${session.id}`);
+  } else if (!(await hasPendingTopUpReceipt(session.id, license.userId))) {
     console.log(
       `Credit top-up already processed for session ${session.id}, skipping`
     );
     return;
   }
 
-  console.log(`Credits added: ${creditAmount} for session ${session.id}`);
-
-  // Email a receipt with the amount added and the new balance.
-  const newBalance = await getCreditBalance(license.userId);
   const customerEmail = license.email;
   const customerName =
     session.customer_details?.name || customerEmail?.split("@")[0] || "Customer";
 
-  const emailResult = await emailService.sendCreditTopUp({
-    customerName,
-    customerEmail,
-    // The row's current key, not the checkout's: it may have been rotated.
-    licenseKey: license.key,
+  await sendTopUpReceipt(
+    session.id,
+    license,
     creditAmount,
-    newBalance,
-    productName: "HyperWhisper",
-    supportEmail: "hi@support.hyperwhisper.com",
-  });
+    customerEmail,
+    customerName,
+  );
+}
 
-  if (!emailResult.success) {
-    console.error(`Failed to send top-up email: ${emailResult.error}`);
+async function sendTopUpReceipt(
+  sessionId: string,
+  license: AccountKeyRow,
+  creditAmount: number,
+  customerEmail: string,
+  customerName: string,
+): Promise<void> {
+  // Leave the receipt pending if the balance read fails. Only one delivery
+  // can move it to sending, even if both deliveries read the balance.
+  const newBalance = await getCreditBalance(license.userId);
+  const grantId = await claimTopUpReceipt(sessionId, license.userId);
+
+  if (!grantId) return;
+
+  let sent = false;
+
+  try {
+    const emailResult = await emailService.sendCreditTopUp({
+      customerName,
+      customerEmail,
+      // The row's current key, not the checkout's: it may have been rotated.
+      licenseKey: license.key,
+      creditAmount,
+      newBalance,
+      productName: "HyperWhisper",
+      supportEmail: "hi@support.hyperwhisper.com",
+    });
+
+    sent = emailResult.success;
+    if (!sent) {
+      console.error(`Failed to send top-up email: ${emailResult.error}`);
+    }
+  } finally {
+    await finishTopUpReceipt(grantId, sent);
   }
 }
 
@@ -274,7 +341,7 @@ async function handleCreditMint(
   const customerEmail = session.customer_details?.email;
   const customerName =
     session.customer_details?.name || customerEmail?.split("@")[0] || "Customer";
-  const stripeCustomerId = getStripeCustomerId(session.customer);
+  const stripeCustomerId = stripeId(session.customer);
 
   if (!customerEmail) {
     throw new Error("No customer email in credit checkout session");
@@ -356,6 +423,8 @@ async function handleCreditMint(
     throw new Error(`Failed to resolve minted license for session ${session.id}`);
   }
 
+  const mintedByThisSession = license.stripeSessionId === session.id;
+
   // STEP 2: Grant the purchased credits (no included bundle on credit purchases).
   // Idempotent on session.id, so safe to run on every delivery.
   const grantResult = await grantCreditsForStripeEvent({
@@ -364,14 +433,16 @@ async function handleCreditMint(
     stripeObjectId: session.id,
     userId: license.userId,
     creditAmount,
+    topUpReceipt: !mintedByThisSession,
     sourceType: "stripe_credit_pack",
     sourceId: session.id,
   });
 
-  // Retry/duplicate delivery: credits already granted for this session — don't
-  // re-send the email. (Pooling resolves the same license by email each retry,
-  // so this guard is what keeps a re-delivery from emailing twice.)
-  if (grantResult === "duplicate") {
+  if (
+    grantResult === "duplicate" &&
+    (mintedByThisSession ||
+      !(await hasPendingTopUpReceipt(session.id, license.userId)))
+  ) {
     console.log(
       `Credit purchase already processed for session ${session.id}, skipping email`
     );
@@ -385,26 +456,19 @@ async function handleCreditMint(
   // it: a concurrent delivery of this same session can miss the session
   // lookup, then find the key the other delivery just minted by email, and
   // win the grant. It must still send the mint email (#2947).
-  const mintedByThisSession = license.stripeSessionId === session.id;
   if (!mintedByThisSession) {
-    console.log(
-      `Pooled ${creditAmount} credits into existing key ${license.key.substring(0, 7)}... for ${customerTag}`
-    );
-
-    const newBalance = await getCreditBalance(license.userId);
-    const emailResult = await emailService.sendCreditTopUp({
-      customerName,
-      customerEmail,
-      licenseKey: license.key,
-      creditAmount,
-      newBalance,
-      productName: "HyperWhisper",
-      supportEmail: "hi@support.hyperwhisper.com",
-    });
-
-    if (!emailResult.success) {
-      console.error(`Failed to send top-up email: ${emailResult.error}`);
+    if (grantResult === "processed") {
+      console.log(
+        `Pooled ${creditAmount} credits into existing key ${license.key.substring(0, 7)}... for ${customerTag}`,
+      );
     }
+    await sendTopUpReceipt(
+      session.id,
+      license,
+      creditAmount,
+      customerEmail,
+      customerName,
+    );
     return;
   }
 
@@ -575,10 +639,20 @@ async function reverseCreditCharge(
 const CREDIT_LEDGER_STARTED_AT_MS = 1781592905796; // 2026-06-16T06:55:05.796Z
 
 /**
+ * A paid top-up whose key does not work is held for review by its checkout
+ * event (#3020, live since 2026-12-30T01:28Z). Before that the event failed
+ * and Stripe stopped sending it after three days, so an older session may
+ * never get a grant or a hold.
+ */
+const TOP_UP_HOLDS_COVER_FROM_MS = Date.UTC(2026, 11, 27, 1, 28);
+
+/**
  * Why a refunded pack's missing grant will never exist, or null when it may
  * still be minted (#1834). Only facts the code can check count; no time window:
- * - a top-up whose licence row is missing or not granted (the top-up refuses
- *   to grant onto it, so its checkout event never grants);
+ * - a top-up held for a person, whatever its key looks like by now (#3020);
+ * - a top-up older than the holds whose licence row is missing or not granted.
+ *   A newer one is still open: its checkout event has yet to arrive, and would
+ *   grant the refunded credits if the account has a working key by then;
  * - a session created before the credit ledger (a `legacy_unknown` pack: the
  *   refund takes nothing back from that grant, as before #1801);
  * - a session whose completed event is already processed, yet no grant exists.
@@ -594,8 +668,16 @@ async function permanentMissingGrantReason(
     return "the pack was bought before the credit ledger (legacy_unknown grant)";
   }
 
+  if (await findPaymentReview(checkoutSession.id)) {
+    return "the payment was held for review and never credited";
+  }
+
   const licenseKey = checkoutSession.metadata?.license_key;
-  if (licenseKey) {
+  if (
+    licenseKey &&
+    createdMs !== null &&
+    createdMs < TOP_UP_HOLDS_COVER_FROM_MS
+  ) {
     const license = await findTopUpAccount(checkoutSession);
     if (!license) return missingTopUpAccount(licenseKey);
     if (license.status !== "granted") {

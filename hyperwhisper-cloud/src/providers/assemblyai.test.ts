@@ -1,18 +1,20 @@
 import { afterEach, beforeEach, describe, expect, mock, test } from 'bun:test';
+import { stubEnv } from '../test-support/env';
 import { couldRouteThroughSync, transcribeWithAssemblyAI } from './assemblyai';
 import { ProviderInputError, ProviderUnavailableError } from './types';
 import { captureNoSpeechEvent, captureProviderEvent } from './test-support';
 import { computeAssemblyAITranscriptionCost } from '../lib/cost-calculator';
 
 const originalFetch = globalThis.fetch;
+let restoreKey: () => void;
 
 beforeEach(() => {
-  process.env.ASSEMBLYAI_API_KEY = 'test-key';
+  restoreKey = stubEnv('ASSEMBLYAI_API_KEY', 'test-key');
 });
 
 afterEach(() => {
   globalThis.fetch = originalFetch;
-  delete process.env.ASSEMBLYAI_API_KEY;
+  restoreKey();
 });
 
 const SYNC_URL = 'https://sync.assemblyai.com/v1/transcribe';
@@ -106,6 +108,10 @@ describe('couldRouteThroughSync', () => {
     expect(couldRouteThroughSync({ ...eligible, language: 'AUTO' })).toBe(false);
   });
 
+  test.each(['-en', ' _en '])('an empty primary subtag in %s excludes sync', (language) => {
+    expect(couldRouteThroughSync({ ...eligible, language })).toBe(false);
+  });
+
   test('false for the medical domain', () => {
     expect(couldRouteThroughSync({ ...eligible, medical: true })).toBe(false);
   });
@@ -129,6 +135,7 @@ describe('transcribeWithAssemblyAI — sync fast path eligibility', () => {
     expect(calls).toEqual([{ url: SYNC_URL, method: 'POST' }]);
     expect(result.source).toBe('assemblyai');
     expect(result.model).toBe('universal-3-5-pro');
+    expect(result.language).toBe('en-US');
   });
 
   // The remaining eligibility gates are asserted by which endpoint gets hit

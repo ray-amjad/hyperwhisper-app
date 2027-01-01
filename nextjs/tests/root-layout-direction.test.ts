@@ -1,6 +1,6 @@
 /**
  * The document shell seam: `HtmlDocument` in `components/layout/HtmlDocument.tsx`
- * (#814), which `app/[locale]/layout.tsx` renders with its `params.locale`.
+ * (#814), which `app/routes/locale.tsx` renders with its `params.locale`.
  *
  * `tests/locale-direction.test.ts` covers the pure helpers in
  * `src/i18n/locales.ts`. It does NOT cover the thing issue #814 actually asks
@@ -18,6 +18,13 @@
  * and the defect in #814 is about the bytes on the wire.
  */
 import assert from "node:assert/strict";
+import {createRequire} from "node:module";
+import {pathToFileURL} from "node:url";
+import {moduleMock} from "./module-mock";
+
+moduleMock.module(pathToFileURL(createRequire(import.meta.url).resolve("react-router")).href, {
+  namedExports:{Links:()=>null,ScrollRestoration:()=>null,Scripts:()=>null}
+});
 import test from "node:test";
 import { renderToStaticMarkup } from "react-dom/server";
 

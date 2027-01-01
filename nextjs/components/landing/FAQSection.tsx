@@ -1,7 +1,5 @@
-"use client";
-
 import { Plus } from "lucide-react";
-import { useLocale, useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "use-intl";
 import { useState, type ReactElement } from "react";
 
 import { EYEBROW, H2, WRAP } from "./dusk";
@@ -11,21 +9,27 @@ import Reveal from "./Reveal";
 import { TEXT_LINK } from "@/components/text-link";
 import { isOffSiteHref, rewritePublicHref } from "@/lib/public-href";
 
-// Parse markdown links [text](url) and convert to JSX
+// Turns markdown links [text](url) and bold **text** into JSX.
 function parseMarkdownLinks(text: string, locale: string) {
   const parts: (string | ReactElement)[] = [];
-  const regex = /\[([^\]]+)\]\(([^)]+)\)/g;
+  const regex = /\[([^\]]+)\]\(([^)]+)\)|\*\*([^*]+)\*\*/g;
   let lastIndex = 0;
   let match: RegExpExecArray | null;
 
   while ((match = regex.exec(text)) !== null) {
-    // Add text before the link
+    // Add text before the match
     if (match.index > lastIndex) {
       parts.push(text.substring(lastIndex, match.index));
     }
 
-    // Add the link
-    const [, linkText, rawUrl] = match;
+    lastIndex = regex.lastIndex;
+
+    const [, linkText, rawUrl, boldText] = match;
+    if (boldText) {
+      parts.push(<strong key={`bold-${match.index}`}>{boldText}</strong>);
+      continue;
+    }
+
     const url = rewritePublicHref(rawUrl, locale);
     const offSite = isOffSiteHref(url);
 
@@ -39,8 +43,6 @@ function parseMarkdownLinks(text: string, locale: string) {
         {linkText}
       </a>,
     );
-
-    lastIndex = regex.lastIndex;
   }
 
   // Add remaining text

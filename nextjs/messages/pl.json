@@ -136,7 +136,7 @@
       },
       "apiKey": {
         "question": "Czy muszę płacić za dostęp do API?",
-        "answer": "Używasz własnego klucza API dla następujących dostawców: Groq, SpaceXAI Grok, OpenAI, Deepgram, AssemblyAI, ElevenLabs, Mistral, Soniox i Google Gemini. Niektórzy dostawcy oferują darmowe kredyty nowym użytkownikom; Deepgram oferuje $200, a AssemblyAI oferuje $50. W długim okresie wychodzi to znacznie taniej niż jakakolwiek subskrypcja. \n\nMożesz też korzystać z HyperWhisper Cloud (wbudowane), które nie wymaga klucza API i działa w modelu pay-as-you-go.\n\nPamiętaj jednak, że lokalny tryb offline działa bez żadnego klucza API i jest całkowicie darmowy."
+        "answer": "Możesz używać własnego klucza od Groq, SpaceXAI Grok, OpenAI, Deepgram, AssemblyAI, ElevenLabs, Mistral, Soniox i Google Gemini.\n\nNiektórzy oferują nowym użytkownikom bezpłatne kredyty: Deepgram $200, AssemblyAI $50. Własny klucz jest w dłuższej perspektywie znacznie tańszy niż dowolna subskrypcja.\n\nNie masz klucza? Korzystaj z HyperWhisper Cloud i płać za użycie. Możesz też używać lokalnego trybu offline, który jest całkowicie bezpłatny."
       },
       "languages": {
         "question": "Jakie języki są obsługiwane?",
@@ -156,7 +156,7 @@
       },
       "cloud": {
         "question": "Czym jest HyperWhisper Cloud?",
-        "answer": "HyperWhisper Cloud to wbudowana transkrypcja w chmurze przeznaczona dla mniej technicznych użytkowników, którzy chcą szybko zacząć.\n\nDziała na zasadzie kredytów płaconych w miarę użycia. Doładowujesz konto już od $5 (1 000 kredytów za $1) i wydajesz je tylko w trakcie transkrypcji. Pierwszy zakup kredytów automatycznie tworzy Twój Account Key, więc nie musisz kupować nic więcej.\n    \nHyperWhisper Cloud daje Ci 12 dostawców transkrypcji, od Groq Whisper po ElevenLabs Scribe v2 (zobacz [pełną listę i stawki](https://hyperwhisper.com/docs/cloud-credits)). Nowe instalacje zaczynają od ElevenLabs Scribe v2. Przetwarzanie końcowe jest automatyczne, a nowe instalacje zaczynają od Claude Haiku 5.5. Nie przechowujemy nic poza liczbą wykorzystanych przez Ciebie kredytów, a u każdego dostawcy, z którego korzystamy, wypisaliśmy Cię z trenowania modeli. Szczegóły znajdziesz w naszym [przewodniku po prywatności danych](https://hyperwhisper.com/docs/data-privacy).\n\nKredyty są wydawane po własnym koszcie przetwarzania dostawców — bez marży na transkrypcji. Przy płatności doliczana jest stała opłata za obsługę płatności w wysokości 6%, pokazywana jako osobna pozycja. Niewykorzystane kredyty wygasają po 12 miesiącach (zobacz poniżej).\n\nDla spokoju ducha cała aplikacja jest otwartoźródłowa na licencji Apache-2.0 — w tym backend Cloud. Możesz przeczytać każdą linię kodu, która działa pomiędzy Twoją aplikacją a dostawcami, do których pośredniczymy, [na GitHub](https://github.com/ray-amjad/hyperwhisper-app/tree/main/hyperwhisper-cloud)."
+        "answer": "Wbudowana transkrypcja w chmurze pozwala szybko zacząć.\n\n**Cena:** płatność za użycie, od $5 (1 000 kredytów za $1), bez narzutu na transkrypcję. Przy płatności doliczana jest stała opłata 6% za jej przetwarzanie, wykazana osobno. Niewykorzystane kredyty wygasają po 12 miesiącach.\n\n**Start:** pierwszy zakup tworzy Twój Account Key.\n\n**Modele:** 12 dostawców transkrypcji (zobacz [pełną listę i stawki](https://hyperwhisper.com/docs/cloud-credits)). Nowe instalacje zaczynają od ElevenLabs Scribe v2, a Claude Haiku 5.5 automatycznie poprawia tekst.\n\n**Prywatność:** nie przechowujemy niczego poza liczbą wykorzystanych przez Ciebie kredytów. Wyłączyliśmy Cię z trenowania modeli u każdego używanego przez nas dostawcy zewnętrznego. Zobacz nasz [przewodnik po prywatności danych](https://hyperwhisper.com/docs/data-privacy).\n\n**Otwarte oprogramowanie:** aplikacje i backend Cloud są objęte licencją Apache-2.0. Przeczytaj kod [na GitHubie](https://github.com/ray-amjad/hyperwhisper-app/tree/main/hyperwhisper-cloud)."
       },
       "dataTraining": {
         "question": "Czy moje dane głosowe będą używane do trenowania modeli AI?",
@@ -164,7 +164,7 @@
       },
       "lifetime": {
         "question": "Czy jest subskrypcja?",
-        "answer": "Nie — nigdy. HyperWhisper to otwartoźródłowa aplikacja, którą posiadasz, a nie subskrypcja, którą wynajmujesz. Pobierz ją za darmo i korzystaj z lokalnej, offline'owej transkrypcji bez żadnych kosztów na zawsze. Gdy zechcesz transkrypcji w chmurze bez konfiguracji, HyperWhisper Cloud to proste kredyty płacone w miarę użycia — doładowujesz tylko wtedy, gdy tego potrzebujesz, bez miesięcznych opłat i bez niczego do anulowania."
+        "answer": "Nie, nigdy. Pobierz aplikację i korzystaj z transkrypcji offline bezpłatnie, na zawsze.\n\nChcesz transkrypcji w chmurze bez konfiguracji? Kupuj kredyty HyperWhisper Cloud, gdy ich potrzebujesz. Bez miesięcznych opłat i bez konieczności rezygnacji."
       },
       "deviceLimit": {
         "question": "Na ilu urządzeniach mogę używać swojego klucza konta?",
@@ -180,7 +180,7 @@
       },
       "creditExpiry": {
         "question": "Czy moje kredyty Cloud wygasają?",
-        "answer": "Tak — kredyty wygasają 12 miesięcy po zakupie. To standardowe zabezpieczenie księgowe i odpowiedzialnościowe, identyczne z 12-miesięczną polityką stosowaną przez dostawców takich jak OpenAI, Google, Anthropic czy OpenRouter. Podczas transkrypcji najpierw zawsze wydawane są Twoje najstarsze kredyty, więc te najbliższe wygaśnięcia są wykorzystywane przed nowszymi doładowaniami."
+        "answer": "Tak, 12 miesięcy po zakupie.\n\nZawsze najpierw wykorzystujemy Twoje najstarsze kredyty."
       },
       "dataStorage": {
         "question": "Czy przechowujecie moje audio lub transkrypcje?",
@@ -256,7 +256,7 @@
     "linuxInstallCommandLabel": "Polecenie instalacji dla Debiana",
     "linuxInputGroupNote": "Na X11 globalne skróty działają bez niej. Na GNOME i KDE Plasma z Waylandem globalne skróty wymagają grupy input, a automatyczne wklejanie wymaga jej w każdym środowisku graficznym. Po dołączeniu do grupy wyloguj się i zaloguj ponownie.",
     "aptTitle": "Własne repozytorium APT",
-    "aptBody": "Wydania dla Linuxa zawierają też archiwum statycznego repozytorium APT. HyperWhisper nie prowadzi obecnie publicznego serwera APT; informacje o konfiguracji podpisanego, własnego repozytorium, komponentach desktopowych, prywatności i odinstalowaniu znajdziesz w przewodniku instalacji dla Linuxa.",
+    "aptBody": "HyperWhisper nie prowadzi obecnie publicznego serwera APT; informacje o konfiguracji podpisanego, własnego repozytorium, komponentach desktopowych, prywatności i odinstalowaniu znajdziesz w przewodniku instalacji dla Linuxa.",
     "linuxGuideCta": "Przeczytaj przewodnik instalacji dla Linuxa",
     "learnMoreLinux": "Dowiedz się więcej o HyperWhisper na Linuksie",
     "heroLead": "Darmowy i open source. Wybierz swoją platformę.",
@@ -386,9 +386,9 @@
   },
   "cloudCreditsCard": {
     "title": "Cloud Credits",
-    "minutesRemaining": "~{minutes} minut pozostało",
+    "minutesRemaining": "{minutes, plural, one {Pozostała ~# minuta} few {Pozostały ~# minuty} other {Pozostało ~# minut}}",
     "creditsCount": "{count, number} kredytów",
-    "minutes": "~{minutes} min",
+    "minutes": "~{minutes, number} min",
     "custom": "Niestandardowa",
     "customSub": "Twoja kwota",
     "topUp": "Doładuj"
@@ -410,6 +410,7 @@
     "sendLink": "Wyślij mi link do logowania",
     "sendingLink": "Wysyłanie…",
     "linkSent": "Link do logowania został wysłany. Otwórz go ze skrzynki odbiorczej, a następnie wygeneruj nowy klucz.",
+    "linkLimited": "Użyj linku z ostatniego e-maila lub spróbuj ponownie za 15 minut.",
     "linkFailed": "Nie udało się wysłać linku do logowania. Spróbuj ponownie.",
     "errorUnavailable": "Dla tego klucza nie można już wygenerować nowego. Jego aktualny stan jest widoczny powyżej.",
     "delete": "Usuń klucz",
@@ -447,6 +448,39 @@
     "newKeyDone": "Klucz zapisany",
     "topUpNeedsEmail": "Aby kupić tutaj kredyty, wyloguj się, a następnie zaloguj się za pomocą linku wysłanego na Twój e-mail.",
     "billingNeedsEmail": "Aby otworzyć portal rozliczeniowy Stripe, wyloguj się, a następnie zaloguj się za pomocą linku wysłanego na Twój e-mail."
+  },
+  "accountDashboard": {
+    "pageTitle": "Moje konto",
+    "loadFailed": "Nie udało się wczytać konta. Spróbuj ponownie.",
+    "title": "Panel",
+    "loading": "Wczytywanie kluczy konta...",
+    "noKeys": "Nie znaleziono kluczy konta",
+    "getKey": "Uzyskaj klucz konta",
+    "needHelp": "Potrzebujesz pomocy?",
+    "accountKeys": "Klucze konta",
+    "showKey": "Pokaż klucz konta",
+    "hideKey": "Ukryj klucz konta",
+    "copyKey": "Kopiuj do schowka",
+    "active": "Aktywny",
+    "inactive": "Nieaktywny",
+    "copyFailed": "Nie udało się skopiować. Pokaż klucz i skopiuj go ręcznie",
+    "purchases": "Zakupy kredytów",
+    "credits": "{count, plural, one {# kredyt} few {# kredyty} many {# kredytów} other {# kredytu}}",
+    "expired": "wygasły {date}",
+    "expires": "wygasają {date}",
+    "refunded": "Zwrócono",
+    "creditsRefunded": "Zwrócono {count, number}",
+    "creditsLeft": "Pozostało: {count, number}",
+    "showFewer": "Pokaż mniej",
+    "showAll": "Pokaż wszystko ({count, number})",
+    "billing": "Rozliczenia i faktury",
+    "opening": "Otwieranie",
+    "portalFailed": "Nie udało się otworzyć portalu rozliczeniowego. Spróbuj ponownie.",
+    "noStripeHistory": "Nie znaleziono historii rozliczeń w Stripe.",
+    "portal": "Portal {provider}",
+    "signOut": "Wyloguj się",
+    "signingOut": "Wylogowywanie...",
+    "signOutFailed": "Nie udało się wylogować. Spróbuj ponownie."
   },
   "openSource": {
     "heading": "Otwarty kod. Nie mamy nic do ukrycia.",
@@ -543,5 +577,17 @@
   },
   "legal": {
     "onThisPage": "Na tej stronie"
+  },
+  "switchAccount": {
+    "title": "Które konto chcesz doładować?",
+    "otherAccount": "Ten link dotyczy innego konta niż to, na którym jesteś zalogowany.",
+    "unconfirmed": "Nie udało się potwierdzić, że ten link dotyczy konta, na którym jesteś zalogowany.",
+    "linkAccount": "Konto z linku",
+    "currentAccount": "Jesteś zalogowany jako",
+    "switch": "Zmień konto",
+    "switching": "Wylogowywanie…",
+    "stay": "Zostań na tym koncie",
+    "switchHelp": "Zmiana konta wyloguje Cię tutaj. Następnie zalogujesz się przez e-mail.",
+    "switchFailed": "Nie udało się wylogować. Spróbuj ponownie."
   }
 }

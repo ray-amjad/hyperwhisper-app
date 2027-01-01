@@ -1,7 +1,7 @@
 /**
  * Test harness for the three public license endpoints:
- * `app/api/license/validate`, `app/api/license/activate` and
- * `app/api/license/deactivate`.
+ * `src/server/http/api/license/validate`, `src/server/http/api/license/activate` and
+ * `src/server/http/api/license/deactivate`.
  *
  * Those routes reach two collaborators at import time: the database layer
  * (`src/lib/db-layer.ts`) and the Cloudflare rate limiter
@@ -20,7 +20,6 @@
  * helpers are the only way the tests reach the routes. A test file that
  * imports a route path itself would bind to the real collaborators, so do not.
  */
-import { NextRequest } from "next/server";
 
 import { consoleSilencer, moduleMock, moduleUrl } from "./module-mock";
 
@@ -118,11 +117,11 @@ moduleMock.module(moduleUrl("../src/lib/db-layer.ts"), {
       return behaviour.rows.get(key) ?? null;
     },
     upsertDeviceValidation: async (
-      licenseKeyId: string,
+      license: AccountKeyRow,
       deviceId: string,
       deviceName?: string,
     ): Promise<void> => {
-      calls.upsertDeviceValidation.push({ licenseKeyId, deviceId, deviceName });
+      calls.upsertDeviceValidation.push({ licenseKeyId: license.id, deviceId, deviceName });
       if (behaviour.deviceTrackingError) throw behaviour.deviceTrackingError;
     },
     getCreditBalance: async (userId: string): Promise<number> => {
@@ -159,8 +158,8 @@ export function postRequest(
   path: string,
   body: unknown,
   headers: Record<string, string> = {},
-): NextRequest {
-  return new NextRequest(`https://hyperwhisper.test${path}`, {
+): Request {
+  return new Request(`https://hyperwhisper.test${path}`, {
     method: "POST",
     headers: { "content-type": "application/json", ...headers },
     body: typeof body === "string" ? body : JSON.stringify(body),
@@ -172,14 +171,14 @@ export function postRequest(
  * them. Tests call these, never `import` a route path directly.
  */
 export const loadValidateRoute = () =>
-  import("@/app/api/license/validate/route");
+  import("@/src/server/http/api/license/validate/route");
 export const loadActivateRoute = () =>
-  import("@/app/api/license/activate/route");
+  import("@/src/server/http/api/license/activate/route");
 export const loadDeactivateRoute = () =>
-  import("@/app/api/license/deactivate/route");
+  import("@/src/server/http/api/license/deactivate/route");
 export const loadAccountValidateRoute = () =>
-  import("@/app/api/account/validate/route");
+  import("@/src/server/http/api/account/validate/route");
 export const loadAccountActivateRoute = () =>
-  import("@/app/api/account/activate/route");
+  import("@/src/server/http/api/account/activate/route");
 export const loadAccountDeactivateRoute = () =>
-  import("@/app/api/account/deactivate/route");
+  import("@/src/server/http/api/account/deactivate/route");

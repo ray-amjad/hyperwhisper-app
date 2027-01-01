@@ -73,7 +73,7 @@
 // MARK: - App Messages
 "app.unknown.error" = "Bilinmeyen bir hata oluştu";
 "app.microphone.permission.message" = "HyperWhisper, sesi transkribe etmek için mikrofonunuza erişim gerektirir.\n\nLütfen Sistem Ayarları > Gizlilik ve Güvenlik > Mikrofon'a gidin ve HyperWhisper için erişimi etkinleştirin.";
-"app.recordings.location.message" = "HyperWhisper, kayıtları Belgeler klasöründeki bir klasöre kaydeder, böylece bulması kolay olur: Belgeler/hyperwhisper/recordings. ilk kez orada kaydetmeyi denediğimizde macOS izin isteyebilir. Erişim vermek istemiyorsanız, kayıtları bunun yerine özel bir uygulama klasöründe saklayabiliriz.";
+"app.recordings.location.message" = "Kayıtlar kolayca bulunabilmeleri için Documents/hyperwhisper/recordings konumuna kaydedilir. macOS ilk seferinde izin isteyebilir.\n\nBunun yerine özel bir uygulama klasörü kullanabilirsiniz.";
 
 // MARK: - Settings
 
@@ -711,7 +711,7 @@ Kaldırmadan önce farklı bir model seçmek için o modları düzenleyin.";
 "modes.postProcessing.sectionTitle" = "Son İşleme";
 "modes.postProcessing.modeLabel" = "Mod";
 "modes.postProcessing.modeTitle" = "Son İşleme";
-"modes.postProcessing.modeDescription" = "Transkripsiyon'ların nasıl işleneceğini seçin:\n\n• Kapalı: Son işleme yok, ham transkripsiyon\n• Bulut (Yapay Zekâ): Yapay zekâ destekli geliştirme (İnternet gerekir)\n• Yerel: llama.cpp aracılığıyla cihazda çalışan LLM kullanır\n\nBulut işlemesi metni seçili yapay zekâ sağlayıcısına gönderir. Yerel mod makinede kalır ancak yerel sunucunun çalıştırılmasını gerektirir.";
+"modes.postProcessing.modeDescription" = "Kapalı: ham transkripsiyon.\n\nBulut (AI): AI metni iyileştirir. İnternet gerekir ve metin seçtiğiniz AI sağlayıcısına gönderilir.\n\nYerel: Mac'inizdeki Gemma gibi bir model metni iyileştirir. Metin makinenizde kalır, ancak yerel sunucunun çalışıyor olması gerekir.";
 "modes.postProcessing.providerLabel" = "Sağlayıcı";
 "modes.postProcessing.apiKeyMissing" = "%@ API anahtarı yapılandırılmamıştır. Son işlemeyi etkinleştirmek için bunu Ayarlar'da ekleyin.";
 "modes.postProcessing.configure" = "Ayarlar'da Yapılandır";

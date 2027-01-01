@@ -20,7 +20,7 @@ import { PROVIDER_AUDIO_CAPS } from './audio-limits';
 import { computeAzureMaiTranscriptionCost } from '../lib/cost-calculator';
 import { resolveProviderLanguage } from './language-codes';
 import { getProviderDef } from '../lib/stt-models';
-import { AudioTooLargeError, ProviderUnavailableError, UnsupportedAudioFormatError } from './types';
+import { AudioTooLargeError, UnsupportedAudioFormatError } from './types';
 import type { ProviderRequestContext, TranscriptionResult } from './types';
 import {
   billableSeconds,
@@ -31,6 +31,7 @@ import {
   providerHttpError,
   splitVocabularyTerms,
   readJson200,
+  readTranscriptText,
 } from './utils';
 import { flyRegion as currentFlyRegion } from '../lib/fly-machine';
 
@@ -256,20 +257,9 @@ export async function transcribeWithAzureMai(
   }>(provider, 'Azure MAI', response, startedAt, context);
 
   const rawTranscript = Array.isArray(data.combinedPhrases) ? data.combinedPhrases[0]?.text : undefined;
-  // A truthy non-string `text` would reach `.trim()` and throw a TypeError.
-  if (rawTranscript !== undefined && rawTranscript !== null && typeof rawTranscript !== 'string') {
-    logProviderEvent(provider, 'parse_error', {
-      elapsedMs: Math.round(performance.now() - startedAt),
-      field: 'combinedPhrases[0].text',
-      fieldType: typeof rawTranscript,
-    }, context);
-    throw new ProviderUnavailableError('Azure MAI', 'malformed 200 response body', {
-      kind: 'bad_response',
-      status: response.status,
-      elapsedMs: Math.round(performance.now() - startedAt),
-    });
-  }
-  const transcript = rawTranscript || '';
+  const transcript = readTranscriptText(
+    provider, 'Azure MAI', 'combinedPhrases[0].text', rawTranscript, response.status, startedAt, context,
+  );
   const durationSeconds = (data.durationMilliseconds || 0) / 1000;
   const detectedLanguage = data.phrases?.[0]?.locale;
 

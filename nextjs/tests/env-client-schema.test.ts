@@ -1,5 +1,5 @@
 /**
- * The client env check, `src/env/schema.client.mjs` (#917). It replaced a zod
+ * The client env check, `src/env/client-schema.mjs` (#917). It replaced a zod
  * schema so that zod and the server schema stay out of the browser bundle, and
  * it must reject exactly the values that zod schema rejected. This test keeps
  * the old zod schema as the oracle and compares the two, value by value.
@@ -9,7 +9,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import { z } from "zod";
 
-import { validateClientEnv } from "../src/env/schema.client.mjs";
+import { validateClientEnv } from "../src/env/client-schema.mjs";
 
 // The schema that lived in src/env/schema.mjs before #917, verbatim.
 const zodClientSchema = z.object({
@@ -118,7 +118,7 @@ test("a rejected value names its key in the result", () => {
 });
 
 test("the client env modules import neither zod nor the server schema", () => {
-  for (const file of ["../src/env/schema.client.mjs", "../src/env/client.mjs"]) {
+  for (const file of ["../src/env/client-schema.mjs", "../src/env/client.mjs"]) {
     const source = readFileSync(new URL(file, import.meta.url), "utf8");
     const imports = source.split("\n").filter((line) => /^\s*import\b|\bimport\(/.test(line));
     for (const line of imports) {

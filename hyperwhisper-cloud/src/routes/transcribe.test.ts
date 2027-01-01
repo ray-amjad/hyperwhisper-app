@@ -4,7 +4,8 @@ import { RESERVATION_FALLBACK_BYTES_PER_SECOND } from '../lib/constants';
 import { computeElevenLabsTranscriptionCost, creditsForCost } from '../lib/cost-calculator';
 import { drainPendingLatencyReports } from '../lib/latency-report';
 import { estimateCreditsForProviderFallbacks } from './transcribe-audio';
-import { stubEnv } from '../test-support/env';
+import { saveEnv, stubEnv } from '../test-support/env';
+import { pcm16Wav } from '../test-support/wav';
 
 /**
  * A client new enough to carry the "Share anonymous speed data" switch, which
@@ -57,15 +58,27 @@ mock.module('../lib/redis', () => ({
 const { transcribeRoute } = await import('./transcribe');
 
 const originalFetch = globalThis.fetch;
+const azureKeys = ['AZURE_SPEECH_KEY_EASTUS', 'AZURE_SPEECH_KEY_NORTHEUROPE', 'AZURE_SPEECH_KEY_SOUTHEASTASIA'] as const;
+
+for (const key of [
+  'ELEVENLABS_API_KEY', 'DEEPGRAM_API_KEY', 'GROQ_API_KEY', 'OPENAI_API_KEY',
+  'ASSEMBLYAI_API_KEY', 'XAI_API_KEY', 'GROK_API_KEY', ...azureKeys,
+]) {
+  afterEach(saveEnv(key));
+}
 
 describe('transcribeRoute provider fallback', () => {
+  let restoreRegion: () => void;
+
   beforeEach(() => {
+    restoreRegion = stubEnv('FLY_REGION', undefined);
     process.env.ELEVENLABS_API_KEY = 'test-elevenlabs-key';
     process.env.DEEPGRAM_API_KEY = 'test-deepgram-key';
     process.env.GROQ_API_KEY = 'test-groq-key';
   });
 
   afterEach(() => {
+    restoreRegion();
     globalThis.fetch = originalFetch;
   });
 
@@ -295,7 +308,6 @@ describe('transcribeRoute provider fallback', () => {
   });
 
   test('an Azure MAI 200 with a cut-off body is the retryable 502, not a 500 with the parser text (#2064)', async () => {
-    const azureKeys = ['AZURE_SPEECH_KEY_EASTUS', 'AZURE_SPEECH_KEY_NORTHEUROPE', 'AZURE_SPEECH_KEY_SOUTHEASTASIA'] as const;
     for (const key of azureKeys) process.env[key] = 'test-azure-key';
     const called: string[] = [];
     globalThis.fetch = mock(async (input: RequestInfo | URL) => {
@@ -309,12 +321,7 @@ describe('transcribeRoute provider fallback', () => {
       throw new Error(`Unexpected fetch: ${url}`);
     }) as unknown as typeof fetch;
 
-    let response: Response;
-    try {
-      response = await buildApp().fetch(transcribeRequest('azure-mai'));
-    } finally {
-      for (const key of azureKeys) delete process.env[key];
-    }
+    const response = await buildApp().fetch(transcribeRequest('azure-mai'));
     const body = await response.json() as { error: string; message: string };
 
     expect(called.length).toBe(1);
@@ -400,7 +407,6 @@ describe('transcribeRoute provider fallback', () => {
     ['a JSON array', '[]'],
   ] as const) {
     test(`an Azure MAI 200 with ${label} body is the retryable 502, not a 500 (#2151)`, async () => {
-      const azureKeys = ['AZURE_SPEECH_KEY_EASTUS', 'AZURE_SPEECH_KEY_NORTHEUROPE', 'AZURE_SPEECH_KEY_SOUTHEASTASIA'] as const;
       for (const key of azureKeys) process.env[key] = 'test-azure-key';
       globalThis.fetch = mock(async (input: RequestInfo | URL) => {
         const url = String(input);
@@ -410,12 +416,7 @@ describe('transcribeRoute provider fallback', () => {
         throw new Error(`Unexpected fetch: ${url}`);
       }) as unknown as typeof fetch;
 
-      let response: Response;
-      try {
-        response = await buildApp().fetch(transcribeRequest('azure-mai'));
-      } finally {
-        for (const key of azureKeys) delete process.env[key];
-      }
+      const response = await buildApp().fetch(transcribeRequest('azure-mai'));
       const body = await response.json() as { error: string; message: string };
 
       expect(response.status).toBe(502);
@@ -541,6 +542,7 @@ describe('X-Latency-Opt-Out', () => {
   async function reportedBatches(
     optOutHeader?: string,
     clientHeaders: Record<string, string> = ELIGIBLE_CLIENT_HEADERS,
+    audio = new Uint8Array(2048),
   ): Promise<unknown[]> {
     const batches: unknown[] = [];
     globalThis.fetch = mock(async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -567,7 +569,6 @@ describe('X-Latency-Opt-Out', () => {
       throw new Error(`Unexpected fetch: ${url}`);
     }) as unknown as typeof fetch;
 
-    const audio = new Uint8Array(2048);
     const headers: Record<string, string> = {
       'Content-Type': 'audio/wav',
       'Content-Length': String(audio.byteLength),
@@ -669,7 +670,7 @@ describe('X-Latency-Opt-Out', () => {
    * with a 400 — the all-failed path, which returns early, so the `finally`
    * block is the only thing that still reports it.
    */
-  async function reportedFailureBatches(optOutHeader?: string): Promise<unknown[]> {
+  async function reportedFailureBatches(optOutHeader?: string, audio = new Uint8Array(2048)): Promise<unknown[]> {
     const batches: unknown[] = [];
     globalThis.fetch = mock(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input);
@@ -686,7 +687,6 @@ describe('X-Latency-Opt-Out', () => {
       return new Response('{"detail":"bad input"}', { status: 400 });
     }) as unknown as typeof fetch;
 
-    const audio = new Uint8Array(2048);
     const headers: Record<string, string> = {
       'Content-Type': 'audio/wav',
       'Content-Length': String(audio.byteLength),
@@ -708,6 +708,17 @@ describe('X-Latency-Opt-Out', () => {
     expect(response.status).toBe(400);
     await drainPendingLatencyReports(2_000);
     return batches;
+  }
+
+  for (const [seconds, bytes, reported] of [[30, 960_044, 30], [30.4, 972_844, 31]]) {
+    test(`WAV latency buckets exclude the header on success and every failed attempt (${seconds}s)`, async () => {
+      const audio = new Uint8Array(pcm16Wav(seconds));
+      expect(audio.byteLength).toBe(bytes);
+      const [success] = await reportedBatches(undefined, ELIGIBLE_CLIENT_HEADERS, audio);
+      const [failures] = await reportedFailureBatches(undefined, audio);
+      expect(samplesOf(success).map((sample) => sample.audioSeconds)).toEqual([reported]);
+      expect(samplesOf(failures).map((sample) => sample.audioSeconds)).toEqual([reported, reported, reported]);
+    });
   }
 
   // The half that has to hold first: without it, "no rows when opted out"
@@ -796,8 +807,6 @@ describe('latency clip length and model', () => {
 
   afterEach(async () => {
     globalThis.fetch = originalFetch;
-    delete process.env.OPENAI_API_KEY;
-    delete process.env.ASSEMBLYAI_API_KEY;
     for (const restore of restoreEnv) restore();
   });
 
@@ -901,7 +910,9 @@ describe('latency clip length and model', () => {
 // have been broken by a "safe" refactor once already, and neither is visible
 // from the response the caller gets — only from this batch.
 describe('what a latency row measures', () => {
-  const originalEnv = { ...process.env };
+  afterEach(saveEnv('HYPERWHISPER_INTERNAL_SECRET'));
+  afterEach(saveEnv('FLY_REGION'));
+  afterEach(saveEnv('FLY_APP_NAME'));
 
   beforeEach(() => {
     process.env.HYPERWHISPER_INTERNAL_SECRET = 'test-internal-secret';
@@ -909,9 +920,8 @@ describe('what a latency row measures', () => {
     process.env.FLY_APP_NAME = 'hyperwhisper-transcribe';
   });
 
-  afterEach(async () => {
+  afterEach(() => {
     globalThis.fetch = originalFetch;
-    process.env = { ...originalEnv };
   });
 
   function buildApp(): Hono {
@@ -1092,7 +1102,6 @@ describe('self-only is a provider policy, not the length of a filtered chain', (
 
   afterEach(() => {
     globalThis.fetch = originalFetch;
-    delete process.env.AZURE_SPEECH_KEY_SOUTHEASTASIA;
     restoreRegion();
   });
 

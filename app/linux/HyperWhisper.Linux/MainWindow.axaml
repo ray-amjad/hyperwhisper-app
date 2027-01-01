@@ -117,8 +117,8 @@
           </WrapPanel>
         </Border>
 
-        <!-- Windows hides the whole section once every card is ticked, and brings it back the
-             moment one is un-ticked. It is a checklist, not a permanent menu. -->
+        <!-- The ticks read real state, never clicks (#638); as on Windows the section goes once all
+             four steps are done. -->
         <StackPanel Margin="0,0,0,16" IsVisible="{Binding ShowGettingStarted}">
           <TextBlock Text="{ReflectionBinding [home.gettingStarted.title], Source={StaticResource Localization}}" Classes="sectionTitle" Margin="0,0,0,16"/>
           <!-- Windows draws the icon as a 44px circle filled with the row colour at 10%. The
@@ -154,7 +154,7 @@
               </Panel>
             </Grid>
           </Button>
-          <Button Classes="stepRow" Click="OnGettingStartedShortcuts">
+          <Button Classes="stepRow" Click="OnGoToShortcuts">
             <Grid ColumnDefinitions="Auto,*,Auto,Auto">
               <Border Width="44" Height="44" CornerRadius="22" Margin="0,0,16,0" VerticalAlignment="Center" Background="{StaticResource HwStepPurpleTintBrush}">
                 <Path Data="{StaticResource HwIconKeyboardDetailed}" Fill="{StaticResource HwStepGlyphBrush}" Stretch="Uniform" Width="20" Height="20" Margin="0,8,0,0"/>
@@ -177,7 +177,7 @@
               </Panel>
             </Grid>
           </Button>
-          <Button Classes="stepRow" Click="OnGettingStartedModes">
+          <Button Classes="stepRow" Click="OnGoToModes">
             <Grid ColumnDefinitions="Auto,*,Auto,Auto">
               <Border Width="44" Height="44" CornerRadius="22" Margin="0,0,16,0" VerticalAlignment="Center" Background="{StaticResource HwStepGreenTintBrush}">
                 <Path Data="{StaticResource HwIconTarget}" Fill="{StaticResource HwStepGlyphBrush}" Stretch="Uniform" Width="20" Height="20" Margin="0,2,0,0"/>
@@ -201,7 +201,7 @@
               </Panel>
             </Grid>
           </Button>
-          <Button Classes="stepRow" Click="OnGettingStartedVocabulary">
+          <Button Classes="stepRow" Click="OnGoToVocabulary">
             <Grid ColumnDefinitions="Auto,*,Auto,Auto">
               <Border Width="44" Height="44" CornerRadius="22" Margin="0,0,16,0" VerticalAlignment="Center" Background="{StaticResource HwStepOrangeTintBrush}">
                 <Path Data="{StaticResource HwIconStackedPages}" Fill="{StaticResource HwStepGlyphBrush}" Stretch="Uniform" Width="20" Height="20" Margin="0,4,0,0"/>
@@ -313,7 +313,7 @@
           <KeyBinding Gesture="Ctrl+C" Command="{Binding CopyCommand}"/>
           <KeyBinding Gesture="Ctrl+R" Command="{Binding RetryCommand}"/>
         </Grid.KeyBindings>
-        <Grid RowDefinitions="Auto,*" Background="{DynamicResource HwSidebarBackgroundBrush}">
+        <Grid RowDefinitions="Auto,Auto,*" Background="{DynamicResource HwSidebarBackgroundBrush}">
           <!-- Windows pads this band 16,8 and gives the filter combo a fixed 90px column at
                Margin 12,0,0,0. The search field is a bordered 8px pill with a 12px icon; it
                carries no placeholder, because the band already reads as a search bar. -->
@@ -344,7 +344,10 @@
               </ComboBox>
             </Grid>
           </Border>
-          <Grid Grid.Row="1">
+          <!-- One error line for a failed load, search, copy, retry or delete, as on Vocabulary (#3064). -->
+          <TextBlock x:Name="HistoryStatusError" Grid.Row="1" Text="{Binding Status.Message}" IsVisible="{Binding Status.HasError}"
+                     FontSize="12" Margin="16,8" TextWrapping="Wrap" Foreground="{DynamicResource HwErrorForegroundBrush}"/>
+          <Grid Grid.Row="2">
             <!-- GroupedItems is Items with a day header inserted before each new date, which is
                  how one Avalonia ListBox draws the groups the WPF ICollectionView owns. A header
                  container takes the .groupHeader class in code behind, so it cannot be selected.
@@ -552,6 +555,14 @@
                            FontSize="13" Foreground="{DynamicResource HwTextSecondaryBrush}" IsVisible="{Binding PlaybackLoadFailed}"/>
               </Panel>
             </StackPanel>
+          </Border>
+          <Border Grid.Row="2" Padding="24,12" BorderBrush="{DynamicResource HwBorderBrush}" BorderThickness="0,1,0,0"
+                  IsVisible="{Binding ShowFailureReason}">
+            <Grid ColumnDefinitions="Auto,*">
+              <Path Data="{StaticResource HwIconWarning}" Fill="{DynamicResource HwWarningBrush}" Stretch="Uniform" Width="14" Height="14" VerticalAlignment="Center"/>
+              <TextBlock x:Name="HistoryFailureReason" Grid.Column="1" Margin="8,0,0,0" Text="{Binding SelectedFailureReason}" FontSize="13"
+                         TextWrapping="Wrap" VerticalAlignment="Center" Foreground="{DynamicResource HwTextSecondaryBrush}"/>
+            </Grid>
           </Border>
           <!-- Actions band. Windows paints it on the sidebar surface and puts Delete hard right. -->
           <Border Grid.Row="3" Padding="24,12" BorderBrush="{DynamicResource HwBorderBrush}" BorderThickness="0,1,0,0"
@@ -1493,7 +1504,7 @@
             </StackPanel>
             <StackPanel Grid.Column="1" VerticalAlignment="Center">
               <TextBox x:Name="SettingsToggleKey" Classes="shortcutBox" Tag="toggle" IsReadOnly="True"
-                       KeyDown="OnShortcutBoxKeyDown" KeyUp="OnShortcutBoxKeyUp" GotFocus="OnShortcutBoxGotFocus"
+                       KeyDown="OnShortcutBoxKeyDown" KeyUp="OnShortcutBoxKeyUp" GotFocus="OnShortcutBoxGotFocus" LostFocus="OnShortcutBoxLostFocus"
                        ToolTip.Tip="{ReflectionBinding [settings.shortcuts.tooltip], Source={StaticResource Localization}}"/>
               <TextBlock x:Name="SettingsToggleKeyError" Classes="shortcutError"/>
             </StackPanel>
@@ -1506,7 +1517,7 @@
             </StackPanel>
             <StackPanel Grid.Column="1" VerticalAlignment="Center">
               <TextBox x:Name="SettingsCancelKey" Classes="shortcutBox" Tag="cancel" IsReadOnly="True"
-                       KeyDown="OnShortcutBoxKeyDown" KeyUp="OnShortcutBoxKeyUp" GotFocus="OnShortcutBoxGotFocus"
+                       KeyDown="OnShortcutBoxKeyDown" KeyUp="OnShortcutBoxKeyUp" GotFocus="OnShortcutBoxGotFocus" LostFocus="OnShortcutBoxLostFocus"
                        ToolTip.Tip="{ReflectionBinding [settings.shortcuts.tooltip], Source={StaticResource Localization}}"/>
               <TextBlock x:Name="SettingsCancelKeyError" Classes="shortcutError"/>
             </StackPanel>
@@ -1519,7 +1530,7 @@
             </StackPanel>
             <StackPanel Grid.Column="1" VerticalAlignment="Center">
               <TextBox x:Name="SettingsChangeModeKey" Classes="shortcutBox" Tag="changeMode" IsReadOnly="True"
-                       KeyDown="OnShortcutBoxKeyDown" KeyUp="OnShortcutBoxKeyUp" GotFocus="OnShortcutBoxGotFocus"
+                       KeyDown="OnShortcutBoxKeyDown" KeyUp="OnShortcutBoxKeyUp" GotFocus="OnShortcutBoxGotFocus" LostFocus="OnShortcutBoxLostFocus"
                        ToolTip.Tip="{ReflectionBinding [settings.shortcuts.tooltip], Source={StaticResource Localization}}"/>
               <TextBlock x:Name="SettingsChangeModeKeyError" Classes="shortcutError"/>
             </StackPanel>
@@ -1558,7 +1569,7 @@
             </StackPanel>
             <StackPanel Grid.Column="1" VerticalAlignment="Center">
               <TextBox x:Name="SettingsPushToTalkCustomKey" Classes="shortcutBox" Tag="pushToTalk" IsReadOnly="True"
-                       KeyDown="OnShortcutBoxKeyDown" KeyUp="OnShortcutBoxKeyUp" GotFocus="OnShortcutBoxGotFocus"
+                       KeyDown="OnShortcutBoxKeyDown" KeyUp="OnShortcutBoxKeyUp" GotFocus="OnShortcutBoxGotFocus" LostFocus="OnShortcutBoxLostFocus"
                        ToolTip.Tip="{ReflectionBinding [settings.shortcuts.pushToTalk.custom.tooltip], Source={StaticResource Localization}}"/>
               <TextBlock x:Name="SettingsPushToTalkCustomKeyError" Classes="shortcutError"/>
             </StackPanel>
@@ -1751,7 +1762,15 @@
             </Grid>
             <Border Height="1" Background="{DynamicResource HwBorderBrush}"/>
 
-            <ListBox x:Name="ModelList" Classes="plain flush noselect" ItemsSource="{Binding Items}" SelectedItem="{Binding Selected}">
+            <!-- A ListBox lets Tab in once and then out again, so the buttons on its rows could not be
+                 reached from the keyboard. Here Tab stops on each row's buttons, not on the row. -->
+            <ListBox x:Name="ModelList" Classes="plain flush noselect" ItemsSource="{Binding Items}" SelectedItem="{Binding Selected}"
+                     KeyboardNavigation.TabNavigation="Continue">
+              <ListBox.Styles>
+                <Style Selector="ListBoxItem">
+                  <Setter Property="IsTabStop" Value="False"/>
+                </Style>
+              </ListBox.Styles>
               <ListBox.ItemTemplate>
                 <DataTemplate>
                   <Border BorderBrush="{DynamicResource HwBorderBrush}" BorderThickness="0,0,0,1">
@@ -1810,9 +1829,9 @@
                               <TextBlock Text="{Binding TagText}" FontSize="10" Foreground="{DynamicResource HwTextSecondaryBrush}"/>
                             </Border>
                           </Grid>
-                          <!-- Provider alone on the sub-line. Windows draws no runtime chip here;
+                          <!-- Provider alone on the sub-line (model and address on an endpoint's row). Windows draws no runtime chip here;
                                the runtime stays on the row tooltip. -->
-                          <TextBlock Text="{Binding ProviderName}" FontSize="11" Margin="0,1,0,0"
+                          <TextBlock Text="{Binding SubtitleText}" FontSize="11" Margin="0,1,0,0"
                                      TextTrimming="CharacterEllipsis" Foreground="{DynamicResource HwTextSecondaryBrush}"/>
                         </StackPanel>
                       </Grid>
@@ -1836,7 +1855,25 @@
                              model. The location itself is what the Cloud / Offline glyph column says. -->
                         <TextBlock Text="{Binding DownloadSizeText}" FontSize="11" VerticalAlignment="Center" Margin="0,0,10,0"
                                    TextAlignment="Right" Foreground="{DynamicResource HwTextSecondaryBrush}"/>
-                        <Button MinHeight="30" MinWidth="92" Padding="8,5" Click="OnModelRowPrimaryAction" Tag="{Binding}">
+                        <!-- An endpoint's row has no download or key to act on: it carries the three macOS
+                             actions, pencil, copy and trash, instead of the status button. -->
+                        <Button Name="ModelRowEditEndpoint" Classes="iconAction" Tag="{Binding}" IsVisible="{Binding IsCustomEndpoint}" Click="OnModelRowEditEndpoint"
+                                ToolTip.Tip="{ReflectionBinding [linux.models.endpoints.edit], Source={StaticResource Localization}}"
+                                AutomationProperties.Name="{ReflectionBinding [linux.models.endpoints.edit], Source={StaticResource Localization}}">
+                          <Path Data="{StaticResource HwIconEdit}" Fill="{DynamicResource HwTextSecondaryBrush}" Stretch="Uniform" Width="12" Height="12"/>
+                        </Button>
+                        <Button Name="ModelRowDuplicateEndpoint" Classes="iconAction" Tag="{Binding}" IsVisible="{Binding IsCustomEndpoint}" Click="OnModelRowDuplicateEndpoint"
+                                ToolTip.Tip="{ReflectionBinding [linux.models.endpoints.duplicate], Source={StaticResource Localization}}"
+                                AutomationProperties.Name="{ReflectionBinding [linux.models.endpoints.duplicate], Source={StaticResource Localization}}">
+                          <Path Data="{StaticResource HwIconCopy}" Fill="{DynamicResource HwTextSecondaryBrush}" Stretch="Uniform" Width="12" Height="12"/>
+                        </Button>
+                        <Button Name="ModelRowDeleteEndpoint" Classes="iconAction" Tag="{Binding}" IsVisible="{Binding IsCustomEndpoint}" Click="OnModelRowDeleteEndpoint"
+                                ToolTip.Tip="{ReflectionBinding [linux.models.endpoints.delete], Source={StaticResource Localization}}"
+                                AutomationProperties.Name="{ReflectionBinding [linux.models.endpoints.delete], Source={StaticResource Localization}}">
+                          <Path Data="{StaticResource HwIconTrash}" Fill="{DynamicResource HwTextSecondaryBrush}" Stretch="Uniform" Width="12" Height="12"/>
+                        </Button>
+                        <Button MinHeight="30" MinWidth="92" Padding="8,5" Click="OnModelRowPrimaryAction" Tag="{Binding}"
+                                IsVisible="{Binding !IsCustomEndpoint}">
                           <Grid ColumnDefinitions="14,Auto">
                             <Path Data="{Binding StatusGlyphKey, Converter={StaticResource IconKeyConverter}}"
                                   Fill="{DynamicResource HwTextSecondaryBrush}" Stretch="Uniform" Width="12" Height="12"
@@ -2031,6 +2068,8 @@
                 BorderThickness="1" CornerRadius="9" Padding="12" Margin="0,0,0,20" IsVisible="{Binding Status.HasError}">
           <TextBlock x:Name="BackupErrorText" Text="{Binding Status.Message}" FontSize="13" TextWrapping="Wrap" Foreground="{DynamicResource HwErrorForegroundBrush}"/>
         </Border>
+        <TextBlock x:Name="BackupSuccessText" Text="{Binding SuccessMessage}" IsVisible="{Binding HasSuccessMessage}"
+                   FontSize="13" TextWrapping="Wrap" Margin="0,0,0,20"/>
 
         <Grid ColumnDefinitions="Auto,*" Margin="0,0,0,14">
           <Path Data="{StaticResource HwIconInfo}" Fill="{DynamicResource HwTextSecondaryBrush}" Stretch="Uniform"

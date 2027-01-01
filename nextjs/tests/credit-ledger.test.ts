@@ -130,6 +130,20 @@ describe("grantCreditsForStripeEvent", () => {
     assert.equal(await stripeEventCount(), 1);
   });
 
+  test("a pack bought on March 1 before a leap year expires on February 29", async (t) => {
+    const userId = await seedUser("u1");
+    t.mock.method(Date, "now", () => Date.parse("2023-03-01T12:00:00Z"));
+    await L.grantCreditsForStripeEvent({
+      eventId: "evt_1",
+      eventType: "checkout.session.completed",
+      stripeObjectId: "cs_1",
+      userId,
+      creditAmount: 5000,
+    });
+    const grant = (await grantsBySource(userId)).get("cs_1");
+    assert.equal(grant?.expiresAt?.toISOString(), "2024-02-29T12:00:00.000Z");
+  });
+
   test("a redelivered object under a NEW event id grants nothing", async () => {
     await seedUser("u1");
     const base = {
@@ -275,9 +289,9 @@ describe("spendCreditGrantsByProvenance", () => {
     await seedGrant({ userId: "u1", sourceId: "a", amount: 100 });
     await setCachedBalance("u1", 9999);
 
-    const balance = await L.deductCreditBalance("u1", 25);
+    const result = await L.deductCreditBalance("u1", 25);
 
-    assert.equal(balance, 75);
+    assert.deepEqual(result, { status: "applied", balance: 75, deductedAmount: 25 });
     assert.equal(await cachedBalance("u1"), 75);
   });
 });
@@ -289,14 +303,14 @@ describe("deductCreditBalance shortfall log (#2008)", () => {
     await seedUser("u1");
     await seedGrant({ userId: "u1", sourceId: "a", amount: 12.5 });
     const warn = captureWarn();
-    let balance: number;
     try {
-      balance = await L.deductCreditBalance("u1", 40);
+      assert.deepEqual(await L.deductCreditBalance("u1", 40), {
+        status: "applied", balance: 0, deductedAmount: 12.5,
+      });
     } finally {
       warn.restore();
     }
 
-    assert.equal(balance, 0);
     const shortfalls = warn.lines.filter((line) => line.includes("credits_shortfall"));
     assert.equal(shortfalls.length, 1);
     assert.deepEqual(JSON.parse(shortfalls[0]!), {
@@ -314,7 +328,9 @@ describe("deductCreditBalance shortfall log (#2008)", () => {
     await seedGrant({ userId: "u1", sourceId: "a", amount: 10 });
     const warn = captureWarn();
     try {
-      assert.equal(await L.deductCreditBalance("u1", 10), 0);
+      assert.deepEqual(await L.deductCreditBalance("u1", 10), {
+        status: "applied", balance: 0, deductedAmount: 10,
+      });
     } finally {
       warn.restore();
     }
@@ -563,13 +579,19 @@ describe("balance reads", () => {
     await seedGrant({ userId: "u1", sourceType: "license_bundle", sourceId: "bundle", amount: 5000 });
     await seedGrant({ userId: "u2", sourceType: "stripe_credit_pack", sourceId: "u2pack", amount: 50 });
 
+    await L.refundCreditGrant({
+      sourceType: "stripe_credit_pack",
+      sourceId: "new",
+      refundedCreditsTotal: 25,
+    });
+
     const rows = await L.getPaidCreditGrantsForUsers(["u1"]);
 
     assert.deepEqual(
-      rows.map((r) => [r.originalAmount, r.remainingAmount, r.status]),
+      rows.map((r) => [r.originalAmount, r.remainingAmount, r.refundedAmount, r.status]),
       [
-        [200, 150, "active"],
-        [100, 100, "active"],
+        [200, 125, 25, "active"],
+        [100, 100, 0, "active"],
       ],
     );
     assert.ok(rows.every((r) => r.userId === "u1"));

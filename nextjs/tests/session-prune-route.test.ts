@@ -74,7 +74,7 @@ describe("GET /api/internal/sessions/prune — who may run it", () => {
   const accepted: Array<[string, Record<string, string>]> = [
     ["the internal secret in x-internal-secret", { "x-internal-secret": INTERNAL_SECRET }],
     ["the internal secret as a bearer", { authorization: `Bearer ${INTERNAL_SECRET}` }],
-    ["the cron secret as a bearer (worker.ts scheduled)", { authorization: `Bearer ${CRON_SECRET}` }],
+    ["the cron secret as a bearer (workers/scheduled.ts scheduled)", { authorization: `Bearer ${CRON_SECRET}` }],
   ];
 
   for (const [name, headers] of accepted) {

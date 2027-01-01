@@ -7,7 +7,7 @@ import type { BlogPost } from "@/src/content/blog";
 // Apple Dictation: support.apple.com Mac User Guide. This page does not invent
 // competitor prices, ratings, or a HIPAA claim. Re-read before editing.
 const html = `
-<p><strong>Updated November 25, 2026.</strong> The <strong>best medical dictation software for Mac</strong> in 2026 is the one that handles clinic vocabulary, types into the EHR or browser you already use, and matches how your practice treats audio. Apple Dictation is fine for a short sentence. For private, cheaper medical dictation on a Mac — a Dragon Medical alternative that keeps audio on the device in local mode — <a href="/en/download">HyperWhisper</a> is the native macOS option. It is not HIPAA-compliant, and it is not an ambient scribe.</p>
+<p><strong>Updated November 25, 2026.</strong> The <strong>best medical dictation software for Mac</strong> in {{YEAR}} is the one that handles clinic vocabulary, types into the EHR or browser you already use, and matches how your practice treats audio. Apple Dictation is fine for a short sentence. For private, cheaper medical dictation on a Mac — a Dragon Medical alternative that keeps audio on the device in local mode — <a href="/en/download">HyperWhisper</a> is the native macOS option. It is not HIPAA-compliant, and it is not an ambient scribe.</p>
 
 <h2>Best medical dictation software for Mac compared</h2>
 
@@ -101,7 +101,7 @@ export const medicalDictationSoftwareMac: BlogPost = {
   locale: "en",
   slug: "medical-dictation-software-mac",
   frontMatter: {
-    title: "Best Medical Dictation Software for Mac (2026)",
+    title: "Best Medical Dictation Software for Mac ({{YEAR}})",
     description:
       "Best medical dictation software for Mac: a private Dragon Medical alternative that keeps audio on the device. Not HIPAA-compliant.",
     date: "2026-11-25T20:00:00.000Z",

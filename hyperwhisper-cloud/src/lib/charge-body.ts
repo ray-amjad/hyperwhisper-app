@@ -11,7 +11,7 @@
 //   3. if the body is still over CHARGE_BODY_MAX_BYTES, metadata entries are
 //      dropped from the end until it fits.
 //
-// `license_key` and `amount` are never touched: what is charged, and to whom,
+// The key, amount and settlement fields are never cut: what is charged, and to whom,
 // cannot change. The key has passed auth before any charge, so it is a real
 // key of a few dozen bytes; only an absurd key could push the body past the
 // bound on its own, and then the body is sent as is.
@@ -67,6 +67,7 @@ export function buildChargeBody(
   licenseKey: string,
   amount: number,
   metadata: Record<string, unknown>,
+  settlement?: { reference: string; idempotencyKey: string },
 ): ChargeBody {
   const entries: Array<[string, string | number | boolean | null]> = [];
   let truncated = false;
@@ -86,7 +87,17 @@ export function buildChargeBody(
   for (;;) {
     const sent: Record<string, unknown> = Object.fromEntries(entries);
     if (truncated) sent.metadata_truncated = true;
-    const body = JSON.stringify({ license_key: licenseKey, amount, metadata: sent });
+    // No license_key in a retryable body: an older Worker, even on a
+    // rollback between sends, rejects it before deducting anything.
+    const body = JSON.stringify({
+      ...(settlement ? {
+        admitted_key: licenseKey,
+        settlement_ref: settlement.reference,
+        idempotency_key: settlement.idempotencyKey,
+      } : { license_key: licenseKey }),
+      amount,
+      metadata: sent,
+    });
     if (utf8ByteLength(body) <= CHARGE_BODY_MAX_BYTES || entries.length === 0) {
       return { body, truncated };
     }

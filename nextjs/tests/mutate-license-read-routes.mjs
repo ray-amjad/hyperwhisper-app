@@ -15,7 +15,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 
 const TEST = "tests/license-read-routes.test.ts";
 
-const PROFILE = "app/api/customer/profile/route.ts";
+const PROFILE = "src/server/http/api/customer/profile/route.ts";
 
 const MUTANTS = [
   {

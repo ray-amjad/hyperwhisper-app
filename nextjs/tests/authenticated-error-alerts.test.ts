@@ -7,12 +7,12 @@
  * error and the BillingCard portal error.
  *
  * HOW. The two page-level blocks are rendered for real: `DevicesClient` and
- * `CustomersClient` go through `renderToStaticMarkup` with the tRPC client
+ * `CustomersClient` go through `renderToStaticMarkup` with the screen API client
  * mocked by the file the components load (see `devices-range-aria-pressed`),
  * once with a failed query and once with a settled empty one. The mutation
  * errors sit behind dialog/form state that a static render cannot open, so a
  * last check reads the source: every `{…error && (` block's first element
- * carries `role="alert"`.
+ * uses the shared alert.
  *
  * WHAT IT DOES NOT PROVE: what a given screen reader announces.
  */
@@ -20,7 +20,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 
-import { moduleMock, moduleUrl } from "./module-mock";
+
 
 const LOAD_ERROR = "Failed to load: upstream timed out";
 
@@ -56,35 +56,19 @@ function idleMutation() {
   };
 }
 
-moduleMock.module(moduleUrl("../lib/trpc/client.ts"), {
-  namedExports: {
-    api: {
-      useUtils: () => ({
-        admin: { customers: { list: { invalidate: () => undefined } } },
-      }),
-      admin: {
-        devices: {
-          list: {
-            useInfiniteQuery: listQuery({
+import {mockScreenQueries} from "./screen-queries";
+mockScreenQueries({
+"admin.devices.list": listQuery({
               pages: [{ devices: [], total: 0, nextCursor: null }],
             }),
-          },
-        },
-        customers: {
-          list: {
-            useQuery: listQuery({ customers: [], total: 0, totalPages: 0 }),
-          },
-          grant: { useMutation: idleMutation },
-          refund: { useMutation: idleMutation },
-          addCredits: { useMutation: idleMutation },
-          updateEmail: { useMutation: idleMutation },
-        },
-      },
-    },
-  },
+"admin.customers.list": listQuery({ customers: [], total: 0, totalPages: 0 }),
+"admin.customers.grant": idleMutation,
+"admin.customers.refund": idleMutation,
+"admin.customers.addCredits": idleMutation,
+"admin.customers.updateEmail": idleMutation
 });
 
-const AUTH = "../app/[locale]/user/(authenticated)";
+const AUTH = "../app/routes/portal/authenticated";
 const PAGES = {
   devices: `${AUTH}/devices/DevicesClient.tsx`,
   customers: `${AUTH}/customers/CustomersClient.tsx`,
@@ -98,10 +82,10 @@ async function render(path: string): Promise<string> {
   return renderToStaticMarkup(createElement(Page));
 }
 
-/** The inner HTML of every `<div role="alert">` in the markup. */
+/** The inner HTML of every `<p role="alert">` in the markup. */
 function alertBlocks(html: string): string[] {
   return Array.from(
-    html.matchAll(/<div\b[^>]*\brole="alert"[^>]*>([\s\S]*?)<\/div>/g),
+    html.matchAll(/<p\b[^>]*\brole="alert"[^>]*>([\s\S]*?)<\/p>/g),
   ).map((m) => m[1]);
 }
 
@@ -122,7 +106,7 @@ for (const [name, path] of Object.entries(PAGES)) {
   });
 }
 
-test("every conditional error block behind sign-in mounts with role=alert", () => {
+test("every conditional error block behind sign-in uses the shared alert", () => {
   const files = [
     `${AUTH}/devices/DevicesClient.tsx`,
     `${AUTH}/customers/CustomersClient.tsx`,
@@ -136,11 +120,12 @@ test("every conditional error block behind sign-in mounts with role=alert", () =
     // `{error && (` / `{fooMutation.error && (` / `) : error ? (`, then the
     // opening tag of the element that block mounts.
     const blocks = Array.from(
-      source.matchAll(/(?:\{[\w.]*\berror &&|: error \?) \(\s*(<[a-z]+\b[^>]*>)/g),
+      source.matchAll(/(?:\{[\w.]*\berror &&|: error \?) \(?\s*(<\w+\b[^>]*>)/g),
     );
 
     for (const m of blocks) {
-      assert.match(m[1], /\brole="alert"/, `${file}: ${m[1]}`);
+      assert.match(m[1], /^<ErrorMessage\b/, `${file}: ${m[1]}`);
+      assert.doesNotMatch(m[1], /\brole=/, "keep the default alert role");
       checked += 1;
     }
   }

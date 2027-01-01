@@ -58,6 +58,10 @@ test("only a key parameter redacts any hw- value; others need the full key shape
       "https://hyperwhisper.com/en#LICENSE_KEY=Hw-Old1&x=1",
       "https://hyperwhisper.com/en#LICENSE_KEY=[redacted]&x=1",
     ],
+    ...["%20", "+", " ", "%09%C2%A0"].map((space) => [
+      `https://hyperwhisper.com/en/credits?license_key=${space}hw-old1-x&x=1`,
+      "https://hyperwhisper.com/en/credits?license_key=[redacted]&x=1",
+    ]),
     [
       `https://hyperwhisper.com/en?utm_campaign=hw-launch&ref=${KEY.toLowerCase()}`,
       "https://hyperwhisper.com/en?utm_campaign=hw-launch&ref=[redacted]",
@@ -196,7 +200,7 @@ test("before_send redacts the key from a session recording's network navigation 
     responseStatus: 200,
     timestamp: 1792150000000,
   };
-  const fetchUrl = "https://www.hyperwhisper.com/api/trpc/x?input=%7B%7D";
+  const fetchUrl = "https://www.hyperwhisper.com/api/app/x?input=%7B%7D";
   const fetch = {
     name: fetchUrl,
     entryType: "resource",
@@ -361,7 +365,7 @@ test("only a URL with an Account Key parameter counts as carrying the key", () =
 
 test("the sign-in page strips a key from history, and PostHog inits with the hook", () => {
   const signIn = readFileSync(
-    new URL("../app/[locale]/user/sign-in/SignInClient.tsx", import.meta.url),
+    new URL("../app/routes/portal/SignInClient.tsx", import.meta.url),
     "utf8",
   );
   const effect = signIn.slice(

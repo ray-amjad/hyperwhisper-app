@@ -7,7 +7,7 @@ import { isRecord } from "./type-guards";
  * The endpoint the dashboard's buy-credits button posts to. It is the same
  * route the public `/credits` form uses, and it answers a refusal with
  * `{ error: "..." }` and a 4xx/5xx status on six separate paths — see
- * `app/api/checkout/credits/route.ts`.
+ * `src/server/http/api/checkout/credits/route.ts`.
  */
 export const BUY_CREDITS_ENDPOINT = "/api/checkout/credits";
 
@@ -83,7 +83,7 @@ export type BuyCreditsFetch = (
 /**
  * WHO the credits are for: exactly one of an Account Key or an email (#949).
  *
- * The route reads either one (`app/api/checkout/credits/route.ts`): a
+ * The route reads either one (`src/server/http/api/checkout/credits/route.ts`): a
  * `accountKeyId`, the key's row id, tops up that key's wallet (the dashboard
  * card, which no longer holds the key itself, #2012), an `email`
  * mints a new key and mails it there (the public `/credits` form). A union of
@@ -101,23 +101,26 @@ export type BuyCreditsIdentity =
 /**
  * The exact JSON body the route expects for an identity. Field order is part
  * of the wire contract the tests pin: `{ accountKeyId, licenseKey, amount }`
- * for the dashboard, and `{ email, amount }` for the public form.
+ * for the dashboard, and `{ email, amount }` for the public form. A promo
+ * link adds its code last on either path.
  *
  * `licenseKey: null` is for a server rolled back to before `accountKeyId`: it
  * refuses a null key. Without the field it would take the top-up for a guest's
  * first purchase and could sell the buyer a second wallet (#2081).
  */
-function checkoutBody(identity: BuyCreditsIdentity, amount: number): string {
-  return typeof identity.email === "string"
-    ? JSON.stringify({ email: identity.email, amount })
-    : JSON.stringify({
-        accountKeyId: identity.accountKeyId,
-        licenseKey: null,
-        amount,
-      });
+function checkoutBody({
+  email,
+  accountKeyId,
+  amount,
+  code,
+}: BuyCreditsRequest): string {
+  return typeof email === "string"
+    ? JSON.stringify({ email, amount, code })
+    : JSON.stringify({ accountKeyId, licenseKey: null, amount, code });
 }
 
 export type BuyCreditsRequest = BuyCreditsIdentity & {
+  code?: string;
   /** An identity is required HERE. The missing case is the factory's job. */
   amount: number;
   fetchImpl: BuyCreditsFetch;
@@ -155,7 +158,6 @@ export async function buyCreditsAndRedirect(
   request: BuyCreditsRequest,
 ): Promise<boolean> {
   const {
-    amount,
     fetchImpl,
     navigate,
     onError,
@@ -173,7 +175,7 @@ export async function buyCreditsAndRedirect(
     response = await fetchImpl(BUY_CREDITS_ENDPOINT, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: checkoutBody(request, amount),
+      body: checkoutBody(request),
     });
   } catch (thrown) {
     // Deliberate: the developer still gets the throw itself, which never
@@ -226,7 +228,7 @@ export async function buyCreditsAndRedirect(
   // The server's own `error` string is shown on a 4xx ONLY (#947 review
   // round 2, finding 3).
   //
-  // Read `app/api/checkout/credits/route.ts` alongside this. Its 4xx bodies
+  // Read `src/server/http/api/checkout/credits/route.ts` alongside this. Its 4xx bodies
   // are written for THIS customer about THIS request — "Amount too large",
   // "Invalid license key", "License is revoked", "License has no email
   // associated" — each of them a sentence that tells the customer what to do
@@ -313,6 +315,7 @@ function resolveIdentity(
 }
 
 export type BuyCreditsHandlerRequest = BuyCreditsHandlerIdentity & {
+  code?: string;
   fetchImpl: BuyCreditsFetch;
   navigate: (destination: string) => void;
   reportError: (error: unknown, properties: Record<string, unknown>) => void;
@@ -470,6 +473,7 @@ export function createBuyCreditsHandler(
       navigated = await buyCreditsAndRedirect({
         ...identity,
         amount,
+        code: request.code,
         fetchImpl,
         navigate,
         onError: setError,

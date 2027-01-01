@@ -123,6 +123,12 @@ public sealed class PushToTalkMonitor : IDisposable, PlatformContracts.IPushToTa
             settings.DoublePressLock);
     }
 
+    void PlatformContracts.IPushToTalkMonitor.SetDoublePressLock(bool enabled)
+    {
+        _settings.DoublePressLock = enabled;
+        _pttConfig = PortablePushToTalkCore.Config(MinimumLockDurationMs, KeyUpDebounceMs, enabled);
+    }
+
     void PlatformContracts.IPushToTalkMonitor.Configure(PlatformContracts.PushToTalkConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(configuration);

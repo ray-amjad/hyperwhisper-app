@@ -134,7 +134,7 @@ describe('usageRoute force refresh', () => {
     });
   });
 
-  test.each([[429, 503], [503, 401]])('does not cache transient HTTP %i as invalid, and answers %i', async (status, answered) => {
+  test.each([429, 503])('does not cache transient HTTP %i as invalid, and answers a retryable 503', async (status) => {
     cachedLicense = { isValid: false, credits: 0, cachedAt: 'cached-invalid' };
     globalThis.fetch = mock(async (input: RequestInfo | URL) => {
       const url = String(input);
@@ -149,8 +149,8 @@ describe('usageRoute force refresh', () => {
 
     const response = await app.request('/usage?license_key=test-license&force_refresh=true');
 
-    expect(response.status).toBe(answered);
-    expect(response.headers.has('Retry-After')).toBe(answered === 503);
+    expect(response.status).toBe(503);
+    expect(response.headers.has('Retry-After')).toBe(true);
     expect(cacheWrites).toHaveLength(0);
   });
 
@@ -366,17 +366,20 @@ describe('usageRoute cached path (no force_refresh)', () => {
 });
 
 describe('usageRoute balance reporting', () => {
-  test('rounds the balance to a tenth BEFORE deriving minutes_remaining', async () => {
-    // 1.66 credits is under one minute at 1.67 credits/min, but the route rounds
-    // first (to 1.7) — so the user is told they have 1 minute, not 0.
-    cachedLicense = { isValid: true, credits: 1.66, cachedAt: 'cached' };
+  test.each([
+    [0.05, 0, 0],
+    [9.84, 9.8, 0],
+    [9.9, 9.9, 1],
+    [2.8 - 0.1, 2.7, 0],
+  ])('floors %f credits before deriving minutes', async (credits, displayed, minutes) => {
+    cachedLicense = { isValid: true, credits, cachedAt: 'cached' };
     forbidFetch();
 
     const response = await buildApp().request('/usage?account_key=valid-key');
     const body = await response.json() as { credits_remaining: number; minutes_remaining: number };
 
-    expect(body.credits_remaining).toBe(1.7);
-    expect(body.minutes_remaining).toBe(1);
+    expect(body.credits_remaining).toBe(displayed);
+    expect(body.minutes_remaining).toBe(minutes);
   });
 
   test('reports the full balance payload for a licensed account', async () => {
@@ -388,7 +391,7 @@ describe('usageRoute balance reporting', () => {
 
     expect(body).toEqual({
       credits_remaining: 63,
-      minutes_remaining: 37, // floor(63 / 1.67)
+      minutes_remaining: 6, // floor(63 / 9.83)
       credits_per_minute: CREDITS_PER_MINUTE,
       is_licensed: true,
       is_trial: false,
@@ -397,15 +400,14 @@ describe('usageRoute balance reporting', () => {
   });
 
   test('a partial minute is floored away, never rounded up', async () => {
-    // 20 credits is 11.98 minutes at 1.67 credits/min — promising 12 would let a
-    // client start a request it cannot pay for.
-    cachedLicense = { isValid: true, credits: 20, cachedAt: 'cached' };
+    // 29 credits covers 2.95 minutes at the default rate.
+    cachedLicense = { isValid: true, credits: 29, cachedAt: 'cached' };
     forbidFetch();
 
     const response = await buildApp().request('/usage?account_key=valid-key');
     const body = await response.json() as { minutes_remaining: number };
 
-    expect(body.minutes_remaining).toBe(11);
+    expect(body.minutes_remaining).toBe(2);
   });
 
   test('a valid licence with an exhausted balance still reports 200 and zero minutes', async () => {
@@ -434,8 +436,8 @@ describe('usageRoute licence validation failures', () => {
     const firstResponse = await app.request('/usage?account_key=contradictory-key');
     const secondResponse = await app.request('/usage?account_key=contradictory-key');
 
-    expect(firstResponse.status).toBe(401);
-    expect(secondResponse.status).toBe(401);
+    expect(firstResponse.status).toBe(503);
+    expect(secondResponse.status).toBe(503);
     expect(cacheWrites).toHaveLength(0);
     expect(api.urls).toHaveLength(2);
   });
@@ -471,17 +473,17 @@ describe('usageRoute licence validation failures', () => {
 
     const response = await buildApp().request('/usage?account_key=fresh-key');
 
-    expect(response.status).toBe(401);
+    expect(response.status).toBe(503);
     expect(cacheWrites).toHaveLength(0);
   });
 
-  test('a non-JSON validation body is treated as invalid, not as a crash', async () => {
+  test('a validation body it cannot read is a failed check, not a crash or a bad key', async () => {
     cachedLicense = null;
     withLicenseApi({ validate: () => new Response('<html>gateway</html>', { status: 200 }) });
 
     const response = await buildApp().request('/usage?account_key=fresh-key');
 
-    expect(response.status).toBe(401);
+    expect(response.status).toBe(503);
   });
 });
 
@@ -731,23 +733,23 @@ describe('usageRoute telemetry', () => {
     expectClean(lines[0]!.raw);
   });
 
-  // A licensing-API outage also fails closed with a 401. The rejection line has
-  // to say so, or an outage is indistinguishable from a bad key in the logs.
+  // A licensing-API outage also fails closed. The rejection line has to say so,
+  // or an outage is indistinguishable from a bad key in the logs.
   test.each([
     ['an upstream 503', () => Response.json({ error: `down for ${CANARY} ${EMAIL}` }, { status: 503 }),
       { authSource: 'api', authOutcome: 'api_transient_status', authCacheHit: false, authUpstreamStatus: 503 }],
     ['an upstream timeout', () => { throw new DOMException(`timed out ${CANARY}`, 'TimeoutError'); },
       { authSource: 'api', authOutcome: 'api_timeout', authCacheHit: false, authApiErrorType: 'dom_exception' }],
-  ] as const)('an invalid_license line after %s carries the auth diagnostics and no key, email or IP', async (_label, validate, expected) => {
+  ] as const)('the rejection line after %s carries the auth diagnostics and no key, email or IP', async (_label, validate, expected) => {
     cachedLicense = null;
     withLicenseApi({ validate });
 
     const response = await request(`account_key=${CANARY}`);
 
-    expect(response.status).toBe(401);
+    expect(response.status).toBe(503);
     const lines = usageLines();
     expect(lines).toHaveLength(1);
-    expect(lines[0]?.parsed).toMatchObject({ event: 'usage.request_rejected', reason: 'invalid_license', ...expected });
+    expect(lines[0]?.parsed).toMatchObject({ event: 'usage.request_rejected', reason: 'license_unchecked', ...expected });
     expect(typeof lines[0]?.parsed.authElapsedMs).toBe('number');
     expectClean(lines[0]!.raw);
   });
@@ -761,11 +763,11 @@ describe('usageRoute telemetry', () => {
 
     const response = await request(`account_key=${CANARY}&force_refresh=true`);
 
-    expect(response.status).toBe(401);
+    expect(response.status).toBe(503);
     const rejected = usageLines().filter((line) => line.parsed.event === 'usage.request_rejected');
     expect(rejected).toHaveLength(1);
     expect(rejected[0]?.parsed).toMatchObject({
-      reason: 'invalid_license',
+      reason: 'license_unchecked',
       authSource: 'api',
       authOutcome: 'api_transient_status',
       authUpstreamStatus: 502,

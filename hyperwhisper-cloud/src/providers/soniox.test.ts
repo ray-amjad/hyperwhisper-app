@@ -1,17 +1,19 @@
 import { afterEach, beforeEach, describe, expect, mock, test } from 'bun:test';
+import { stubEnv } from '../test-support/env';
 import { transcribeWithSoniox } from './soniox';
 import { AudioTooLargeError, ProviderInputError, ProviderUnavailableError } from './types';
 import { captureNoSpeechEvent, captureProviderEvent } from './test-support';
 
 const originalFetch = globalThis.fetch;
+let restoreKey: () => void;
 
 beforeEach(() => {
-  process.env.SONIOX_API_KEY = 'test-key';
+  restoreKey = stubEnv('SONIOX_API_KEY', 'test-key');
 });
 
 afterEach(() => {
   globalThis.fetch = originalFetch;
-  delete process.env.SONIOX_API_KEY;
+  restoreKey();
 });
 
 const BASE = 'https://api.soniox.com';
@@ -474,16 +476,28 @@ describe('transcribeWithSoniox — failed-job classification', () => {
 });
 
 describe('transcribeWithSoniox — transcript fetch and billing', () => {
-  test('an empty transcript is a zero-cost, zero-duration no_speech result', async () => {
+  test('Soniox bills only the audio of a silent completed job', async () => {
     mockSonioxFlow({
-      pollBodies: [completedPoll()],
+      pollBodies: [completedPoll({ audio_duration_ms: 60_000 })],
+      transcriptStatus: { status: 200, body: { text: '' } },
+    });
+    const result = await transcribeWithSoniox(SMALL_AUDIO, 'audio/wav');
+    expect(result.source).toBe('no_speech');
+    expect(result.durationSeconds).toBe(60);
+    expect(result.costUsd).toBe(0.00075);
+  });
+
+  test('silent jobs without a duration bill the byte estimate and submitted context', async () => {
+    mockSonioxFlow({
+      pollBodies: [completedPoll({ audio_duration_ms: undefined })],
       transcriptStatus: { status: 200, body: { text: '   ', tokens: [{ language: 'en' }] } },
     });
 
-    const result = await transcribeWithSoniox(SMALL_AUDIO, 'audio/wav');
+    const result = await transcribeWithSoniox(SMALL_AUDIO, 'audio/wav', undefined, 'alpha, beta');
     expect(result.source).toBe('no_speech');
-    expect(result.costUsd).toBe(0);
-    expect(result.durationSeconds).toBe(0);
+    expect(result.durationSeconds).toBe(6);
+    // Six seconds at $0.045/hour plus three context tokens for 'alpha beta'.
+    expect(result.costUsd).toBe(0.000086);
     expect(result.language).toBe('en');
   }, 10_000);
 

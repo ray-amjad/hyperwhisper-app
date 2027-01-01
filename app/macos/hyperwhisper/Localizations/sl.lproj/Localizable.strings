@@ -73,7 +73,7 @@
 // MARK: - App Messages
 "app.unknown.error" = "Došlo je do neznane napake";
 "app.microphone.permission.message" = "HyperWhisper potrebuje dostop do mikrofonskega vhoda za prepis avdia.\n\nProsimo, pojdi na Sistemske nastavitve > Zasebnost in varnost > Mikrofon in omogoči dostop za HyperWhisper.";
-"app.recordings.location.message" = "HyperWhisper shranjuje posnetke v mapo v tvojih Dokumentih, da so enostavno dostopni: Dokumenti/hyperwhisper/recordings. macOS morda zaprosi za dovoljenje prvič, ko poskušamo shraniti tja. Če pa ne želiš odobriti dostopa, lahko shranjujemo posnetke v zasebno mapo aplikacije.";
+"app.recordings.location.message" = "Posnetki se shranijo v Documents/hyperwhisper/recordings, zato jih zlahka najdete. macOS lahko prvič zahteva dovoljenje.\n\nNamesto tega lahko uporabite zasebno mapo aplikacije.";
 
 // MARK: - Settings
 
@@ -711,7 +711,7 @@ Uredi te načine, da izbereš drug model pred odstranitvijo.";
 "modes.postProcessing.sectionTitle" = "Obdelava po prepisu";
 "modes.postProcessing.modeLabel" = "Način";
 "modes.postProcessing.modeTitle" = "Obdelava po prepisu";
-"modes.postProcessing.modeDescription" = "Izberi, kako se prepisi obdelujejo:\n\n• Izključeno: Brez obdelave, surovi prepis\n• Oblak (AI): Izboljšava s pomočjo AI (zahteva internet)\n• Lokalni: Uporabi lokalni jezikovni model, kot je Gemma prek llama.cpp\n\nOblajna obdelava pošlje besedilo izbranem ponudniku AI. Lokalni način ostane na tvoji napravi, vendar mora biti lokalni strežnik zagnan.";
+"modes.postProcessing.modeDescription" = "Izključeno: surovi prepis.\n\nOblak (AI): AI izboljša besedilo. Potrebuje internet in pošlje besedilo izbranemu ponudniku AI.\n\nLokalno: model v vašem Macu, na primer Gemma, izboljša besedilo. Besedilo ostane v vaši napravi, vendar mora lokalni strežnik delovati.";
 "modes.postProcessing.providerLabel" = "Ponudnik";
 "modes.postProcessing.apiKeyMissing" = "%@ API ključ ni konfiguriran. Dodaj ga v Nastavitve za omogočanje obdelave po prepisu.";
 "modes.postProcessing.configure" = "Nastavi v Nastavitvah";

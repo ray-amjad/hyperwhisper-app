@@ -1,12 +1,12 @@
-"use client";
-
-import { useTranslations } from "next-intl";
+import { useTranslations } from "use-intl";
 
 import RotateAccountKeyView, { issueRefusal } from "./RotateAccountKeyView";
 import { useKeyAction } from "./use-key-action";
 
 import { MAX_LIVE_ACCOUNT_KEYS } from "@/lib/account-key-limits";
-import { api } from "@/lib/trpc/client";
+import { ApiError } from "@/src/lib/api/errors";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import * as customer from "@/src/lib/api/customer";
 
 interface IssueAccountKeyControlProps {
   /**
@@ -53,7 +53,7 @@ export default function IssueAccountKeyControl({
   onNotice,
 }: IssueAccountKeyControlProps) {
   const t = useTranslations("licenseKeysCard");
-  const utils = api.useUtils();
+  const utils = useQueryClient();
   const { phase, setPhase, error, onRefusal, viewHandlers } = useKeyAction({
     email,
     emailProven,
@@ -61,15 +61,16 @@ export default function IssueAccountKeyControl({
     linkSentKey: "issueLinkSent",
   });
 
-  const issue = api.customer.issueAccountKey.useMutation({
+  const issue = useMutation({
+    mutationFn: customer.issueAccountKey,
     onSuccess: (data) => {
-      void utils.customer.licensesWithCredits.invalidate();
+      void utils.invalidateQueries(customer.licensesWithCredits());
       setPhase("idle");
       onNotice(t("issued"));
       onIssued({ id: data.id, key: data.key });
     },
     onError: (err) => {
-      onRefusal(issueRefusal(err.data?.code), { max: MAX_LIVE_ACCOUNT_KEYS });
+      onRefusal(issueRefusal(err instanceof ApiError ? err.code : undefined), { max: MAX_LIVE_ACCOUNT_KEYS });
     },
   });
 

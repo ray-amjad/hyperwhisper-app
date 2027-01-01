@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, mock, spyOn, test } from 'bun:test';
 import { Hono } from 'hono';
 import { creditsForCost } from '../lib/cost-calculator';
-import { computeLLMChatCost } from '../lib/llm-models';
-import { stubEnv } from '../test-support/env';
+import * as models from '../lib/llm-models';
+import { saveEnv, stubEnv } from '../test-support/env';
 
 // A valid, well-funded licensed user so auth + credit checks pass entirely
 // in-memory (no network) and the route reaches the LLM provider chain.
@@ -33,8 +33,11 @@ mock.module('../lib/redis', () => ({
 }));
 
 const { postProcessRoute } = await import('./post-process');
+const { drainPendingDeductions } = await import('../middleware/credits');
 
 const originalFetch = globalThis.fetch;
+afterEach(saveEnv('CEREBRAS_API_KEY'));
+afterEach(saveEnv('GROQ_API_KEY'));
 
 function usage(promptTokens = 50, completionTokens = 20) {
   return { prompt_tokens: promptTokens, completion_tokens: completionTokens, total_tokens: promptTokens + completionTokens };
@@ -192,6 +195,74 @@ describe('postProcessRoute validation', () => {
     expect(response.status).toBe(402);
   });
 
+  test.each([
+    [1.5, 1_900_000, 402],
+    [1000, 1_900_000, 400],
+    [1.5, 100_000, 402],
+    [1000, 100_001, 400],
+    [1000, 100_000, 200],
+  ])('balance %d and %d prompt characters return %d before any unaffordable call', async (credits, length, status) => {
+    cachedLicense = { isValid: true, credits, cachedAt: 'cached' };
+    const restore = stubEnv('GEMINI_API_KEY', 'test-key');
+    const calls: string[] = [];
+    withProviders({
+      'generativelanguage': () => { calls.push('gemini'); return Response.json(chatCompletion('Hello.')); },
+      '/api/license/credits': () => { calls.push('charge'); return Response.json({ credits_remaining: 0 }); },
+    });
+    try {
+      const response = await buildApp().fetch(postProcessRequest(
+        { text: 'hello', prompt: 'a'.repeat(length), account_key: 'lk' }, { 'X-LLM-Provider': 'gemini' },
+      ));
+      await drainPendingDeductions(2000);
+      expect(response.status).toBe(status);
+      expect(calls).toEqual(status === 200 ? ['gemini', 'charge'] : []);
+    } finally {
+      restore();
+    }
+  });
+
+  test.each<[string, string, number]>([
+    ['gemini', 'prompt', 60], // 100k input tokens cost 75 credits.
+    ['gemini', 'text', 60], // 20k input + 20k output cost 90 credits.
+    ['anthropic', 'prompt', 30], // The transcript pushes the input above the 100k tier boundary.
+  ])('refuses an unaffordable %s CJK %s before calling upstream', async (provider, field, credits) => {
+    cachedLicense = { isValid: true, credits, cachedAt: 'cached' };
+    const text = field === 'text' ? '文'.repeat(20_000) : 'hello';
+    const prompt = field === 'prompt' ? '文'.repeat(100_000) : 'fix';
+    const restore = stubEnv(`${provider.toUpperCase()}_API_KEY`, 'test-key');
+    withProviders({
+      'generativelanguage': () => Response.json(chatCompletion('Hello.')),
+      'api.anthropic.com': () => Response.json({
+        content: [{ type: 'text', text: 'Hello.' }], usage: { input_tokens: 100_010, output_tokens: 2 },
+      }),
+    });
+    try {
+      const response = await buildApp().fetch(postProcessRequest(
+        { text, prompt, account_key: 'lk' }, { 'X-LLM-Provider': provider },
+      ));
+      expect(response.status).toBe(402);
+      expect(globalThis.fetch).not.toHaveBeenCalled();
+    } finally {
+      restore();
+    }
+  });
+
+  test('reserves the correction as well as the transcript at the selected model rate', async () => {
+    cachedLicense = { isValid: true, credits: 1.5, cachedAt: 'cached' };
+    const restore = stubEnv('GEMINI_API_KEY', 'test-key');
+    withProviders({ 'generativelanguage': () => Response.json(chatCompletion('Hello.')) });
+    try {
+      const request = (model: string) => postProcessRequest(
+        { text: 'a'.repeat(4000), prompt: 'fix', account_key: 'lk' },
+        { 'X-LLM-Provider': 'gemini', 'X-LLM-Model': model },
+      );
+      expect((await buildApp().fetch(request('gemini-3.8-flash'))).status).toBe(402);
+      expect((await buildApp().fetch(request('gemini-2.5-flash-lite'))).status).toBe(200);
+    } finally {
+      restore();
+    }
+  });
+
   test('accepts the legacy license_key field as an alias for account_key', async () => {
     withProviders({
       'api.cerebras.ai': () => Response.json(chatCompletion('hello world')),
@@ -254,6 +325,62 @@ describe('postProcessRoute LLM provider chain', () => {
     expect(response.headers.get('X-LLM-Provider')).toBe('cerebras-gpt-oss-120b');
     expect(Number(response.headers.get('X-Credits-Used'))).toBeGreaterThan(0);
     expect(body.cost.credits).toBeGreaterThan(0);
+  });
+
+  test('a silent primary that uses the 180 s budget leaves no fallback or charge', async () => {
+    const calls: string[] = [];
+    withProviders({
+      'api.cerebras.ai': ({ signal }) => {
+        calls.push('primary');
+        return new Promise<Response>((_, reject) => {
+          signal!.addEventListener('abort', () => reject(new DOMException('aborted', 'AbortError')));
+        });
+      },
+      'api.groq.com': () => { calls.push('fallback'); return Response.json(chatCompletion('Late.')); },
+      '/api/license/credits': () => { calls.push('charge'); return Response.json({ credits_remaining: 0 }); },
+    });
+    const realTimer = globalThis.setTimeout;
+    const spy = spyOn(globalThis, 'setTimeout').mockImplementation(((
+      callback: () => void, ms: number, ...args: unknown[]
+    ) => realTimer(callback, ms === 180_000 ? 0 : ms, ...args)) as unknown as typeof setTimeout);
+    try {
+      const response = await buildApp().fetch(postProcessRequest({
+        text: 'hello world '.repeat(2000), prompt: 'fix', account_key: 'lk',
+      }));
+      await drainPendingDeductions(2000);
+      expect(calls).toEqual(['primary']);
+      expect(response.status).toBe(504);
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  test.each(['primary', 'fallback', 'leakage'])('disconnect during %s stops further calls and billing', async (stage) => {
+    const controller = new AbortController();
+    const calls: string[] = [];
+    let activeSignal: AbortSignal | null | undefined;
+    withProviders({
+      'api.cerebras.ai': ({ signal }) => {
+        activeSignal = signal;
+        calls.push('primary');
+        if (stage === 'primary') controller.abort();
+        if (stage === 'leakage') return Response.json(chatCompletion('--TRANSCRIPT--'));
+        return new Response('down', { status: 503 });
+      },
+      'api.groq.com': ({ signal }) => {
+        activeSignal = signal;
+        calls.push(stage);
+        controller.abort();
+        return Response.json(chatCompletion('Late.'));
+      },
+      '/api/license/credits': () => { calls.push('charge'); return Response.json({ credits_remaining: 0 }); },
+    });
+    const request = postProcessRequest({ text: 'hello', prompt: 'fix', account_key: 'lk' });
+    const response = await buildApp().fetch(new Request(request, { signal: controller.signal }));
+    await drainPendingDeductions(2000);
+    expect(calls).toEqual(stage === 'primary' ? ['primary'] : ['primary', stage]);
+    expect(activeSignal?.aborted).toBe(true);
+    expect(response.ok).toBe(false);
   });
 
   test('falls back to groq when cerebras fails with a 5xx', async () => {
@@ -554,6 +681,94 @@ describe('postProcessRoute completion evaluation', () => {
     globalThis.fetch = originalFetch;
   });
 
+  test.each([8_000, 30_000])('Groq handles a 100k correction with %i reasoning tokens', async (reasoning) => {
+    const text = 'a'.repeat(100_000);
+    const needed = 25_000 + reasoning;
+    const charges: number[] = [];
+    let limit = 0;
+    withProviders({
+      'api.groq.com': ({ body }) => {
+        limit = JSON.parse(String(body)).max_completion_tokens;
+        return Response.json({
+          ...chatCompletion('Corrected.', needed > limit ? 'length' : 'stop'),
+          usage: usage(25_000, Math.min(needed, limit)),
+        });
+      },
+      '/api/license/credits': ({ body }) => {
+        charges.push(JSON.parse(String(body)).amount);
+        return Response.json({ credits_remaining: 900 });
+      },
+    });
+    const logs = spyOn(console, 'log').mockImplementation(() => {});
+    try {
+      const response = await buildApp().fetch(postProcessRequest(
+        { text, prompt: 'fix', account_key: 'lk' }, { 'X-LLM-Provider': 'groq' },
+      ));
+      await drainPendingDeductions(2000);
+      expect(response.status).toBe(200);
+      expect(limit).toBeGreaterThanOrEqual(33_000);
+      expect(limit).toBeLessThan(55_000);
+      const truncated = reasoning === 30_000;
+      expect(await response.json()).toMatchObject({ corrected: truncated ? text : 'Corrected.' });
+      const incomplete = logs.mock.calls.find(([line]) => String(line).includes('"state":"output_limit"'));
+      if (truncated) {
+        expect(charges).toEqual([]);
+        expect(JSON.parse(String(incomplete?.[0]))).toMatchObject({ reason: 'length', fallbackToRaw: true, charged: false });
+        expect(response.headers.get('X-Credits-Used')).toBe('0.0');
+        expect(response.headers.get('X-Total-Cost-Usd')).toBe('0.000000');
+      } else {
+        expect(incomplete).toBeUndefined();
+        expect(charges).toEqual([creditsForCost(models.computeLLMChatCost('groq', 'openai/gpt-oss-120b', usage(25_000, needed)))]);
+      }
+    } finally {
+      logs.mockRestore();
+    }
+  });
+
+  test.each([65_536, 65_537, 100_000])('routes a %i-token correction to a model that fits', async (length) => {
+    const restore = stubEnv('GEMINI_API_KEY', 'test-key');
+    const fits = length === 65_536;
+    // Enough for Cerebras but not the skipped Gemini hold.
+    if (length === 65_537) cachedLicense = { isValid: true, credits: 111, cachedAt: 'cached' };
+    const calls: string[] = [];
+    withProviders({
+      'generativelanguage': () => { calls.push('gemini'); return Response.json(chatCompletion('Cleaned.')); },
+      'api.cerebras.ai': () => { calls.push('cerebras'); return Response.json(chatCompletion('Cleaned.')); },
+      '/api/license/credits': () => { calls.push('charge'); return Response.json({ credits_remaining: 100 }); },
+    });
+    try {
+      const response = await buildApp().fetch(postProcessRequest(
+        { text: '文'.repeat(length), prompt: 'fix', account_key: 'lk' }, { 'X-LLM-Provider': 'gemini' },
+      ));
+      await drainPendingDeductions(2000);
+      expect(response.status).toBe(200);
+      expect(calls).toEqual([fits ? 'gemini' : 'cerebras', 'charge']);
+      expect(response.headers.get('X-LLM-Provider')).toBe(fits ? 'gemini-3.8-flash' : 'cerebras-gpt-oss-120b');
+      expect(await response.json()).toMatchObject({ corrected: 'Cleaned.' });
+    } finally {
+      restore();
+    }
+  });
+
+  test('returns the original without a provider call or charge when neither model fits', async () => {
+    const restore = stubEnv('GEMINI_API_KEY', 'test-key');
+    const limit = spyOn(models, 'correctionOutputLimit').mockReturnValue(65_536);
+    const text = '文'.repeat(100_000);
+    withProviders({ 'generativelanguage': () => Response.json(chatCompletion('Unexpected.')) });
+    try {
+      const response = await buildApp().fetch(postProcessRequest(
+        { text, prompt: 'fix', account_key: 'lk' }, { 'X-LLM-Provider': 'gemini' },
+      ));
+      await drainPendingDeductions(2000);
+      expect(globalThis.fetch).not.toHaveBeenCalled();
+      expect(response.status).toBe(200);
+      expect(await response.json()).toEqual({ corrected: text, cost: { usd: 0, credits: 0 } });
+    } finally {
+      limit.mockRestore();
+      restore();
+    }
+  });
+
   test('keeps the raw transcript (no alternate-provider retry) when the response is truncated', async () => {
     let groqCalled = false;
     withProviders({
@@ -588,6 +803,43 @@ describe('postProcessRoute completion evaluation', () => {
     expect(response.status).toBe(200);
     expect(body.corrected).toBe('Clean corrected text.');
     expect(response.headers.get('X-LLM-Provider')).toBe('groq-gpt-oss-120b');
+  });
+
+  test.each(['cerebras', 'groq'])('a leak after %s failed uses a third provider and one deduction', async (primary) => {
+    const restore = stubEnv('ANTHROPIC_API_KEY', 'test-key');
+    const calls: string[] = [];
+    const attempt = (provider: string) => {
+      calls.push(provider);
+      return provider === primary
+        ? new Response('busy', { status: primary === 'cerebras' ? 503 : 429 })
+        : Response.json(chatCompletion('--TRANSCRIPT--'));
+    };
+    withProviders({
+      'api.cerebras.ai': () => attempt('cerebras'),
+      'api.groq.com': () => attempt('groq'),
+      'api.anthropic.com': () => {
+        calls.push('anthropic');
+        return Response.json({
+          content: [{ type: 'text', text: '<<CLEANED>>Hello.<<END>>' }], stop_reason: 'end_turn',
+          usage: { input_tokens: 50, output_tokens: 20 },
+        });
+      },
+      '/api/license/credits': ({ body }) => {
+        calls.push('charge ' + JSON.parse(String(body)).amount);
+        return Response.json({ credits_remaining: 999 });
+      },
+    });
+    try {
+      const response = await buildApp().fetch(postProcessRequest(
+        { text: 'hello', prompt: 'fix', account_key: 'lk' }, { 'X-LLM-Provider': primary },
+      ));
+      await drainPendingDeductions(2000);
+      expect(calls).toEqual([primary, primary === 'groq' ? 'cerebras' : 'groq', 'anthropic', 'charge 0.1']);
+      expect(response.headers.get('X-LLM-Provider')).toBe('claude-haiku-5-5');
+      expect(await response.json()).toMatchObject({ corrected: 'Hello.' });
+    } finally {
+      restore();
+    }
   });
 
   test('request_done reports hadLeakage only when a leak was detected', async () => {
@@ -636,12 +888,8 @@ describe('postProcessRoute completion evaluation', () => {
 // ---------------------------------------------------------------------------
 // What we charge for a request whose output we cannot use.
 //
-// The LLM call is already paid for by the time the route decides the text is
-// unusable, so "the user got their raw transcript back" must not silently mean
-// "the call was free". These tests pin the amount, not just the status code:
-// each expected figure is recomputed from the same cost table the route bills
-// through, so a rate change moves both sides and a dropped charge moves only
-// one.
+// We cover the whole request when the provider runs out of output tokens.
+// Other unusable replies keep their existing charges.
 // ---------------------------------------------------------------------------
 describe('postProcessRoute billing when the output is unusable', () => {
   const LEAKED = '--TRANSCRIPT--\nleaked once\n--ENDTRANSCRIPT--';
@@ -664,13 +912,12 @@ describe('postProcessRoute billing when the output is unusable', () => {
     globalThis.fetch = originalFetch;
   });
 
-  test('bills the leakage retry as well as the primary when the retry comes back truncated', async () => {
-    // The retry is billed the moment it succeeds, before the route evaluates
-    // it — so a retry that is charged by the provider and then discarded here
-    // still reaches the invoice.
+  test('waives both calls when the leakage retry comes back truncated', async () => {
+    const charge = mock(() => Response.json({ credits_remaining: 999 }));
     withProviders({
       'api.cerebras.ai': () => Response.json(completion(LEAKED, 50, 20)),
       'api.groq.com': () => Response.json(completion('cut off mid-sen', 400, 300, 'length')),
+      '/api/license/credits': charge,
     });
 
     const response = await buildApp().fetch(
@@ -678,12 +925,11 @@ describe('postProcessRoute billing when the output is unusable', () => {
     );
     const body = await response.json() as { corrected: string; cost: { usd: number; credits: number } };
 
-    const expectedUsd = computeLLMChatCost('cerebras', 'gpt-oss-120b', usage(50, 20)) + computeLLMChatCost('groq', 'openai/gpt-oss-120b', usage(400, 300));
-
+    await drainPendingDeductions(2000);
     expect(response.status).toBe(200);
     expect(body.corrected).toBe(TRANSCRIPT);
-    expect(body.cost.usd).toBeCloseTo(expectedUsd, 9);
-    expect(body.cost.credits).toBe(creditsForCost(expectedUsd));
+    expect(body.cost).toEqual({ usd: 0, credits: 0 });
+    expect(charge).not.toHaveBeenCalled();
     // providerUsed moves to the retry even though its text was discarded.
     expect(response.headers.get('X-LLM-Provider')).toBe('groq-gpt-oss-120b');
   });
@@ -705,7 +951,7 @@ describe('postProcessRoute billing when the output is unusable', () => {
 
     expect(response.status).toBe(200);
     expect(body.corrected).toBe(TRANSCRIPT);
-    expect(body.cost.usd).toBeCloseTo(computeLLMChatCost('cerebras', 'gpt-oss-120b', usage(50, 20)), 9);
+    expect(body.cost.usd).toBeCloseTo(models.computeLLMChatCost('cerebras', 'gpt-oss-120b', usage(50, 20)), 9);
     // groq's retry budget is 3, so a failing retry is 1 attempt + 3 retries.
     expect(groqAttempts).toBe(4);
     // Nothing was served by groq, so the header must still name cerebras.
@@ -742,7 +988,7 @@ describe('postProcessRoute billing when the output is unusable', () => {
     // deductCredits is fired without being awaited, so wait for the write.
     await deducted;
     expect(deduction).not.toBeNull();
-    expect(deduction!.amount).toBe(creditsForCost(computeLLMChatCost('cerebras', 'gpt-oss-120b', usage(120, 90))));
+    expect(deduction!.amount).toBe(creditsForCost(models.computeLLMChatCost('cerebras', 'gpt-oss-120b', usage(120, 90))));
     expect(deduction!.metadata.endpoint).toBe('/post-process');
     expect(deduction!.metadata.llm_provider).toBe('cerebras');
     expect(deduction!.metadata.input_length).toBe(TRANSCRIPT.length);

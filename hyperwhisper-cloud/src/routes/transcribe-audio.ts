@@ -1,10 +1,11 @@
 import type { Context } from 'hono';
 import type { AuthContext } from '../middleware/auth';
 import { validateCredits } from '../middleware/credits';
-import { creditsForCost, estimatePromptInputReservationUsd } from '../lib/cost-calculator';
+import { computeSonioxTranscriptionCost, creditsForCost, estimatePromptInputReservationUsd, estimateSonioxContextTokens } from '../lib/cost-calculator';
 import { logEvent } from '../lib/logging';
 import { errorResponse } from '../lib/responses';
 import type { SttProviderId } from '../lib/stt-models';
+import { estimateSecondsFromBytes } from '../providers/utils';
 import { providerAudioReservation } from '../providers/audio-reservation';
 import { modelVariant } from '../providers/model-variants';
 // The providers layer's own answer to "what is the worst USD/min this request
@@ -63,7 +64,12 @@ export function estimateCreditsForProviderFallbacks({
   // short clip can't be deducted beyond what was reserved.
   const promptReservationUsd = estimatePromptInputReservationUsd(provider, model, initialPrompt);
   const estimatedCostUsd = (estimatedSeconds / 60) * usdPerMinute + promptReservationUsd;
-  return creditsForCost(estimatedCostUsd);
+  // The byte estimate for a silent job with no reported duration can exceed
+  // the measured WAV duration even at Soniox's lower audio-only rate.
+  const silentFallbackUsd = provider === 'soniox'
+    ? computeSonioxTranscriptionCost(estimateSecondsFromBytes(sizeBytes), estimateSonioxContextTokens(initialPrompt), 'no_speech')
+    : 0;
+  return creditsForCost(Math.max(estimatedCostUsd, silentFallbackUsd));
 }
 
 /**

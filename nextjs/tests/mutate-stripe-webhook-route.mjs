@@ -2,7 +2,7 @@
  * Mutation proof for tests/stripe-webhook-route.test.ts.
  *
  * Each entry below does ONE exact string replace in
- * app/api/webhooks/stripe/route.ts, runs the one test file, then puts the
+ * src/server/http/api/webhooks/stripe/route.ts, runs the one test file, then puts the
  * source back. A mutant that still PASSES means the tests are hollow there.
  *
  * This file is a tool, not a test. `npm test` globs `tests/*.test.ts`, so it
@@ -13,13 +13,13 @@
 import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 
-const SOURCE = "app/api/webhooks/stripe/route.ts";
+const SOURCE = "src/server/http/api/webhooks/stripe/route.ts";
 const TEST = "tests/stripe-webhook-route.test.ts";
 
 const MUTANTS = [
   {
     name: "accept a request with no signature header",
-    from: "  if (!signature) {",
+    from: "  if (!signature.success) {",
     to: "  if (false) {",
   },
   {
@@ -34,13 +34,13 @@ const MUTANTS = [
   },
   {
     name: "verify with a different secret",
-    from: "constructEventAsync(body, signature, webhookSecret)",
-    to: 'constructEventAsync(body, signature, "other-secret")',
+    from: "constructEventAsync(\n      body,\n      signature.data,\n      webhookSecret,\n    )",
+    to: 'constructEventAsync(body, signature.data, "other-secret")',
   },
   {
     name: "verify a re-serialized body instead of the raw bytes",
-    from: "constructEventAsync(body, signature, webhookSecret)",
-    to: "constructEventAsync(JSON.stringify(JSON.parse(body)), signature, webhookSecret)",
+    from: "constructEventAsync(\n      body,\n      signature.data,\n      webhookSecret,\n    )",
+    to: "constructEventAsync(JSON.stringify(JSON.parse(body)), signature.data, webhookSecret)",
   },
   {
     name: "accept a body whose signature did not verify",
@@ -93,9 +93,9 @@ const MUTANTS = [
     to: 'if (event.type === "charge.refunded.never") {',
   },
   {
-    name: "answer 500 when the refund handler throws",
-    from: '        describeDbError(error),\n      );\n      // Don\'t return error status',
-    to: '        describeDbError(error),\n      );\n      return NextResponse.json({ error: "refund failed" }, { status: 500 });\n      // Don\'t return error status',
+    name: "answer 200 when the refund handler throws",
+    from: '        { error: "Failed to process refund" },\n        { status: 500 }',
+    to: '        { error: "Failed to process refund" },\n        { status: 200 }',
   },
   {
     name: "drop the async_payment_failed log line",

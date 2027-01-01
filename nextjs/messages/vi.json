@@ -136,7 +136,7 @@
       },
       "apiKey": {
         "question": "Tôi có cần trả phí để dùng API không?",
-        "answer": "Bạn dùng API key của riêng mình cho các nhà cung cấp sau: Groq, SpaceXAI Grok, OpenAI, Deepgram, AssemblyAI, ElevenLabs, Mistral, Soniox và Google Gemini. Một số nhà cung cấp có tín dụng miễn phí cho người dùng mới; Deepgram tặng $200, AssemblyAI tặng $50. Về lâu dài, chi phí này rẻ hơn đáng kể so với bất kỳ gói đăng ký nào. \n\nBạn cũng có thể dùng HyperWhisper Cloud (tích hợp sẵn), không cần API key và tính phí theo mức sử dụng.\n\nNhưng hãy nhớ, chế độ offline cục bộ hoạt động không cần API key và hoàn toàn miễn phí."
+        "answer": "Bạn có thể dùng key riêng từ Groq, SpaceXAI Grok, OpenAI, Deepgram, AssemblyAI, ElevenLabs, Mistral, Soniox và Google Gemini.\n\nMột số nhà cung cấp tặng tín dụng miễn phí cho người dùng mới: Deepgram $200, AssemblyAI $50. Về lâu dài, key riêng rẻ hơn đáng kể so với bất kỳ gói đăng ký nào.\n\nKhông có key? Dùng HyperWhisper Cloud và trả theo mức sử dụng. Hoặc dùng chế độ offline cục bộ, hoàn toàn miễn phí."
       },
       "languages": {
         "question": "Hỗ trợ những ngôn ngữ nào?",
@@ -156,7 +156,7 @@
       },
       "cloud": {
         "question": "HyperWhisper Cloud là gì?",
-        "answer": "HyperWhisper Cloud là dịch vụ phiên âm đám mây tích hợp sẵn, hướng đến những người dùng ít rành kỹ thuật muốn bắt đầu nhanh chóng.\n\nĐây là tín dụng trả theo mức dùng (pay-as-you-go). Bạn nạp chỉ từ $5 (1.000 tín dụng cho mỗi $1) và chỉ tiêu khi phiên âm. Lần mua tín dụng đầu tiên tự động tạo Account Key của bạn, nên không còn gì khác phải mua.\n    \nHyperWhisper Cloud cung cấp cho bạn 12 nhà cung cấp chuyển giọng nói thành văn bản, từ Groq Whisper đến ElevenLabs Scribe v2 (xem [danh sách đầy đủ và mức giá](https://hyperwhisper.com/docs/cloud-credits)). Các bản cài mới bắt đầu với ElevenLabs Scribe v2. Hậu xử lý là tự động và các bản cài mới bắt đầu với Claude Haiku 5.5. Chúng tôi không lưu trữ gì ngoài số tín dụng bạn đã dùng, và chúng tôi đã chọn không tham gia huấn luyện mô hình thay cho bạn ở mọi nhà cung cấp thượng nguồn mà chúng tôi sử dụng. Xem [hướng dẫn Quyền riêng tư Dữ liệu](https://hyperwhisper.com/docs/data-privacy) của chúng tôi để biết chi tiết.\n\nTín dụng được tiêu theo đúng chi phí xử lý của chính các nhà cung cấp — không cộng thêm phí cho việc phiên âm. Khi thanh toán có thêm một khoản phí xử lý thanh toán cố định 6%, được hiển thị thành một mục riêng. Tín dụng chưa dùng sẽ hết hạn sau 12 tháng (xem bên dưới).\n\nĐể bạn yên tâm, toàn bộ ứng dụng là mã nguồn mở theo Apache-2.0 — bao gồm cả backend Cloud. Bạn có thể đọc từng dòng mã chạy giữa ứng dụng của bạn và các nhà cung cấp mà chúng tôi chuyển tiếp đến [trên GitHub](https://github.com/ray-amjad/hyperwhisper-app/tree/main/hyperwhisper-cloud)."
+        "answer": "Phiên âm đám mây tích hợp sẵn để bạn có thể bắt đầu nhanh chóng.\n\n**Giá:** trả theo mức sử dụng, từ $5 (1.000 tín dụng cho mỗi $1), không cộng thêm phí phiên âm. Khi thanh toán có thêm phí xử lý thanh toán cố định 6%, hiển thị riêng. Tín dụng chưa dùng hết hạn sau 12 tháng.\n\n**Bắt đầu:** lần mua đầu tiên tạo Account Key của bạn.\n\n**Mô hình:** 12 nhà cung cấp phiên âm (xem [danh sách đầy đủ và mức giá](https://hyperwhisper.com/docs/cloud-credits)). Bản cài mới bắt đầu với ElevenLabs Scribe v2 và Claude Haiku 5.5 tự động chỉnh sửa văn bản.\n\n**Quyền riêng tư:** chúng tôi không lưu trữ gì ngoài số tín dụng bạn đã dùng. Chúng tôi đã chọn không tham gia huấn luyện mô hình ở mọi nhà cung cấp mà chúng tôi sử dụng. Xem [hướng dẫn Quyền riêng tư Dữ liệu](https://hyperwhisper.com/docs/data-privacy).\n\n**Mã nguồn mở:** ứng dụng và backend Cloud theo Apache-2.0. Đọc mã [trên GitHub](https://github.com/ray-amjad/hyperwhisper-app/tree/main/hyperwhisper-cloud)."
       },
       "dataTraining": {
         "question": "Dữ liệu giọng nói của tôi có được dùng để huấn luyện mô hình AI không?",
@@ -164,7 +164,7 @@
       },
       "lifetime": {
         "question": "Có gói đăng ký không?",
-        "answer": "Không — không bao giờ. HyperWhisper là một ứng dụng mã nguồn mở mà bạn sở hữu, không phải gói đăng ký bạn thuê. Tải về miễn phí và dùng phiên âm cục bộ, ngoại tuyến hoàn toàn miễn phí mãi mãi. Khi bạn muốn phiên âm đám mây không cần thiết lập, HyperWhisper Cloud là tín dụng trả theo mức dùng đơn giản — chỉ nạp khi bạn cần, không có phí hằng tháng và không có gì để hủy."
+        "answer": "Không, không bao giờ. Tải ứng dụng và dùng phiên âm ngoại tuyến miễn phí mãi mãi.\n\nMuốn phiên âm đám mây không cần thiết lập? Mua tín dụng HyperWhisper Cloud khi bạn cần. Không có phí hằng tháng và không có gì để hủy."
       },
       "deviceLimit": {
         "question": "Tôi có thể dùng khóa tài khoản trên bao nhiêu thiết bị?",
@@ -180,7 +180,7 @@
       },
       "creditExpiry": {
         "question": "Tín dụng Cloud của tôi có hết hạn không?",
-        "answer": "Có — tín dụng hết hạn 12 tháng sau khi mua. Đây là một biện pháp bảo vệ kế toán và trách nhiệm pháp lý tiêu chuẩn, và là cùng chính sách 12 tháng mà các nhà cung cấp như OpenAI, Google, Anthropic và OpenRouter áp dụng. Khi bạn phiên âm, tín dụng cũ nhất luôn được tiêu trước, nên những tín dụng sắp hết hạn nhất được dùng trước bất kỳ lần nạp mới nào."
+        "answer": "Có, 12 tháng sau khi mua.\n\nChúng tôi luôn tiêu tín dụng cũ nhất của bạn trước."
       },
       "dataStorage": {
         "question": "Bạn có lưu trữ âm thanh hay bản phiên âm của tôi không?",
@@ -256,7 +256,7 @@
     "linuxInstallCommandLabel": "Lệnh cài đặt Debian",
     "linuxInputGroupNote": "Trên X11, phím tắt toàn cục hoạt động mà không cần nhóm này. Trên GNOME và KDE Plasma Wayland, phím tắt toàn cục cần nhóm input, và tự động dán cần nhóm này trên mọi môi trường desktop. Đăng xuất rồi đăng nhập lại sau khi tham gia nhóm.",
     "aptTitle": "Tự lưu trữ kho APT",
-    "aptBody": "Các bản phát hành Linux cũng kèm theo một tệp lưu trữ kho APT tĩnh. HyperWhisper hiện không vận hành endpoint APT công khai; hãy xem hướng dẫn cài đặt Linux để biết cách thiết lập tự lưu trữ có ký số, các thành phần đi kèm cho máy tính, chi tiết quyền riêng tư và cách gỡ cài đặt.",
+    "aptBody": "HyperWhisper hiện không vận hành endpoint APT công khai; hãy xem hướng dẫn cài đặt Linux để biết cách thiết lập tự lưu trữ có ký số, các thành phần đi kèm cho máy tính, chi tiết quyền riêng tư và cách gỡ cài đặt.",
     "linuxGuideCta": "Đọc hướng dẫn cài đặt Linux",
     "learnMoreLinux": "Tìm hiểu thêm về HyperWhisper trên Linux",
     "heroLead": "Miễn phí và mã nguồn mở. Chọn nền tảng của bạn.",
@@ -386,9 +386,9 @@
   },
   "cloudCreditsCard": {
     "title": "Cloud Credits",
-    "minutesRemaining": "~{minutes} phút còn lại",
+    "minutesRemaining": "~{minutes, number} phút còn lại",
     "creditsCount": "{count, number} tín dụng",
-    "minutes": "~{minutes} phút",
+    "minutes": "~{minutes, number} phút",
     "custom": "Tùy chỉnh",
     "customSub": "số tiền của bạn",
     "topUp": "Nạp thêm"
@@ -410,6 +410,7 @@
     "sendLink": "Gửi cho tôi liên kết đăng nhập",
     "sendingLink": "Đang gửi…",
     "linkSent": "Đã gửi liên kết đăng nhập. Hãy mở liên kết từ hộp thư đến, rồi tạo lại khóa.",
+    "linkLimited": "Dùng liên kết trong email mới nhất hoặc thử lại sau 15 phút.",
     "linkFailed": "Không thể gửi liên kết đăng nhập. Vui lòng thử lại.",
     "errorUnavailable": "Khóa này không thể tạo lại được nữa. Trạng thái hiện tại của khóa được hiển thị ở trên.",
     "delete": "Xóa khóa",
@@ -447,6 +448,39 @@
     "newKeyDone": "Tôi đã lưu khóa",
     "topUpNeedsEmail": "Để mua tín dụng tại đây, hãy đăng xuất, rồi đăng nhập bằng liên kết được gửi đến email của bạn.",
     "billingNeedsEmail": "Để mở cổng thanh toán Stripe, hãy đăng xuất, rồi đăng nhập bằng liên kết được gửi đến email của bạn."
+  },
+  "accountDashboard": {
+    "pageTitle": "Tài khoản của tôi",
+    "loadFailed": "Không thể tải tài khoản của bạn. Vui lòng thử lại.",
+    "title": "Bảng điều khiển",
+    "loading": "Đang tải khóa tài khoản...",
+    "noKeys": "Không tìm thấy khóa tài khoản",
+    "getKey": "Nhận khóa tài khoản",
+    "needHelp": "Bạn cần trợ giúp?",
+    "accountKeys": "Khóa tài khoản",
+    "showKey": "Hiện khóa tài khoản",
+    "hideKey": "Ẩn khóa tài khoản",
+    "copyKey": "Sao chép vào bộ nhớ tạm",
+    "active": "Đang hoạt động",
+    "inactive": "Không hoạt động",
+    "copyFailed": "Không thể sao chép. Hãy hiện khóa rồi tự sao chép",
+    "purchases": "Lịch sử mua tín dụng",
+    "credits": "{count, plural, other {# tín dụng}}",
+    "expired": "đã hết hạn ngày {date}",
+    "expires": "hết hạn ngày {date}",
+    "refunded": "Đã hoàn tiền",
+    "creditsRefunded": "Đã hoàn tiền cho {count, number} tín dụng",
+    "creditsLeft": "Còn lại {count, number}",
+    "showFewer": "Hiện ít hơn",
+    "showAll": "Hiện tất cả ({count, number})",
+    "billing": "Thanh toán và hóa đơn",
+    "opening": "Đang mở",
+    "portalFailed": "Không thể mở cổng thanh toán. Vui lòng thử lại.",
+    "noStripeHistory": "Không tìm thấy lịch sử thanh toán trên Stripe.",
+    "portal": "Cổng {provider}",
+    "signOut": "Đăng xuất",
+    "signingOut": "Đang đăng xuất...",
+    "signOutFailed": "Không thể đăng xuất. Vui lòng thử lại."
   },
   "openSource": {
     "heading": "Mã nguồn mở. Không có gì để giấu.",
@@ -543,5 +577,17 @@
   },
   "legal": {
     "onThisPage": "Trên trang này"
+  },
+  "switchAccount": {
+    "title": "Bạn muốn nạp tín dụng cho tài khoản nào?",
+    "otherAccount": "Liên kết này thuộc về một tài khoản khác với tài khoản bạn đang đăng nhập.",
+    "unconfirmed": "Chúng tôi không thể xác nhận liên kết này thuộc về tài khoản bạn đang đăng nhập.",
+    "linkAccount": "Tài khoản trong liên kết",
+    "currentAccount": "Bạn đang đăng nhập với",
+    "switch": "Chuyển tài khoản",
+    "switching": "Đang đăng xuất…",
+    "stay": "Tiếp tục với tài khoản này",
+    "switchHelp": "Khi chuyển, bạn sẽ đăng xuất tại đây. Sau đó bạn đăng nhập bằng email.",
+    "switchFailed": "Đăng xuất không thành công. Vui lòng thử lại."
   }
 }

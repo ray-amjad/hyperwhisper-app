@@ -32,7 +32,12 @@ import {
 } from "@/lib/account-key-limits";
 import { db } from "@/src/db";
 import { USE_D1 } from "@/src/db/backend";
-import { containsText, inList } from "@/src/db/dialect";
+import {
+  containsText,
+  inList,
+  isEmail,
+  normalizeEmail,
+} from "@/src/db/dialect";
 import {
   accountKeys,
   deviceValidations,
@@ -118,6 +123,10 @@ function drizzleAccountKeyToRow(
 // License Keys
 // ---------------------------------------------------------------------------
 
+/**
+ * The one insert of a customer's key. The address is stored normalised whatever
+ * the caller typed: every reader looks for it that way (#2917).
+ */
 export async function insertAccountKey(
   data: AccountKeyInsert,
   executor: DbExecutor = db
@@ -126,7 +135,7 @@ export async function insertAccountKey(
     .insert(accountKeys)
     .values({
       ...accountKeyColumns(data.key),
-      email: data.email,
+      email: normalizeEmail(data.email),
       userId: data.userId,
       status: data.status ?? "granted",
       stripeCustomerId: data.stripeCustomerId ?? null,
@@ -147,7 +156,7 @@ export async function updateAccountKey(
   const values: Record<string, unknown> = {};
   if (updates.status !== undefined) values.status = updates.status;
   if (updates.stripeCustomerId !== undefined) values.stripeCustomerId = updates.stripeCustomerId;
-  if (updates.email !== undefined) values.email = updates.email;
+  if (updates.email !== undefined) values.email = normalizeEmail(updates.email);
 
   await db.update(accountKeys).set(values).where(eq(accountKeys.id, id));
 }
@@ -285,7 +294,7 @@ export async function rotateAccountKey(input: {
   expectedKey: string;
   keepSessionId?: string;
 }): Promise<RotateAccountKeyResult> {
-  const email = input.email.toLowerCase().trim();
+  const email = normalizeEmail(input.email);
 
   if (USE_D1) {
     return d1.rotateAccountKey(
@@ -301,7 +310,7 @@ export async function rotateAccountKey(input: {
       .where(eq(accountKeys.id, input.id))
       .for("update");
 
-    if (!row || row.userId !== input.userId || row.email !== email) {
+    if (!row || row.userId !== input.userId || normalizeEmail(row.email) !== email) {
       return { status: "not_found" } as const;
     }
     if (row.status !== "granted" || row.expiresAt) {
@@ -372,7 +381,7 @@ async function lockLiveKeys(
     .where(
       and(
         eq(accountKeys.userId, userId),
-        eq(accountKeys.email, email),
+        isEmail(accountKeys.email, email),
         eq(accountKeys.status, "granted"),
         isNull(accountKeys.expiresAt),
       ),
@@ -425,7 +434,7 @@ export async function issueAccountKey(input: {
   userId: string;
   email: string;
 }): Promise<IssueAccountKeyResult> {
-  const email = input.email.toLowerCase().trim();
+  const email = normalizeEmail(input.email);
 
   if (USE_D1) {
     return d1.issueAccountKey(
@@ -530,7 +539,7 @@ export async function deleteAccountKey(input: {
   expectedKey: string;
   keepSessionId?: string;
 }): Promise<DeleteAccountKeyResult> {
-  const email = input.email.toLowerCase().trim();
+  const email = normalizeEmail(input.email);
 
   if (USE_D1) return d1.deleteAccountKey({ ...input, email });
 
@@ -543,7 +552,7 @@ export async function deleteAccountKey(input: {
       .where(eq(accountKeys.id, input.id))
       .for("update");
 
-    if (!row || row.userId !== input.userId || row.email !== email) {
+    if (!row || row.userId !== input.userId || normalizeEmail(row.email) !== email) {
       return { status: "not_found" } as const;
     }
     if (row.status !== "granted" || row.expiresAt) {
@@ -582,6 +591,10 @@ export async function deleteAccountKey(input: {
   });
 }
 
+export type RevokeAccountKeyResult =
+  | { revoked: true; revokedKey: string }
+  | { revoked: false };
+
 /**
  * Revoke a license key and sign its owner out of the web portal, atomically.
  *
@@ -602,13 +615,13 @@ export async function deleteAccountKey(input: {
  * delete from the audit trail and bring the row back onto the owner's
  * dashboard, which hides only `deleted` rows. The status test is in the
  * UPDATE, so a delete committing first is seen even under a race. Returns
- * whether this call revoked the key.
+ * the string revoked by this update only for invalidating the cloud cache.
  */
 export async function revokeAccountKey(
   id: string,
   userId: string,
   options: { actingUserId?: string } = {},
-): Promise<{ revoked: boolean }> {
+): Promise<RevokeAccountKeyResult> {
   if (USE_D1) return d1.revokeAccountKey(id, userId, options);
 
   return db.transaction(async (tx) => {
@@ -621,14 +634,35 @@ export async function revokeAccountKey(
           ne(accountKeys.status, ACCOUNT_KEY_DELETED_STATUS),
         ),
       )
-      .returning({ id: accountKeys.id });
+      .returning({ key: accountKeys.key });
 
-    if (updated.length === 0) return { revoked: false };
+    if (updated.length === 0) return { revoked: false } as const;
 
     await revokeWebAccess(userId, { ...options, tx });
 
-    return { revoked: true };
+    return { revoked: true, revokedKey: updated[0].key } as const;
   });
+}
+
+/**
+ * The key row a person named by typing `key`, or null: the row holding exactly
+ * that string, else the one holding it in upper case (#2938). Every key the site
+ * makes is upper case, but an old imported one may not be, so the exact string
+ * always comes first. A caller that goes on to name the key somewhere uses the
+ * row's `key`, not the typed one.
+ */
+export async function findAccountByKey(
+  key: string,
+  executor: DbExecutor = db,
+  options: { lockForShare?: boolean } = {},
+): Promise<AccountKeyRow | null> {
+  const typed = key.trim();
+  const upper = typed.toUpperCase();
+  const exact = await findExactKey(typed, executor, options);
+
+  return exact || upper === typed
+    ? exact
+    : findExactKey(upper, executor, options);
 }
 
 /**
@@ -648,12 +682,11 @@ export async function revokeAccountKey(
  * shows it. A plain read under READ COMMITTED would see the row as it was
  * before the uncommitted change.
  */
-export async function findAccountByKey(
-  key: string,
-  executor: DbExecutor = db,
-  options: { lockForShare?: boolean } = {},
+async function findExactKey(
+  wanted: string,
+  executor: DbExecutor,
+  options: { lockForShare?: boolean },
 ): Promise<AccountKeyRow | null> {
-  const wanted = key.trim();
   const byHash = await findKeyRow(
     eq(accountKeys.keyHash, accountKeyFingerprint(wanted)),
     executor,
@@ -746,12 +779,26 @@ export async function findAccountByStripeSession(sessionId: string): Promise<Acc
   return row ? drizzleAccountKeyToRow(row) : null;
 }
 
+/**
+ * Every key of this address, newest first. A row stored with capitals (#2917)
+ * is found through the user it belongs to, whose own address has always been
+ * stored in lower case, so both halves of the OR use an index.
+ */
 export async function getAccountKeysByEmail(
   email: string,
   executor: DbExecutor = db
 ): Promise<AccountKeyRow[]> {
+  const wanted = normalizeEmail(email);
+  // Named by hand: the relational query renames every column it is given.
+  const owner = sql`(SELECT owner.id FROM "user" AS owner WHERE owner.email = ${wanted})`;
   const rows = await executor.query.accountKeys.findMany({
-    where: eq(accountKeys.email, email.toLowerCase()),
+    where: or(
+      eq(accountKeys.email, wanted),
+      and(
+        sql`${accountKeys.userId} = ${owner}`,
+        isEmail(accountKeys.email, wanted),
+      ),
+    ),
     orderBy: [desc(accountKeys.createdAt)],
   });
   return rows.map(drizzleAccountKeyToRow);
@@ -818,6 +865,9 @@ export async function grantCreditLotToGrantedKey(
 export {
   grantCreditLot,
   grantCreditsForStripeEvent,
+  hasPendingTopUpReceipt,
+  claimTopUpReceipt,
+  finishTopUpReceipt,
   hasProcessedStripeObject,
   refundCreditGrant,
   spendCreditGrantsByProvenance,
@@ -1034,24 +1084,44 @@ export async function getAccountKeyCustomerPage({
 // Device Validations
 // ---------------------------------------------------------------------------
 
+/**
+ * Rotation keeps the row id. Check the stored string in the device write so a
+ * validation that read the old key cannot re-register a cleared device. D1
+ * serializes writes. On Postgres FOR SHARE waits for a rotation in progress
+ * and holds off a later rotation until this write is visible to its sweep.
+ */
 export async function upsertDeviceValidation(
-  licenseKeyId: string,
+  license: Pick<AccountKeyRow, "id" | "key">,
   deviceId: string,
-  deviceName?: string
+  deviceName?: string,
 ): Promise<void> {
+  const now = new Date();
+  const currentKey = db
+    .select({
+      id: sql<string>`${crypto.randomUUID()}`.as("id"),
+      licenseKeyId: accountKeys.id,
+      deviceId: sql<string>`${deviceId}`.as("device_id"),
+      deviceName: sql<string | null>`${deviceName || null}`.as("device_name"),
+      createdAt: sql<Date>`${sql.param(now, deviceValidations.createdAt)}`.as(
+        "created_at",
+      ),
+      lastValidatedAt: sql<Date>`${sql.param(now, deviceValidations.lastValidatedAt)}`.as(
+        "last_validated_at",
+      ),
+    })
+    .from(accountKeys)
+    .where(
+      and(eq(accountKeys.id, license.id), eq(accountKeys.key, license.key)),
+    );
+
   await db
     .insert(deviceValidations)
-    .values({
-      licenseKeyId,
-      deviceId,
-      deviceName: deviceName || null,
-      lastValidatedAt: new Date(),
-    })
+    .select(USE_D1 ? currentKey : currentKey.for("share"))
     .onConflictDoUpdate({
       target: [deviceValidations.licenseKeyId, deviceValidations.deviceId],
       set: {
         deviceName: deviceName || null,
-        lastValidatedAt: new Date(),
+        lastValidatedAt: now,
       },
     });
 }
@@ -1171,6 +1241,8 @@ export async function getDeviceCountsPerLicense(
       containsText(accountKeys.keyHint, search),
       eq(accountKeys.keyHash, accountKeyFingerprint(search)),
       eq(accountKeys.key, search),
+      eq(accountKeys.keyHash, accountKeyFingerprint(search.toUpperCase())),
+      eq(accountKeys.key, search.toUpperCase()),
     );
 
     if (match) conditions.push(match);
@@ -1207,6 +1279,8 @@ export async function getDeviceCountsPerLicense(
   return {
     rows: rows.map((r) => ({
       ...r,
+      // A key can hold the address as it was typed; Customers lowercases it too.
+      email: r.email.toLowerCase(),
       licenseKey: maskAccountKey(r.licenseKey),
       deviceCount: Number(r.deviceCount),
     })),
@@ -1218,17 +1292,46 @@ export async function getDeviceCountsPerLicense(
 // Emails
 // ---------------------------------------------------------------------------
 
+/** Store the address as submitted. Only the first spelling gets a welcome. */
 export async function upsertEmail(data: {
   email: string;
   source?: string | null;
-}): Promise<void> {
-  await db
-    .insert(emails)
-    .values({
-      email: data.email,
-      source: data.source ?? null,
-    })
-    .onConflictDoNothing({ target: emails.email });
+}): Promise<boolean> {
+  const prefix = data.email.slice(0, data.email.lastIndexOf("@") + 1);
+  const domain = data.email.slice(prefix.length).toLowerCase();
+  // D1's binary email index puts every ASCII domain spelling between these
+  // bounds, with the same case-sensitive local part. Postgres collations vary.
+  const sameLocalPart = USE_D1
+    ? sql`e.email between ${prefix + domain.toUpperCase()} and ${prefix + domain}`
+    : sql`starts_with(e.email, ${prefix})`;
+
+  async function insert(executor: DbExecutor) {
+    const [row] = await executor
+      .insert(emails)
+      .values({ email: data.email, source: data.source ?? null })
+      .onConflictDoNothing({ target: emails.email })
+      .returning({
+        first: sql<boolean>`not exists (
+          select 1 from emails e where ${sameLocalPart}
+            and lower(substr(e.email, ${prefix.length + 1})) = ${domain}
+            and e.email <> ${data.email}
+        )`,
+      });
+
+    return !!row?.first;
+  }
+
+  // D1 serializes writes. On Postgres, serialize domain variants before the
+  // insert takes its snapshot, so concurrent submissions cannot both send.
+  if (USE_D1) return insert(db);
+
+  return db.transaction(async (tx) => {
+    await tx.execute(
+      sql`select pg_advisory_xact_lock(2951, hashtext(${prefix + domain}))`,
+    );
+
+    return insert(tx);
+  });
 }
 
 // ---------------------------------------------------------------------------

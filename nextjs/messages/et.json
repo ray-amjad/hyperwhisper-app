@@ -136,7 +136,7 @@
       },
       "apiKey": {
         "question": "Kas pean API juurdepääsu eest maksma?",
-        "answer": "Kasutad oma API võtit järgmiste pakkujate jaoks: Groq, SpaceXAI Grok, OpenAI, Deepgram, AssemblyAI, ElevenLabs, Mistral, Soniox ja Google Gemini. Mõned pakkujad pakuvad uutele kasutajatele tasuta krediiti; Deepgram pakub $200, AssemblyAI pakub $50. Pikemas perspektiivis on see oluliselt odavam kui ükskõik milline tellimus. \n\nSamuti saad kasutada HyperWhisper Cloudi (sisseehitatud), mis ei vaja API võtit ja töötab kasutuspõhise hinnastusega.\n\nAga pea meeles, kohalik offline režiim töötab ilma API võtmeta ja on täiesti tasuta."
+        "answer": "Saad kasutada oma võtit teenusepakkujatelt Groq, SpaceXAI Grok, OpenAI, Deepgram, AssemblyAI, ElevenLabs, Mistral, Soniox ja Google Gemini.\n\nMõned annavad uutele kasutajatele tasuta krediiti: Deepgram $200, AssemblyAI $50. Sinu enda võti tuleb pikas perspektiivis oluliselt odavam kui ükskõik milline tellimus.\n\nVõtit pole? Kasuta HyperWhisper Cloudi ja maksa kasutuse järgi. Või kasuta kohalikku võrguühenduseta režiimi, mis on täiesti tasuta."
       },
       "languages": {
         "question": "Milliseid keeli see toetab?",
@@ -156,7 +156,7 @@
       },
       "cloud": {
         "question": "Mis on HyperWhisper Cloud?",
-        "answer": "HyperWhisper Cloud on sisseehitatud pilvetranskriptsioon, mis on mõeldud vähem tehnilistele kasutajatele, kes soovivad kiiresti alustada.\n\nTegemist on kasutuspõhiste krediitidega. Lae kontot juba alates 5 $ (1000 krediiti 1 $ kohta) ja kuluta neid ainult transkribeerimise käigus. Sinu esimene krediidiost loob automaatselt sinu Account Key, nii et midagi muud pole vaja osta.\n    \nHyperWhisper Cloud pakub sulle 12 transkriptsiooniteenuse pakkujat, alates Groq Whisperist kuni ElevenLabs Scribe v2-ni (vaata [täielikku loendit ja hindu](https://hyperwhisper.com/docs/cloud-credits)). Uued paigaldused alustavad ElevenLabs Scribe v2-ga. Järeltöötlus on automaatne ja uued paigaldused alustavad Claude Haiku 5.5-ga. Me ei salvesta midagi peale selle, kui palju krediite sa kulutasid, ning oleme välistanud sind mudelite treenimisest igal eelneval teenusepakkujal, keda kasutame. Üksikasju vaata meie [andmekaitse juhendist](https://hyperwhisper.com/docs/data-privacy).\n\nKrediite kulutatakse teenusepakkujate enda töötluskuluga — transkriptsioonile lisandust ei ole. Maksmisel lisandub ühtne 6 % makse töötlemise tasu, mis kuvatakse eraldi reana. Kasutamata krediidid aeguvad 12 kuu pärast (vaata allpool).\n\nMeelerahu huvides on kogu rakendus avatud lähtekoodiga Apache-2.0 litsentsi all — sealhulgas Cloudi backend. Sa saad lugeda iga koodirida, mis jookseb sinu rakenduse ja teenusepakkujate vahel, kelle poole me proxime, [GitHubis](https://github.com/ray-amjad/hyperwhisper-app/tree/main/hyperwhisper-cloud)."
+        "answer": "Sisseehitatud pilvetranskriptsioon, et saaksid kiiresti alustada.\n\n**Hind:** maksa kasutuse järgi, alates 5 $ (1000 krediiti 1 $ kohta), ilma transkriptsiooni juurdehindluseta. Maksmisel lisandub fikseeritud 6% maksetöötlustasu, mis kuvatakse eraldi. Kasutamata krediidid aeguvad 12 kuu pärast.\n\n**Alustamine:** sinu esimene ost loob sinu Account Key.\n\n**Mudelid:** 12 transkriptsiooniteenuse pakkujat (vaata [täielikku loendit ja hindu](https://hyperwhisper.com/docs/cloud-credits)). Uued paigaldused alustavad ElevenLabs Scribe v2-ga ja Claude Haiku 5.5 puhastab teksti automaatselt.\n\n**Privaatsus:** me ei salvesta midagi peale selle, kui palju krediite sa kulutasid. Oleme loobunud sinu nimel mudelite treenimisest kõigi kasutatavate teenusepakkujate juures. Vaata meie [andmekaitse juhendit](https://hyperwhisper.com/docs/data-privacy).\n\n**Avatud lähtekood:** rakendused ja Cloudi backend Apache-2.0 litsentsi all. Loe koodi [GitHubis](https://github.com/ray-amjad/hyperwhisper-app/tree/main/hyperwhisper-cloud)."
       },
       "dataTraining": {
         "question": "Kas minu häälandmeid kasutatakse tehisintellekti mudelite treenimiseks?",
@@ -164,7 +164,7 @@
       },
       "lifetime": {
         "question": "Kas on olemas tellimus?",
-        "answer": "Ei — mitte kunagi. HyperWhisper on avatud lähtekoodiga rakendus, mis kuulub sulle, mitte tellimus, mida üürid. Laadi see tasuta alla ja kasuta kohalikku, võrguühenduseta transkriptsiooni igavesti tasuta. Kui soovid seadistuseta pilvetranskriptsiooni, on HyperWhisper Cloud lihtsalt kasutuspõhised krediidid — lae kontot ainult siis, kui vaja, ilma kuutasudeta ja ilma millegita, mida tühistada."
+        "answer": "Ei, mitte kunagi. Laadi rakendus alla ja kasuta võrguühenduseta transkriptsiooni igavesti tasuta.\n\nSoovid seadistuseta pilvetranskriptsiooni? Osta HyperWhisper Cloudi krediite siis, kui neid vajad. Kuutasusid ega tühistatavat pole."
       },
       "deviceLimit": {
         "question": "Mitmes seadmes saan oma kontovõtit kasutada?",
@@ -180,7 +180,7 @@
       },
       "creditExpiry": {
         "question": "Kas mu Cloudi krediidid aeguvad?",
-        "answer": "Jah — krediidid aeguvad 12 kuud pärast ostu. See on tavapärane raamatupidamis- ja vastutuskaitse ning sama 12-kuuline poliitika, mida kasutavad teenusepakkujad nagu OpenAI, Google, Anthropic ja OpenRouter. Kui sa transkribeerid, kulutatakse alati esmalt sinu vanimad krediidid, nii et aegumisele kõige lähemal olevad kasutatakse ära enne uuemaid laadimisi."
+        "answer": "Jah, 12 kuud pärast ostu.\n\nKulutame alati esmalt sinu vanimad krediidid."
       },
       "dataStorage": {
         "question": "Kas te salvestate mu heli või transkriptsioone?",
@@ -256,7 +256,7 @@
     "linuxInstallCommandLabel": "Debiani paigalduskäsk",
     "linuxInputGroupNote": "X11-s töötavad globaalsed kiirklahvid ka ilma selleta. GNOME ja KDE Plasma Waylandi seanssides vajavad globaalsed kiirklahvid input-gruppi ning automaatne kleepimine vajab seda igas töölauakeskkonnas. Pärast grupiga liitumist logi välja ja uuesti sisse.",
     "aptTitle": "Majuta oma APT-hoidla",
-    "aptBody": "Linuxi väljalasked sisaldavad ka staatilist APT-hoidla arhiivi. HyperWhisper ei halda praegu avalikku APT-lõpp-punkti; allkirjastatud ja ise majutatud seadistuse, töölauaintegratsiooni, privaatsusteabe ja eemaldamise kohta vaata Linuxi paigaldusjuhendit.",
+    "aptBody": "HyperWhisper ei halda praegu avalikku APT-lõpp-punkti; allkirjastatud ja ise majutatud seadistuse, töölauaintegratsiooni, privaatsusteabe ja eemaldamise kohta vaata Linuxi paigaldusjuhendit.",
     "linuxGuideCta": "Loe Linuxi paigaldusjuhendit",
     "learnMoreLinux": "Lisateave HyperWhisperi kohta Linuxis",
     "heroLead": "Tasuta ja avatud lähtekoodiga. Vali oma platvorm.",
@@ -386,9 +386,9 @@
   },
   "cloudCreditsCard": {
     "title": "Cloud Credits",
-    "minutesRemaining": "~{minutes} minutit jäänud",
+    "minutesRemaining": "Jäänud on ~{minutes, plural, one {# minut} other {# minutit}}",
     "creditsCount": "{count, number} krediiti",
-    "minutes": "~{minutes} min",
+    "minutes": "~{minutes, number} min",
     "custom": "Kohandatud",
     "customSub": "sinu summa",
     "topUp": "Täienda"
@@ -410,6 +410,7 @@
     "sendLink": "Saada mulle sisselogimislink",
     "sendingLink": "Saatmine…",
     "linkSent": "Sisselogimislink on saadetud. Ava see oma postkastist ja loo siis uus võti.",
+    "linkLimited": "Kasuta viimases e-kirjas olevat linki või proovi 15 minuti pärast uuesti.",
     "linkFailed": "Sisselogimislingi saatmine ebaõnnestus. Proovi uuesti.",
     "errorUnavailable": "Selle võtme asemele ei saa enam uut luua. Selle praegune olek on näidatud ülal.",
     "delete": "Kustuta võti",
@@ -447,6 +448,39 @@
     "newKeyDone": "Salvestasin selle",
     "topUpNeedsEmail": "Siin krediidi ostmiseks logi välja ja logi siis sisse sinu e-postile saadetud lingiga.",
     "billingNeedsEmail": "Stripe'i arveldusportaali avamiseks logi välja ja logi siis sisse sinu e-postile saadetud lingiga."
+  },
+  "accountDashboard": {
+    "pageTitle": "Minu konto",
+    "loadFailed": "Konto laadimine nurjus. Proovi uuesti.",
+    "title": "Töölaud",
+    "loading": "Kontovõtmete laadimine...",
+    "noKeys": "Kontovõtmeid ei leitud",
+    "getKey": "Hangi kontovõti",
+    "needHelp": "Vajad abi?",
+    "accountKeys": "Kontovõtmed",
+    "showKey": "Näita kontovõtit",
+    "hideKey": "Peida kontovõti",
+    "copyKey": "Kopeeri lõikelauale",
+    "active": "Aktiivne",
+    "inactive": "Mitteaktiivne",
+    "copyFailed": "Kopeerimine ebaõnnestus. Too võti nähtavale ja kopeeri see käsitsi",
+    "purchases": "Krediidiostud",
+    "credits": "{count, plural, one {# krediit} other {# krediiti}}",
+    "expired": "aegus {date}",
+    "expires": "aegub {date}",
+    "refunded": "Tagastatud",
+    "creditsRefunded": "Tagastatud {count, number}",
+    "creditsLeft": "Alles {count, number}",
+    "showFewer": "Näita vähem",
+    "showAll": "Näita kõiki ({count, number})",
+    "billing": "Arveldus ja arved",
+    "opening": "Avamine",
+    "portalFailed": "Arveldusportaali avamine nurjus. Proovi uuesti.",
+    "noStripeHistory": "Stripe'i arveldusajalugu ei leitud.",
+    "portal": "{provider} portaal",
+    "signOut": "Logi välja",
+    "signingOut": "Väljalogimine...",
+    "signOutFailed": "Väljalogimine ebaõnnestus. Palun proovi uuesti."
   },
   "openSource": {
     "heading": "Avatud lähtekood. Midagi pole varjata.",
@@ -543,5 +577,17 @@
   },
   "legal": {
     "onThisPage": "Sellel lehel"
+  },
+  "switchAccount": {
+    "title": "Millist kontot soovid laadida?",
+    "otherAccount": "See link kuulub teisele kontole kui see, kuhu oled sisse logitud.",
+    "unconfirmed": "Me ei saanud kinnitada, et see link kuulub kontole, kuhu oled sisse logitud.",
+    "linkAccount": "Lingi konto",
+    "currentAccount": "Oled sisse logitud kui",
+    "switch": "Vaheta kontot",
+    "switching": "Väljalogimine…",
+    "stay": "Jää selle konto juurde",
+    "switchHelp": "Vahetamisel logitakse sind siin välja. Seejärel logid sisse e-postiga.",
+    "switchFailed": "Väljalogimine ebaõnnestus. Proovi uuesti."
   }
 }

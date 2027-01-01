@@ -1,7 +1,7 @@
 /**
  * Mutation proof for tests/account-keys-devices.test.ts.
  *
- * Each entry below does ONE exact string replace in `src/lib/db-layer.ts`,
+ * Each entry below does ONE exact string replace in the DB layer or dialect,
  * runs the one test file, then puts the source back. A mutant that still
  * PASSES means the tests are hollow there.
  *
@@ -39,7 +39,7 @@ const MUTANTS = [
   },
   {
     name: "updateAccountKey ignores the email",
-    from: "  if (updates.email !== undefined) values.email = updates.email;\n",
+    from: "  if (updates.email !== undefined) values.email = normalizeEmail(updates.email);\n",
     to: "",
   },
   {
@@ -63,6 +63,11 @@ const MUTANTS = [
     to: "    .delete(session);",
   },
   {
+    name: "revokeWebAccess ignores keepSessionId",
+    from: "and(eq(session.userId, userId), ne(session.id, options.keepSessionId))",
+    to: "eq(session.userId, userId)",
+  },
+  {
     name: "revokeWebAccess ignores the transaction",
     from: "  const runner = options.tx ?? db;",
     to: "  const runner = db;",
@@ -84,8 +89,8 @@ const MUTANTS = [
   },
   {
     name: "findAccountByKey does not trim",
-    from: "  const wanted = key.trim();",
-    to: "  const wanted = key;",
+    from: "  const typed = key.trim();",
+    to: "  const typed = key;",
   },
   {
     name: "findAccountByKey matches case-insensitively",
@@ -104,13 +109,13 @@ const MUTANTS = [
   },
   {
     name: "getAccountKeysByEmail does not lowercase",
-    from: "    where: eq(accountKeys.email, email.toLowerCase()),",
-    to: "    where: eq(accountKeys.email, email),",
+    from: "  const wanted = normalizeEmail(email);",
+    to: "  const wanted = email.trim();",
   },
   {
     name: "getAccountKeysByEmail lists the oldest first",
-    from: "    where: eq(accountKeys.email, email.toLowerCase()),\n    orderBy: [desc(accountKeys.createdAt)],",
-    to: "    where: eq(accountKeys.email, email.toLowerCase()),\n    orderBy: [accountKeys.createdAt],",
+    from: "        isEmail(accountKeys.email, wanted),\n      ),\n    ),\n    orderBy: [desc(accountKeys.createdAt)],",
+    to: "        isEmail(accountKeys.email, wanted),\n      ),\n    ),\n    orderBy: [accountKeys.createdAt],",
   },
   {
     name: "a repeat validation keeps the old device name",
@@ -148,6 +153,53 @@ const MUTANTS = [
     to: "    since.setDate(since.getDate() - sinceDays + 2);\n    conditions.push(gte(deviceValidations.lastValidatedAt, since));\n  }\n  const search = page.search?.trim();",
   },
   {
+    name: "getDevicesForLicense reverses the device id tie-break",
+    from: "asc(deviceValidations.deviceId)",
+    to: "desc(deviceValidations.deviceId)",
+  },
+  {
+    name: "getDevicesForLicense does not trim the search",
+    from: "const search = page.search?.trim();",
+    to: "const search = page.search;",
+  },
+  {
+    name: "getDevicesForLicense ignores the device name",
+    from: "containsText(deviceValidations.deviceName, search),",
+    to: "",
+  },
+  {
+    name: "getDevicesForLicense ignores the device id",
+    from: "containsText(deviceValidations.deviceId, search)",
+    to: "",
+  },
+  {
+    name: "getDevicesForLicense searches case-sensitively",
+    file: "src/db/dialect.ts",
+    from: "  ilike,",
+    to: "  like as ilike,",
+  },
+  {
+    name: "getDevicesForLicense skips escapeLikePattern",
+    file: "src/db/dialect.ts",
+    from: "escapeLikePattern(text)",
+    to: "text",
+  },
+  {
+    name: "getDevicesForLicense ignores the requested limit",
+    from: ".limit(page.limit ?? DEVICES_PAGE_SIZE)",
+    to: ".limit(DEVICES_PAGE_SIZE)",
+  },
+  {
+    name: "getDevicesForLicense ignores the offset",
+    from: ".limit(page.limit ?? DEVICES_PAGE_SIZE)\n      .offset(page.offset ?? 0)",
+    to: ".limit(page.limit ?? DEVICES_PAGE_SIZE)",
+  },
+  {
+    name: "getDevicesForLicense counts only the current page",
+    from: "return { devices, total: Number(countRows[0]?.total ?? 0) };",
+    to: "return { devices, total: devices.length };",
+  },
+  {
     name: "getDeviceCountsPerLicense ignores the window",
     from: "  const conditions = [];\n  if (sinceDays) {",
     to: "  const conditions = [];\n  if (false) {",
@@ -171,7 +223,8 @@ const MUTANTS = [
 const results = [];
 
 for (const mutant of MUTANTS) {
-  const original = readFileSync(FILE, "utf8");
+  const file = mutant.file ?? FILE;
+  const original = readFileSync(file, "utf8");
   const occurrences = original.split(mutant.from).length - 1;
   if (occurrences !== 1) {
     results.push({ ...mutant, verdict: `SKIPPED (${occurrences} matches)` });
@@ -179,7 +232,7 @@ for (const mutant of MUTANTS) {
     continue;
   }
 
-  writeFileSync(FILE, original.replace(mutant.from, mutant.to));
+  writeFileSync(file, original.replace(mutant.from, mutant.to));
 
   let killed = false;
   try {
@@ -191,7 +244,7 @@ for (const mutant of MUTANTS) {
   } catch {
     killed = true;
   } finally {
-    writeFileSync(FILE, original);
+    writeFileSync(file, original);
   }
 
   const verdict = killed

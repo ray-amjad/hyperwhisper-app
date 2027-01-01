@@ -3,6 +3,21 @@
     <channel>
         <title>hyperwhisper</title>
         <item>
+            <title>2.54.0</title>
+            <pubDate>Fri, 01 Jan 2027 07:36:03 +0000</pubDate>
+            <sparkle:version>124</sparkle:version>
+            <sparkle:shortVersionString>2.54.0</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.6</sparkle:minimumSystemVersion>
+            <enclosure url="https://builds.hyperwhisper.com/hyperwhisper-2.54.0.dmg" length="40695916" type="application/octet-stream" sparkle:edSignature="9d/6r2xad/VOH3550SVkHB07pupYZTtZmJYnfkGZ0K16aqhjKTjst9SsnXKCP8YGRGX7CC9hLDzLAnS0noU6Bw=="/>
+            <description>
+                <![CDATA[
+                <ul>
+                    <li>Added Mistral Voxtral Small Transcribe 3 for people who use their own Mistral key</li><li>Modes and History now show each model's maker, name and where it runs</li><li>Speed and accuracy bars in the model list now come from one set of measurements</li><li>Tidier settings pages with less text; API Server is now called Local API</li><li>Removed live streaming and Quick Capture; normal dictation and push-to-talk work as before</li><li>Your account key is now sent in a more private way, and an imported backup keeps each custom endpoint's key with its own address</li><li>Fixed a valid license key being called invalid on company networks that block the check</li>
+                </ul>
+                ]]>
+            </description>
+        </item>
+        <item>
             <title>2.53.0</title>
             <pubDate>Mon, 14 Dec 2026 04:56:55 +0000</pubDate>
             <sparkle:version>123</sparkle:version>

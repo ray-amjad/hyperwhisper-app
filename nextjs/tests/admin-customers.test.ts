@@ -3,14 +3,14 @@
  * entitlement mutation asks the database, Stripe and the mailer to do.
  *
  * See `admin-customers-harness.ts` for what is mocked and why. The router, the
- * tRPC middleware, the license-key generator, the refund flow and the spend
+ * screen API middleware, the license-key generator, the refund flow and the spend
  * reader all run for real.
  */
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { afterEach, beforeEach, describe, test } from "node:test";
 
-import { TRPCError } from "@trpc/server";
+import { ApiError } from "@/src/lib/api/errors";
 
 import {
   accountKeyRow,
@@ -41,7 +41,7 @@ async function rejects(
   message?: string | RegExp,
 ): Promise<void> {
   await assert.rejects(promise, (error: unknown) => {
-    assert.ok(error instanceof TRPCError, `expected a TRPCError, got ${String(error)}`);
+    assert.ok(error instanceof ApiError, `expected a ApiError, got ${String(error)}`);
     assert.equal(error.code, code);
     if (typeof message === "string") assert.equal(error.message, message);
     else if (message) assert.match(error.message, message);
@@ -119,8 +119,9 @@ describe("grant", () => {
   test("mints a granted key for the email, grants 5000 credits to that key, and mails it", async () => {
     const result = (await callCustomers("grant", "mutation", {
       email: "friend@example.com",
-    })) as { email: string; licenseKey: string };
+    })) as { email: string; licenseKey: string; emailSent: boolean };
 
+    assert.equal(result.emailSent, true);
     assert.equal(result.email, "friend@example.com");
     assert.match(result.licenseKey, /^HW(-[A-Z0-9]{4}){4}$/);
 
@@ -234,6 +235,20 @@ describe("addCredits", () => {
     assert.equal(grant.amount, 250);
     assert.equal(grant.sourceType, "admin_manual");
     assert.match(String(grant.sourceId), /^[0-9a-f-]{36}$/);
+  });
+
+  test("refuses a temporary test key and grants nothing", async () => {
+    behaviour.accountsById.set(
+      LICENSE_ID,
+      accountKeyRow({ id: LICENSE_ID, expiresAt: new Date(Date.now() + 60_000) }),
+    );
+
+    await rejects(
+      callCustomers("addCredits", "mutation", { licenseKeyId: LICENSE_ID, amount: 10 }),
+      "BAD_REQUEST",
+      "This is a temporary test key. It cannot get more credits.",
+    );
+    assert.deepEqual(calls.grantCreditLot, []);
   });
 
   test("gives every manual grant its own source id, so two grants never dedupe into one", async () => {
@@ -744,7 +759,8 @@ describe("a drizzle error (#1039)", () => {
       "Failed to update email",
     );
     // The SQLSTATE diagnostic line, then the one `failed` outcome line (#2177).
-    assert.equal(errorLines.length, 2);
+    assert.equal(errorLines.length, 3);
+    assert.match(errorLines[2], /Screen API failed.*INTERNAL_SERVER_ERROR/);
     assert.match(errorLines[0], /22P02/);
     assert.match(errorLines[1], /"event":"admin\.customers\.updateEmail","outcome":"failed"/);
     assert.match(errorLines[1], /"dbCode":"22P02"/);
@@ -759,7 +775,8 @@ describe("a drizzle error (#1039)", () => {
       "INTERNAL_SERVER_ERROR",
       "Failed to fetch customers",
     );
-    assert.equal(errorLines.length, 1);
+    assert.equal(errorLines.length, 2);
+    assert.match(errorLines[1], /Screen API failed.*INTERNAL_SERVER_ERROR/);
     assert.match(errorLines[0], /22P02/);
     assert.deepEqual(leakyLines(errorLines), []);
   });
@@ -825,6 +842,34 @@ describe("one log line per admin mutation outcome (#2177)", () => {
     });
   });
 
+  for (const failure of ["refused", "threw"] as const) {
+    test(`grant keeps the key and reports an unsent email when the mailer ${failure}`, async () => {
+      const email = "friend@example.test";
+      const message = `Provider refused ${email}`;
+      behaviour.emailResult = failure === "refused"
+        ? { success: false, error: message }
+        : new TypeError(message);
+
+      const result = await callCustomers("grant", "mutation", { email });
+
+      assert.deepEqual(result, {
+        email,
+        licenseKey: calls.insertAccountKey[0].key,
+        emailSent: false,
+      });
+      assert.deepEqual(writes(), {
+        ...NO_WRITES,
+        insertAccountKey: 1,
+        grantCreditLot: 1,
+        sendLicenseKey: 1,
+      });
+      assert.equal(calls.grantCreditLot[0].amount, 5000);
+      const line = onlyOutcome("grant");
+      assert.equal(line.outcome, "ok");
+      assert.equal(line.emailErrorClass, failure === "refused" ? "EmailSendError" : "TypeError");
+    });
+  }
+
   test("grant logs failed, and how far it got, when the key insert fails", async () => {
     behaviour.insertedLicense = null;
 
@@ -836,7 +881,7 @@ describe("one log line per admin mutation outcome (#2177)", () => {
     assert.equal(line.method, "error");
     assert.equal(line.outcome, "failed");
     assert.equal(line.reason, "INTERNAL_SERVER_ERROR");
-    // The tRPC code is never passed off as a SQLSTATE.
+    // The screen API code is never passed off as a SQLSTATE.
     assert.equal(line.dbCode, undefined);
     assert.equal(line.userId, "user_new");
     assert.equal(line.licenseId, undefined);
@@ -895,7 +940,6 @@ describe("one log line per admin mutation outcome (#2177)", () => {
       revoked: true,
       // No cloud app is named in this file, so the purge (#2915) sent nothing
       // and is recorded as unconfirmed; the refund still answers ok.
-      cloudPurgeKeyReread: true,
       cloudPurge: "unconfirmed",
       cloudPurged: 0,
       cloudPurgeFailed: 0,
@@ -1049,7 +1093,8 @@ describe("one log line per admin mutation outcome (#2177)", () => {
       "Failed to update email",
     );
     // Its diagnostic line (kind, query, constraint) stays beside the outcome line.
-    assert.equal(lines.length, 2);
+    assert.equal(lines.length, 3);
+    assert.match(lines[2].text, /Screen API failed.*INTERNAL_SERVER_ERROR/);
     assert.match(lines[0].text, /Update customer email error:[^]*40001/);
     const line = onlyOutcome("updateEmail");
     assert.equal(line.method, "error");

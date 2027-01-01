@@ -446,6 +446,29 @@ describe("POST /api/license/validate", () => {
     ]);
   });
 
+  test("limits device names to 255 Unicode characters without shortening device ids", async () => {
+    storeRow(accountKeyRow({ key: GRANTED_KEY }));
+    const deviceId = "d".repeat(300);
+    for (const [path, route, prefix] of [
+      [VALIDATE_PATH, await loadValidateRoute(), "a".repeat(255)],
+      ["/api/account/validate", await loadAccountValidateRoute(), "a".repeat(254) + "💻"],
+    ] as const) {
+      const response = await route.POST(
+        postRequest(path, {
+          license_key: GRANTED_KEY,
+          device_id: deviceId,
+          device_name: prefix + "y".repeat(10_000),
+        }),
+      );
+
+      assert.equal(response.status, 200);
+      assert.deepEqual(await readJson(response), { valid: true });
+      const recorded = calls.upsertDeviceValidation.pop();
+      assert.equal(recorded?.deviceId, deviceId);
+      assert.equal(recorded?.deviceName, prefix);
+    }
+  });
+
   test("records the device with no name when device_name is not a string", async () => {
     storeRow(accountKeyRow({ key: GRANTED_KEY, id: "key_row_9" }));
     const { POST } = await loadValidateRoute();
@@ -983,7 +1006,7 @@ describe("an unparseable request is logged without its contents (#719)", () => {
 describe("the licence routes fail open when the rate limiter is down (#2058)", () => {
   // `lib/rate-limit-gate.ts` is the one fail-open policy for every site
   // limiter. Before #2058 these two routes awaited `limit()` bare, so an
-  // limiter outage escaped the handler and Next answered a bare 500 with no
+  // limiter outage escaped the handler and the previous router answered a bare 500 with no
   // JSON body and no `reason`.
   const LIMITER_DOWN = (): TypeError =>
     // The message quotes the caller's address, as a limiter error can; the

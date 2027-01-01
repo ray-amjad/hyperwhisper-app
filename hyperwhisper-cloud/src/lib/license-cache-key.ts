@@ -8,7 +8,7 @@
 
 import { createHash } from 'node:crypto';
 
-/** `licenseKey` is canonical (`canonicalAccountKey`): case is kept, as the site's lookup does. */
+/** `licenseKey` is canonical (`canonicalAccountKey`): case is kept. A key typed in lower case is cached as the stored key (`validateAuth`). */
 export function hashAccountKey(licenseKey: string): string {
   return createHash('sha256').update(licenseKey).digest('hex');
 }

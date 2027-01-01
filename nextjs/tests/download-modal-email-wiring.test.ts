@@ -13,7 +13,7 @@
  * `credits-purchase-email-wiring.test.ts` for why a bare-name mock binds
  * nothing). The Modal stubs render their children, so the two `<p>` lines reach
  * the static markup; the `Input` stub records its props. The error state is
- * reached through the component's own `onError`: the tRPC `useMutation` stub
+ * reached through the component's own `onError`: the React Query `useMutation` stub
  * calls it once during the modal's render, a render-phase update React applies
  * inside one `renderToStaticMarkup`.
  *
@@ -35,6 +35,7 @@ function resolvedUrl(specifier: string): string {
 }
 
 interface InputProps {
+  classNames?: { inputWrapper?: string };
   type?: string;
   placeholder?: string;
   "aria-label"?: string;
@@ -43,18 +44,10 @@ interface InputProps {
 
 const inputs: InputProps[] = [];
 let mutationHooks = 0;
-/**
- * The fields of a tRPC v11 `TRPCClientError` the modal reads. `data` is the
- * server's error shape: `code` and `httpStatus` as the default formatter
- * (and this app's errorFormatter, which passes a 4xx through) sends them.
- */
-interface ClientError {
-  message: string;
-  data: { code: string; httpStatus: number; path: string } | null;
-}
-
+import { ApiError, type Failure } from "../src/lib/api/errors";
 /** The error the next render's mutation reports, once. */
-let scenario: { error?: string; code?: string; httpStatus?: number } = {};
+let scenario: { error?: string; code?: Failure["code"]; issues?: unknown[] } =
+  {};
 let fired = false;
 
 function StubInput(props: InputProps): null {
@@ -82,8 +75,7 @@ moduleMock.module(resolvedUrl("@heroui/modal"), {
 moduleMock.module(resolvedUrl("@heroui/button"), {
   namedExports: { Button: () => null },
 });
-moduleMock.module(resolvedUrl("next/image"), { defaultExport: () => null });
-moduleMock.module("next-intl", {
+moduleMock.module("use-intl", {
   namedExports: {
     useTranslations:
       (namespace: string) =>
@@ -99,31 +91,25 @@ moduleMock.module(moduleUrl("../contexts/DownloadModalContext.tsx"), {
     useDownloadModal: () => ({ isOpen: true, closeModal: () => undefined }),
   },
 });
-moduleMock.module(moduleUrl("../lib/trpc/client.ts"), {
+moduleMock.module(moduleUrl("../src/lib/api/download.ts"), {
+  namedExports: { recordDownload: () => {} },
+});
+moduleMock.module(resolvedUrl("@tanstack/react-query"), {
   namedExports: {
-    api: {
-      download: {
-        recordDownload: {
-          useMutation: (options: {
-            onError: (err: ClientError) => void;
-          }) => {
-            mutationHooks += 1;
-            if (scenario.error !== undefined && !fired) {
-              fired = true;
-              options.onError({
-                message: scenario.error,
-                data: {
-                  code: scenario.code ?? "BAD_REQUEST",
-                  httpStatus: scenario.httpStatus ?? 400,
-                  path: "download.recordDownload",
-                },
-              });
-            }
+    useMutation: (options: { onError: (err: ApiError) => void }) => {
+      mutationHooks += 1;
+      if (scenario.error !== undefined && !fired) {
+        fired = true;
+        options.onError(
+          new ApiError({
+            message: scenario.error,
+            code: scenario.code ?? "BAD_REQUEST",
+            issues: scenario.issues,
+          }),
+        );
+      }
 
-            return { mutate: () => undefined, isPending: false };
-          },
-        },
-      },
+      return { mutate: () => undefined, isPending: false };
     },
   },
 });
@@ -139,7 +125,7 @@ async function render(
   };
   const html = renderToStaticMarkup(createElement(DownloadModal));
 
-  assert.ok(mutationHooks > 0, "the tRPC mock never bound");
+  assert.ok(mutationHooks > 0, "the React Query mock never bound");
   const input = inputs.at(-1);
 
   assert.ok(input, "the Input mock never bound");
@@ -186,7 +172,6 @@ test("with an error the field is described by the error alert", async () => {
   const { input, html } = await render({
     error: "Rate limited",
     code: "TOO_MANY_REQUESTS",
-    httpStatus: 429,
   });
   const describedBy = input["aria-describedby"];
 
@@ -195,11 +180,14 @@ test("with an error the field is described by the error alert", async () => {
 
   assert.match(target, /role="alert"/);
   assert.match(target, /Rate limited/);
+  assert.match(target, /\btext-red-300\b/);
+  assert.match(target, /\bbg-red-500\//);
+  assert.match(target, /\sborder\s/);
   assert.doesNotMatch(html, /downloadModal\.description/);
 });
 
 /**
- * #1146: the message tRPC v11 sends when zod v4 rejects `me@gmail` against
+ * #1146: the message the screen API sends when zod v4 rejects `me@gmail` against
  * `z.string().email("Invalid email format")`, captured from a real
  * fetchRequestHandler + TRPCClientError round trip.
  */
@@ -220,7 +208,10 @@ const ZOD_EMAIL_ISSUES = JSON.stringify(
 );
 
 test("a failed zod email check shows one translated sentence, not the issue array", async () => {
-  const { input, html } = await render({ error: ZOD_EMAIL_ISSUES });
+  const { input, html } = await render({
+    error: ZOD_EMAIL_ISSUES,
+    issues: JSON.parse(ZOD_EMAIL_ISSUES),
+  });
   const describedBy = input["aria-describedby"];
 
   assert.ok(describedBy, "no aria-describedby");
@@ -247,10 +238,19 @@ test("an error with an empty message falls back to the generic sentence", async 
   const { input, html } = await render({
     error: "",
     code: "INTERNAL_SERVER_ERROR",
-    httpStatus: 500,
   });
   const target = elementById(html, input["aria-describedby"] ?? "");
 
   assert.match(target, />downloadModal\.errorGeneric</);
   assert.doesNotMatch(html, /downloadModal\.errorEmail/);
+});
+
+/** #2969: the modal drew its own 2px lavender border and a darker well. */
+test("the email field uses the shared field recipe", async () => {
+  const { INPUT_CLASS_NAMES } = await import("@/components/landing/dusk-pages");
+  const { input } = await render();
+
+  assert.ok(INPUT_CLASS_NAMES, "no shared recipe");
+  assert.match(INPUT_CLASS_NAMES.inputWrapper, / border bg-\[#090b18\] border-\[#2a2e4a\] /);
+  assert.equal(input.classNames?.inputWrapper, INPUT_CLASS_NAMES.inputWrapper);
 });

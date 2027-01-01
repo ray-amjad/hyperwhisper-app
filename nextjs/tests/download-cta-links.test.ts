@@ -8,29 +8,17 @@ import { join } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { NextIntlClientProvider } from "next-intl";
+import { LocaleRender } from "./locale-render";
 import { createElement, type ComponentType } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import { DownloadModalProvider } from "@/contexts/DownloadModalContext";
-import { moduleMock } from "./module-mock";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const FOOTER_PATH = "../components/landing/FooterSection.tsx";
 const PLATFORM_PATH = "../components/landing/PlatformButtons.tsx";
 const NAVBAR_PATH = "../components/navbar.tsx";
 
-moduleMock.module("next/navigation", {
-  namedExports: {
-    usePathname: () => "/en",
-    useRouter: () => ({ push() {}, replace() {}, prefetch() {} }),
-    useSearchParams: () => new URLSearchParams(),
-    useParams: () => ({ locale: "en" }),
-    redirect() {},
-    permanentRedirect() {},
-    notFound() {},
-  },
-});
 
 type FooterMessages = {
   footer: { links: { download: string; blog: string } };
@@ -57,7 +45,7 @@ async function render(path: string, locale: string, extra?: object) {
   const messages = loadMessages(locale);
 
   return renderToStaticMarkup(
-    createElement(NextIntlClientProvider, {
+    createElement(LocaleRender, {
       locale,
       messages,
       timeZone: "UTC",
@@ -100,7 +88,7 @@ test("the footer points at the blog index and key commercial posts", async () =>
   assert.deepEqual(hrefsOfLabel(html, "Best dictation software for Windows"), [
     "/en/blog/best-dictation-software-for-windows",
   ]);
-  assert.deepEqual(hrefsOfLabel(html, "Best dictation app for Mac"), [
+  assert.deepEqual(hrefsOfLabel(html, "Best dictation software for Mac"), [
     "/en/blog/mac-voice-dictation-software",
   ]);
   assert.deepEqual(hrefsOfLabel(html, "Best voice recognition software"), [
@@ -145,7 +133,7 @@ test("the navbar Download control is a link to /en/download", async () => {
 
 test("the blog post template has a crawlable download CTA", () => {
   const page = readFileSync(
-    join(ROOT, "app/[locale]/blog/[slug]/page.tsx"),
+    join(ROOT, "app/routes/marketing/post.tsx"),
     "utf8",
   );
   const cta = readFileSync(

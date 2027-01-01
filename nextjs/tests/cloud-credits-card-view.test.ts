@@ -68,6 +68,7 @@ function propsFor(
 ): CloudCreditsCardViewProps {
   return {
     totalCredits: 12345,
+    locale: "en",
     canTopUp: true,
     tiers: [
       { amount: 5, creditsLabel: "5,000 credits", minutesLabel: "~50 min" },
@@ -177,7 +178,7 @@ test("a refused checkout is announced under the tier buttons", async () => {
   // `error` is a prop — the stateful card's first render can never carry one.
   assert.match(
     markup,
-    /<span[^>]*role="alert"[^>]*>Amount too large<\/span>/,
+    /<p[^>]*role="alert"[^>]*>Amount too large<\/p>/,
   );
 
   // Under the tier buttons, not above them: the region is the last thing in
@@ -193,7 +194,7 @@ test("a refused checkout is announced under the tier buttons", async () => {
 
 test("the card announces nothing before a checkout has failed", async () => {
   // A live region that is present and empty on every page load is an assistive
-  // technology annoyance, and it would also mean the span renders with no
+  // technology annoyance, and it would also mean the alert renders with no
   // message. Safe as a negative only because the test above proves the region
   // exists when there IS an error.
   const markup = await renderView({ error: null });

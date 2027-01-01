@@ -92,8 +92,9 @@ moduleMock.module(moduleUrl("../src/lib/buy-credits.ts"), {
 });
 
 /** `t` echoes `namespace.key`, so no asserted string can come from a label. */
-moduleMock.module("next-intl", {
+moduleMock.module("use-intl", {
   namedExports: {
+    useLocale: () => "en",
     useTranslations:
       (namespace: string) =>
       (key: string): string =>
@@ -106,7 +107,7 @@ moduleMock.module(moduleUrl("../src/lib/posthog-client.ts"), {
 });
 
 // DELIBERATELY NOT MOCKED: the View. It is the whole point of this file, and it
-// is safe to mount — `CloudCreditsCard.tsx` imports only `react`, `next-intl`,
+// is safe to mount — `CloudCreditsCard.tsx` imports only `react`, `use-intl`,
 // the PostHog loader, the credits validation helpers and the seam, so there is
 // no HeroUI and no locale-aware `Link` needing a stub of its own.
 
@@ -162,7 +163,7 @@ test("the setError the card hands the factory paints the real error region", asy
   // the `error` prop, into the live region of the REAL View. Replace the
   // card's `error={error}` with `error={null}` and this is the only assertion
   // in the repo that notices.
-  assert.match(markup, /<span[^>]*role="alert"[^>]*>Amount too large<\/span>/);
+  assert.match(markup, /<p[^>]*role="alert"[^>]*>Amount too large<\/p>/);
 
   // Not a label leaking through: every translated string in this render is an
   // echoed `namespace.key`, so `Amount too large` can only have come from the

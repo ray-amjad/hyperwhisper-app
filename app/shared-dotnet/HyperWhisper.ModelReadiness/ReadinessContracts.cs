@@ -86,9 +86,19 @@ public sealed class ProviderCredential
     public override string ToString() => "[redacted]";
 }
 
+/// <param name="Readable">False when the store itself failed, which is not the same as holding no key.</param>
+public readonly record struct ProviderCredentialRead(bool Readable, ProviderCredential? Credential);
+
 public interface IProviderCredentialSource
 {
     ValueTask<ProviderCredential?> GetCredentialAsync(string account, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// The same read for a caller that must tell "no key stored" from "the store could not be read".
+    /// A source that cannot tell them apart keeps this default.
+    /// </summary>
+    async ValueTask<ProviderCredentialRead> ReadCredentialAsync(string account, CancellationToken cancellationToken = default)
+        => new(true, await GetCredentialAsync(account, cancellationToken).ConfigureAwait(false));
 }
 
 public sealed record ProviderHealthRequest(

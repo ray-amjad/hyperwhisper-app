@@ -19,6 +19,7 @@ import assert from "node:assert/strict";
 import { after, afterEach, before, beforeEach, describe, test } from "node:test";
 
 import { maskAccountKey } from "@/src/lib/account-key-fingerprint";
+import { buyCreditsAndRedirect } from "@/src/lib/buy-credits";
 
 import {
   accountKeyRow,
@@ -234,6 +235,77 @@ describe("POST /api/checkout/credits — pricing", () => {
       "https://hyperwhisper.com/purchase-success?session_id={CHECKOUT_SESSION_ID}&credits=10000",
     );
     assert.equal(session.cancel_url, "https://hyperwhisper.com/credits");
+  });
+});
+
+describe("POST /api/checkout/credits — promotion links", () => {
+  const promotion = { id: "promo_stripe", code: "SAVE10", active: true };
+
+  test("uses only the active Stripe promotion id and keeps both line items and credits", async () => {
+    behaviour.promotions = [promotion];
+    const { POST } = await loadCheckoutCreditsRoute();
+    const response = await POST(
+      postRequest(CHECKOUT_PATH, {
+        amount: 5,
+        code: "save10",
+        discounts: [{ promotion_code: "promo_untrusted" }],
+      }),
+    );
+
+    assert.equal(response.status, 200);
+    assert.deepEqual(calls.promotionList, [{ code: "save10", active: true, limit: 1 }]);
+    const session = onlySessionCreate();
+    assert.deepEqual(session.discounts, [{ promotion_code: "promo_stripe" }]);
+    assert.ok(!("allow_promotion_codes" in session));
+    assert.deepEqual(lineItems(session).map((item) => item.price_data.unit_amount), [500, 30]);
+    assert.deepEqual(session.metadata, {
+      purchase_type: "credits",
+      credit_amount: "5000",
+      fee_cents: "30",
+    });
+  });
+
+  test("an invalid or ineligible link never opens a full-price checkout", async () => {
+    const { POST } = await loadCheckoutCreditsRoute();
+    for (const promotions of [
+      [],
+      [{ ...promotion, active: false }],
+      [{ ...promotion, code: "OTHER" }],
+      [{ ...promotion, customer: "cus_other" }],
+    ]) {
+      behaviour.promotions = promotions;
+      const response = await POST(postRequest(CHECKOUT_PATH, { amount: 5, code: "SAVE10" }));
+      assert.equal(response.status, 400);
+    }
+    assert.deepEqual(calls.sessionCreate, []);
+  });
+
+  test("malformed promo codes never reach Stripe", async () => {
+    const { POST } = await loadCheckoutCreditsRoute();
+    for (const code of [null, 10, ["SAVE10"], { id: "promo_untrusted" }, "  "]) {
+      const response = await POST(postRequest(CHECKOUT_PATH, { amount: 5, code }));
+      assert.equal(response.status, 400);
+    }
+    assert.deepEqual(calls.promotionList, []);
+    assert.deepEqual(calls.sessionCreate, []);
+  });
+
+  test("if Stripe refuses the discount, checkout is never retried at full price", async () => {
+    behaviour.promotions = [promotion];
+    behaviour.sessionError = new Error("Promotion ineligible");
+    const { POST } = await loadCheckoutCreditsRoute();
+    const response = await POST(postRequest(CHECKOUT_PATH, { amount: 5, code: "SAVE10" }));
+
+    assert.equal(response.status, 500);
+    assert.deepEqual(onlySessionCreate().discounts, [{ promotion_code: "promo_stripe" }]);
+  });
+
+  test("no link code keeps manual entry and skips the Stripe lookup", async () => {
+    const { POST } = await loadCheckoutCreditsRoute();
+    await POST(postRequest(CHECKOUT_PATH, { amount: 5 }));
+    assert.deepEqual(calls.promotionList, []);
+    assert.equal(onlySessionCreate().allow_promotion_codes, true);
+    assert.ok(!("discounts" in onlySessionCreate()));
   });
 });
 
@@ -545,6 +617,31 @@ describe("POST /api/checkout/credits — a key named by its row id (#2012)", () 
     );
   };
 
+  test("top-up uses the signed-in customer's promotion when codes are shared", async () => {
+    storeRow(row());
+    behaviour.session = { user: OWNER, session: { signInMethod: "email" } };
+    behaviour.promotions = [
+      { id: "promo_other", code: "SAVE10", active: true, customer: "cus_other" },
+      { id: "promo_owner", code: "SAVE10", active: true, customer: "cus_cached" },
+    ];
+    const { POST } = await loadCheckoutCreditsRoute();
+    const navigated = await buyCreditsAndRedirect({
+      accountKeyId: ID,
+      amount: 5,
+      code: "SAVE10",
+      fetchImpl: (path, init) => POST(postRequest(path, init.body)),
+      navigate: (url) => assert.equal(url, behaviour.sessionUrl),
+      onError: assert.fail,
+      reportError: () => assert.fail("unexpected checkout error"),
+      checkoutErrorMessage: "Checkout failed",
+      genericErrorMessage: "Request failed",
+    });
+
+    assert.equal(navigated, true);
+    assert.equal(onlySessionCreate().customer, "cus_cached");
+    assert.deepEqual(onlySessionCreate().discounts, [{ promotion_code: "promo_owner" }]);
+  });
+
   test("tops up the signed-in owner's key", async () => {
     storeRow(row());
     for (const session of [
@@ -595,6 +692,15 @@ describe("POST /api/checkout/credits — a key named by its row id (#2012)", () 
       assert.equal(response.status, 400, String(accountKeyId));
     }
     assert.deepEqual(calls.sessionCreate, []);
+  });
+
+  test("tops up a key stored under the owner's address with capitals (#2917)", async () => {
+    storeRow({ ...row(), email: OWNER.email.toUpperCase() });
+    behaviour.session = { user: OWNER, session: { signInMethod: "email" } };
+
+    assert.equal((await buy()).status, 200);
+    const metadata = onlySessionCreate().metadata as { account_key_id: string };
+    assert.equal(metadata.account_key_id, ID);
   });
 
   test("a revoked key is refused by id too", async () => {

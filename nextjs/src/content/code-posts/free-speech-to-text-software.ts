@@ -71,7 +71,7 @@ const html = `
 
 <p>On Windows, free speech to text software usually means Win+H or a desktop app. Win+H uses online speech recognition. For offline Windows dictation, install a local program. See <a href="/en/blog/best-dictation-software-for-windows">Windows dictation vs Dragon</a> for Voice Access and paid Dragon Professional (Dragon is not free).</p>
 
-<p>On a Mac, Apple Dictation is already there and can run on-device for many languages. A third-party program is worth it for a global shortcut, file import, or the same software on Windows and Linux. See <a href="/en/blog/mac-voice-dictation-software">best dictation app for Mac</a>.</p>
+<p>On a Mac, Apple Dictation is already there and can run on-device for many languages. A third-party program is worth it for a global shortcut, file import, or the same software on Windows and Linux. See <a href="/en/blog/mac-voice-dictation-software">best dictation software for Mac</a>.</p>
 
 <h2>HyperWhisper as free speech to text software</h2>
 
