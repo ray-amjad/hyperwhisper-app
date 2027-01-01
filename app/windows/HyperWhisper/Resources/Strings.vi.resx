@@ -1357,6 +1357,9 @@ You can re-download it later.</value>
   <data name="errors.fileUnreadable" xml:space="preserve">
     <value>Tệp này bị hỏng hoặc không phải là tệp âm thanh mà HyperWhisper có thể đọc.</value>
   </data>
+  <data name="errors.videoNoAudio" xml:space="preserve">
+    <value>Tệp video này không chứa bản nhạc âm thanh. Vui lòng chọn video có âm thanh hoặc tệp âm thanh.</value>
+  </data>
 
   <data name="errors.openedFilesNotTranscribed" xml:space="preserve">
     <value>HyperWhisper chưa phiên âm các tệp bên dưới. Hãy mở lại các tệp đó. Nếu vẫn không được, hãy thoát HyperWhisper, khởi động lại mà không dùng quyền quản trị viên rồi thử lần nữa.</value>

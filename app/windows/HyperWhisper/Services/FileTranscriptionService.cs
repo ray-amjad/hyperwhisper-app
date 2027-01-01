@@ -1,29 +1,30 @@
 using System.IO;
 using System.Runtime.InteropServices;
+using NAudio.MediaFoundation;
 using NAudio.Wave;
 using NAudio.Wave.SampleProviders;
+using HyperWhisper.Data.Entities;
 using HyperWhisper.Localization;
 using HyperWhisper.Models;
+using HyperWhisper.Utilities;
 
 namespace HyperWhisper.Services;
 
 /// <summary>
 /// FILE TRANSCRIPTION SERVICE
 ///
-/// Handles validation and conversion of audio files for transcription.
-/// Converts any supported audio format to 16kHz mono WAV (Whisper requirement).
+/// Handles validation and conversion of audio and video files for transcription.
+/// Local providers get a 16kHz mono WAV (Whisper requirement). Cloud providers get WAV, MP3
+/// and M4A as they are, and a 16kHz mono MP3 made from any other type.
 ///
-/// SUPPORTED FORMATS (Phase 1 MVP):
-/// - WAV - Windows PCM format
-/// - MP3 - Compressed audio (NAudio via MediaFoundation)
-/// - M4A - Apple audio format (NAudio via MediaFoundation)
+/// SUPPORTED FORMATS (<see cref="SupportedAudioFiles"/>):
+/// - WAV, AIFF - read by NAudio itself
+/// - MP3, M4A, FLAC - decoded by Media Foundation
+/// - MP4, MOV, M4V - the audio track, decoded by Media Foundation
 ///
 /// NAudio PIPELINE:
-/// AudioFileDecoder → MonoFoldSampleProvider → WdlResamplingSampleProvider → WaveFileWriter (16-bit PCM)
-///
-/// FUTURE PHASES:
-/// - FLAC, OGG support (requires additional NAudio packages)
-/// - Video extraction via FFmpeg (MP4, MOV)
+/// AudioFileDecoder → MonoFoldSampleProvider → WdlResamplingSampleProvider → WaveFileWriter
+/// (16-bit PCM) or MediaFoundationEncoder (MP3)
 /// </summary>
 public static class FileTranscriptionService
 {
@@ -37,8 +38,7 @@ public static class FileTranscriptionService
     private const int WhisperSampleRate = 16000;
 
     /// <summary>
-    /// Supported file extensions for Phase 1 MVP.
-    /// These formats are natively supported by NAudio via MediaFoundation on Windows.
+    /// Supported file extensions, all read by NAudio or Media Foundation on Windows.
     /// </summary>
     public static readonly string[] SupportedExtensions = SupportedAudioFiles.Extensions;
 
@@ -59,6 +59,14 @@ public static class FileTranscriptionService
     /// </summary>
     internal static string UnreadableAudioMessage => Loc.S("errors.fileUnreadable");
 
+    /// <summary>Shown for a video that has no audio track (the Mac's wording).</summary>
+    internal static string VideoNoAudioMessage => Loc.S("errors.videoNoAudio");
+
+    /// <summary>
+    /// MF_E_INVALIDSTREAMNUMBER: the file opened as media but has no audio stream.
+    /// </summary>
+    private const int NoAudioStreamError = unchecked((int)0xC00D36B3);
+
     /// <summary>
     /// FACILITY_MF: every Media Foundation error HRESULT is 0xC00Dxxxx.
     /// </summary>
@@ -77,7 +85,7 @@ public static class FileTranscriptionService
     /// - Otherwise: converts to temp file and returns new path
     ///
     /// CONVERSION PIPELINE:
-    /// 1. AudioFileDecoder - Reads any format (WAV, MP3, M4A); an Extensible PCM/float WAV without ACM
+    /// 1. AudioFileDecoder - Reads any supported format; an Extensible PCM/float WAV without ACM
     /// 2. AudioFileDecoder.ToMono - Averages any channel count down to mono
     /// 3. WdlResamplingSampleProvider - Resamples to 16kHz if needed
     /// 4. WaveFileWriter - Writes 16kHz mono 16-bit PCM WAV to temp file
@@ -89,9 +97,65 @@ public static class FileTranscriptionService
     /// </summary>
     /// <param name="inputPath">Path to the audio file to convert</param>
     /// <returns>Result with path to 16kHz mono WAV file</returns>
-    public static async Task<Result<string>> ConvertToWhisperFormatAsync(
+    public static Task<Result<string>> ConvertToWhisperFormatAsync(
         string inputPath,
+        CancellationToken cancellationToken = default) =>
+        ConvertAsync(inputPath, ".wav", WriteWaveFile16Cancellable, cancellationToken);
+
+    /// <summary>
+    /// Makes the file a cloud Mode uploads for a type <see cref="SupportedAudioFiles.IsConvertedForUpload"/>
+    /// names: a temporary 16kHz mono MP3, the one format every provider takes. The caller
+    /// owns the file. An MP3 over <paramref name="maxBytes"/> is deleted and refused with
+    /// errors.fileTooLarge; the source's own size does not count.
+    /// </summary>
+    public static async Task<Result<string>> ConvertToUploadMp3Async(
+        string inputPath,
+        long maxBytes,
         CancellationToken cancellationToken = default)
+    {
+        var result = await ConvertAsync(inputPath, ".mp3", WriteMp3Cancellable, cancellationToken);
+        if (result.IsFailure || new FileInfo(result.Value!).Length <= maxBytes)
+        {
+            return result;
+        }
+
+        LoggingService.Warn($"FileTranscriptionService: Extracted audio is over the provider's {maxBytes:N0} byte limit");
+        DeleteTempFile(result.Value!);
+        return Result<string>.Failure(Loc.S("errors.fileTooLarge", ByteSizeFormatter.FormatDecimal(maxBytes)));
+    }
+
+    /// <summary>
+    /// The size a picked file is refused at. A type that is converted first has no limit of
+    /// its own: a large video can hold little audio, so the converted file is measured
+    /// instead (as on macOS).
+    /// </summary>
+    internal static long MaxSourceBytes(string path, long limit) =>
+        SupportedAudioFiles.IsConvertedForUpload(path) ? long.MaxValue : limit;
+
+    /// <summary>Whether <paramref name="mode"/> runs on Meta Muse, which takes only a 16kHz mono WAV.</summary>
+    internal static bool RequiresMuseNormalization(Mode mode) =>
+        mode.ProviderType?.Equals("cloud", StringComparison.OrdinalIgnoreCase) == true
+        // A blank CloudProvider is HyperWhisper Cloud (issue #1521).
+        && ((CloudTranscriptionProviderExtensions.FromModeCloudProvider(mode.CloudProvider)
+                == CloudTranscriptionProvider.HyperWhisperCloud
+             && string.Equals(mode.CloudAccuracyTier, "metaMuse", StringComparison.OrdinalIgnoreCase))
+            || string.Equals(mode.CloudProvider, "meta", StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>
+    /// Whether a History retry on <paramref name="mode"/> must turn a saved file that is not
+    /// a WAV (the MP3 made from a video) into one: Muse and the Parakeet daemon read only
+    /// WAV. Whisper decodes the file itself, and the other cloud providers take it.
+    /// </summary>
+    internal static bool RetryNeedsWav(Mode mode, string audioPath) =>
+        !string.Equals(Path.GetExtension(audioPath), ".wav", StringComparison.OrdinalIgnoreCase)
+        && (RequiresMuseNormalization(mode)
+            || (mode.ProviderType != "cloud" && mode.LocalEngine == "parakeet"));
+
+    private static async Task<Result<string>> ConvertAsync(
+        string inputPath,
+        string outputExtension,
+        Action<string, ISampleProvider, CancellationToken> write,
+        CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
 
@@ -107,7 +171,7 @@ public static class FileTranscriptionService
         if (!SupportedExtensions.Contains(extension))
         {
             LoggingService.Warn($"FileTranscriptionService: Unsupported format - {extension}");
-            return Result<string>.Failure($"Unsupported audio format: {extension}. Please use WAV, MP3, or M4A.");
+            return Result<string>.Failure($"Unsupported audio format: {extension}. Please use WAV, MP3, M4A, FLAC, AIFF, MP4, MOV, or M4V.");
         }
 
         // GUARD CLAUSE: An empty file holds no audio
@@ -124,7 +188,7 @@ public static class FileTranscriptionService
             {
                 cancellationToken.ThrowIfCancellationRequested();
 
-                if (IsAlready16KhzMonoPcmWav(inputPath))
+                if (outputExtension == ".wav" && IsAlready16KhzMonoPcmWav(inputPath))
                 {
                     LoggingService.Debug($"FileTranscriptionService: File already in correct format - {Path.GetFileName(inputPath)}");
                     return Result<string>.Success(inputPath);
@@ -137,7 +201,7 @@ public static class FileTranscriptionService
                 cancellationToken.ThrowIfCancellationRequested();
 
                 // CONVERSION NEEDED: Create temp file for converted audio
-                var tempPath = Path.Combine(Path.GetTempPath(), $"hyperwhisper_converted_{Guid.NewGuid()}.wav");
+                var tempPath = Path.Combine(Path.GetTempPath(), $"hyperwhisper_converted_{Guid.NewGuid()}{outputExtension}");
                 LoggingService.Info($"FileTranscriptionService: Converting {Path.GetFileName(inputPath)} " +
                                    $"(from {reader.WaveFormat.SampleRate}Hz {reader.WaveFormat.Channels}ch " +
                                    $"to {WhisperSampleRate}Hz mono)");
@@ -154,8 +218,8 @@ public static class FileTranscriptionService
                         sampleProvider = new WdlResamplingSampleProvider(sampleProvider, WhisperSampleRate);
                     }
 
-                    // STEP 3: Write to 16kHz mono 16-bit PCM WAV file
-                    WriteWaveFile16Cancellable(tempPath, sampleProvider, cancellationToken);
+                    // STEP 3: Write the 16kHz mono 16-bit PCM WAV, or the MP3
+                    write(tempPath, sampleProvider, cancellationToken);
 
                     LoggingService.Info($"FileTranscriptionService: Conversion complete - {tempPath}");
                     return Result<string>.Success(tempPath);
@@ -163,15 +227,7 @@ public static class FileTranscriptionService
                 catch
                 {
                     // Clean up temp file on conversion failure
-                    try
-                    {
-                        if (File.Exists(tempPath))
-                        {
-                            File.Delete(tempPath);
-                        }
-                    }
-                    catch { /* Best effort cleanup */ }
-
+                    DeleteTempFile(tempPath);
                     throw; // Re-throw to be caught by outer try-catch
                 }
             }, cancellationToken);
@@ -180,6 +236,11 @@ public static class FileTranscriptionService
         {
             LoggingService.Info("FileTranscriptionService: Conversion cancelled");
             throw;
+        }
+        catch (Exception ex) when (IsVideoWithoutAudio(inputPath, ex))
+        {
+            LoggingService.Warn("FileTranscriptionService: Video has no audio track");
+            return Result<string>.Failure(VideoNoAudioMessage, ex);
         }
         catch (Exception ex) when (IsUnreadableAudio(ex))
         {
@@ -210,6 +271,97 @@ public static class FileTranscriptionService
         COMException com => (com.HResult & MediaFoundationErrorMask) == MediaFoundationErrorPrefix,
         _ => false,
     };
+
+    /// <summary>
+    /// True for a video that opened but has no audio track. A file that is not a video at
+    /// all fails with another code and stays <see cref="UnreadableAudioMessage"/>.
+    /// </summary>
+    internal static bool IsVideoWithoutAudio(string path, Exception ex) =>
+        ex is COMException { HResult: NoAudioStreamError } && SupportedAudioFiles.IsVideo(path);
+
+    /// <summary>
+    /// Deletes a temporary file. Media Foundation can hold a cancelled encode's file for a
+    /// moment after its writer is released, so a locked file is tried again.
+    /// </summary>
+    internal static void DeleteTempFile(string path)
+    {
+        const int attempts = 20;
+        for (var attempt = 1; attempt <= attempts; attempt++)
+        {
+            try
+            {
+                File.Delete(path);
+                return;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                if (attempt == attempts)
+                {
+                    LoggingService.Warn($"FileTranscriptionService: Could not delete a temporary file - {ex.GetType().Name}");
+                    return;
+                }
+
+                Thread.Sleep(50);
+            }
+        }
+    }
+
+    private static void WriteMp3Cancellable(
+        string outputPath,
+        ISampleProvider sampleProvider,
+        CancellationToken cancellationToken)
+    {
+        var source = new CancellableWaveProvider(new SampleToWaveProvider16(sampleProvider), cancellationToken);
+        try
+        {
+            // Not shut down afterwards: see StorageService.TryConvertWavToM4A.
+            MediaFoundationApi.Startup();
+            // 192 kbps is NAudio's request; the closest a 16kHz mono MP3 gets is about 48.
+            MediaFoundationEncoder.EncodeToMp3(source, outputPath);
+        }
+        catch (COMException ex) when (source.HasAudio && !source.ReadFailed)
+        {
+            // The encoder failed, not the user's file: keep it out of IsUnreadableAudio.
+            throw new InvalidOperationException(ex.Message, ex);
+        }
+
+        if (!source.HasAudio)
+        {
+            throw new InvalidDataException("The file holds no audio samples");
+        }
+
+        cancellationToken.ThrowIfCancellationRequested();
+    }
+
+    /// <summary>
+    /// The encoder has no cancel of its own. It pulls a few seconds of audio at a time
+    /// through <see cref="Read"/>, and an exception there unwinds it.
+    /// </summary>
+    private sealed class CancellableWaveProvider(IWaveProvider source, CancellationToken cancellationToken) : IWaveProvider
+    {
+        public WaveFormat WaveFormat => source.WaveFormat;
+
+        public bool HasAudio { get; private set; }
+
+        /// <summary>True when decoding the source threw, rather than the encoder.</summary>
+        public bool ReadFailed { get; private set; }
+
+        public int Read(byte[] buffer, int offset, int count)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            try
+            {
+                var read = source.Read(buffer, offset, count);
+                HasAudio |= read > 0;
+                return read;
+            }
+            catch
+            {
+                ReadFailed = true;
+                throw;
+            }
+        }
+    }
 
     private static void WriteWaveFile16Cancellable(
         string outputPath,

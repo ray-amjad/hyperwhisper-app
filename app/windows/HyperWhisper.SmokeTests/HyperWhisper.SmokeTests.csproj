@@ -42,6 +42,8 @@
          proven against real input rather than a hand-written sample. -->
     <Content Include="../../../nextjs/public/appcast-windows.xml"
              Link="appcast-windows.xml" CopyToOutputDirectory="PreserveNewest" />
+    <!-- Tiny FLAC, MP4 and MOV files; VideoAndLosslessImportChecks.cs says how they were made. -->
+    <Content Include="Fixtures/import-*" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

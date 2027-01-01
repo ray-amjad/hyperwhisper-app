@@ -1357,6 +1357,9 @@ You can re-download it later.</value>
   <data name="errors.fileUnreadable" xml:space="preserve">
     <value>הקובץ הזה פגום או שאינו קובץ שמע ש-HyperWhisper יכול לקרוא.</value>
   </data>
+  <data name="errors.videoNoAudio" xml:space="preserve">
+    <value>קובץ הוידאו הזה לא מכיל רצועת אודיו. אנא בחר וידאו עם אודיו או קובץ אודיו.</value>
+  </data>
 
   <data name="errors.openedFilesNotTranscribed" xml:space="preserve">
     <value>HyperWhisper לא תמלל את הקבצים שלהלן. פתחו אותם שוב. אם זה לא עוזר, סגרו את HyperWhisper, הפעילו אותו ללא הרשאות מנהל ונסו פעם נוספת.</value>

@@ -1357,6 +1357,9 @@ Potrai scaricarlo di nuovo in seguito.</value>
   <data name="errors.fileUnreadable" xml:space="preserve">
     <value>Questo file è danneggiato o non è un file audio che HyperWhisper può leggere.</value>
   </data>
+  <data name="errors.videoNoAudio" xml:space="preserve">
+    <value>Questo file video non contiene una traccia audio. Seleziona un video con audio o un file audio.</value>
+  </data>
 
   <data name="errors.openedFilesNotTranscribed" xml:space="preserve">
     <value>HyperWhisper non ha trascritto i file seguenti. Aprili di nuovo. Se non funziona, chiudi HyperWhisper, avvialo senza diritti di amministratore e riprova.</value>

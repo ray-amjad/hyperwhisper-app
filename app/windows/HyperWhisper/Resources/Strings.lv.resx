@@ -1357,6 +1357,9 @@ You can re-download it later.</value>
   <data name="errors.fileUnreadable" xml:space="preserve">
     <value>Šis fails ir bojāts vai nav audio fails, ko HyperWhisper var nolasīt.</value>
   </data>
+  <data name="errors.videoNoAudio" xml:space="preserve">
+    <value>Šajā video failā nav audio ceļa. Lūdzu atlasiet video ar audio vai audio failu.</value>
+  </data>
 
   <data name="errors.openedFilesNotTranscribed" xml:space="preserve">
     <value>HyperWhisper netranskribēja tālāk norādītos failus. Atveriet tos vēlreiz. Ja tas nepalīdz, aizveriet HyperWhisper, palaidiet to bez administratora tiesībām un mēģiniet vēlreiz.</value>

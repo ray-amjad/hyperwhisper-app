@@ -27310,6 +27310,7 @@ internal static class Program
             WindowIconDpiChecks.RunAll(Run, EnsureSmokeApplication);
             RecordingDurationLimitChecks.RunAll(Run);
             RecordingDurationSettingChecks.RunAll(Run, EnsureSmokeApplication);
+            VideoAndLosslessImportChecks.RunAll(Run);
             CustomEndpointKeyImportChecks.RunAll(Run);
 
             // Issue #738: LicenseNetworkService over a scripted HttpClient (its internal

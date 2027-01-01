@@ -1357,6 +1357,9 @@ Pode voltar a descarregá-lo mais tarde.</value>
   <data name="errors.fileUnreadable" xml:space="preserve">
     <value>Este ficheiro está danificado ou não é um ficheiro de áudio que o HyperWhisper consiga ler.</value>
   </data>
+  <data name="errors.videoNoAudio" xml:space="preserve">
+    <value>Este arquivo de vídeo não contém uma trilha de áudio. Selecione um vídeo com áudio ou um arquivo de áudio.</value>
+  </data>
 
   <data name="errors.openedFilesNotTranscribed" xml:space="preserve">
     <value>O HyperWhisper não transcreveu os ficheiros abaixo. Abra-os novamente. Se não resultar, feche o HyperWhisper, inicie-o sem direitos de administrador e tente mais uma vez.</value>

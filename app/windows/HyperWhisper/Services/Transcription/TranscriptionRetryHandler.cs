@@ -155,6 +155,7 @@ public class TranscriptionRetryHandler : IDisposable
 
         // Update UI state
         transcript.IsRetrying = true;
+        string? convertedPath = null;
         var modelLabel = HyperWhisper.Models.WindowsTranscriptionLabels.CaptureForHistory(mode);
 
         try
@@ -181,9 +182,20 @@ public class TranscriptionRetryHandler : IDisposable
                 ? VocabularyService.Instance.GetVocabularyWords(100)
                 : null;
 
+            var audioPath = transcript.AudioFilePath!;
+            if (FileTranscriptionService.RetryNeedsWav(mode, audioPath))
+            {
+                var converted = await FileTranscriptionService.ConvertToWhisperFormatAsync(audioPath, cancellationToken);
+                if (converted.IsFailure)
+                {
+                    throw new InvalidOperationException(converted.Error);
+                }
+                convertedPath = audioPath = converted.Value!;
+            }
+
             var recordingId = await EnsureRecordingIdAsync(transcript, cancellationToken);
             var result = await _transcribe(
-                transcript.AudioFilePath!,
+                audioPath,
                 mode,
                 vocabulary,
                 localProvider,
@@ -208,6 +220,10 @@ public class TranscriptionRetryHandler : IDisposable
         }
         finally
         {
+            if (convertedPath != null)
+            {
+                FileTranscriptionService.DeleteTempFile(convertedPath);
+            }
             transcript.IsRetrying = false;
         }
     }

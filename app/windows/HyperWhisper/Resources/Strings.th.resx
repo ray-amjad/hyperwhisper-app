@@ -1357,6 +1357,9 @@ You can re-download it later.</value>
   <data name="errors.fileUnreadable" xml:space="preserve">
     <value>ไฟล์นี้เสียหายหรือไม่ใช่ไฟล์เสียงที่ HyperWhisper อ่านได้</value>
   </data>
+  <data name="errors.videoNoAudio" xml:space="preserve">
+    <value>ไฟล์วิดีโอนี้ไม่มีเทร็กเสียง โปรดเลือกวิดีโอที่มีเสียงหรือไฟล์เสียง</value>
+  </data>
 
   <data name="errors.openedFilesNotTranscribed" xml:space="preserve">
     <value>HyperWhisper ไม่ได้ถอดเสียงไฟล์ด้านล่าง โปรดเปิดไฟล์อีกครั้ง หากยังไม่ได้ผล ให้ปิด HyperWhisper เริ่มใหม่โดยไม่ใช้สิทธิ์ผู้ดูแลระบบ แล้วลองอีกครั้ง</value>
