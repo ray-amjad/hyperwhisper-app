@@ -1,6 +1,13 @@
-import { useState, useEffect, useLayoutEffect, useRef } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useNavigate, useSearchParams, useParams } from "react-router";
 import { useTranslations } from "use-intl";
+
+import {
+  MagicLinkSentIcon,
+  SignInBackdrop,
+  SignInHeader,
+} from "./SignInChrome";
+import { useCardHeightTween } from "./useCardHeightTween";
 
 import { authClient } from "@/src/lib/auth-client";
 import { withoutAccountKeyParams } from "@/src/lib/account-key-redaction";
@@ -11,7 +18,6 @@ import { ErrorReveal, shake } from "@/components/ErrorReveal";
 import { Spinner } from "@/components/ui/Spinner";
 import { BTN_GLASS, BTN_LG, BTN_WHITE } from "@/components/landing/dusk";
 import { INPUT, LABEL } from "@/components/landing/dusk-pages";
-import { SKIES } from "@/components/landing/DuskPage";
 
 /**
  * The codes Better Auth's `/magic-link/verify` puts on `?error=` when the link
@@ -79,48 +85,7 @@ export default function SignInClient() {
 
   const emailInput = useRef<HTMLInputElement>(null);
 
-  // #752: the card tweens between the email form and the "we sent a magic
-  // link" panel instead of changing height in one frame. The height is read
-  // just before the swap; after it, the layout effect pins the card at that
-  // height, then sets the new one, and `.t-resize` tweens between the two.
-  // The pin comes off when the tween ends, so later changes (an error banner
-  // in the panel) size the card as before.
-  const card = useRef<HTMLDivElement>(null);
-  const cardHeightBeforeSwap = useRef<number | null>(null);
-
-  function rememberCardHeight() {
-    cardHeightBeforeSwap.current = card.current?.offsetHeight ?? null;
-  }
-
-  useLayoutEffect(() => {
-    const box = card.current;
-    const from = cardHeightBeforeSwap.current;
-
-    cardHeightBeforeSwap.current = null;
-    if (!box || from === null) return;
-    const to = box.offsetHeight;
-
-    if (to === from) return;
-    box.style.height = `${from}px`;
-    void box.offsetHeight;
-    box.style.height = `${to}px`;
-
-    const unpin = () => {
-      window.clearTimeout(timer);
-      box.removeEventListener("transitionend", onEnd);
-      box.style.height = "";
-    };
-    // Children's transitions bubble here too; only the card's own counts.
-    const onEnd = (event: TransitionEvent) => {
-      if (event.target === box && event.propertyName === "height") unpin();
-    };
-    // A transition that never runs (reduced motion) fires no transitionend.
-    const timer = window.setTimeout(unpin, 400);
-
-    box.addEventListener("transitionend", onEnd);
-    // No cleanup: Strict Mode's dev-only re-run would unpin the card before
-    // the tween ran. The timer bounds the pin either way.
-  }, [magicLinkSent]);
+  const { card, rememberCardHeight } = useCardHeightTween(magicLinkSent);
 
   // Every failure sets a fresh message after the submit cleared the old one,
   // so each one shakes, even when the text repeats.
@@ -247,23 +212,7 @@ export default function SignInClient() {
 
   return (
     <main className="relative isolate flex min-h-[100svh] items-center justify-center overflow-hidden bg-[var(--dusk-night)] px-4 py-12 text-[var(--dusk-ink)]">
-      {/* The homepage's dusk sky behind the card. Absolutely placed, so the
-          card's position never depends on the image arriving. */}
-      <div aria-hidden="true" className="absolute inset-0 -z-20">
-        <img
-          alt=""
-          className="h-full w-full object-cover object-[center_60%] opacity-90"
-          decoding="async"
-          fetchPriority="high"
-          sizes="100vw"
-          src={SKIES.dusk.src}
-          srcSet={SKIES.dusk.srcSet}
-        />
-      </div>
-      <div
-        aria-hidden="true"
-        className="absolute inset-0 -z-10 bg-[rgba(5,6,13,.25)]"
-      />
+      <SignInBackdrop />
       {/* The entrance is CSS (`dusk-enter`), on a wrapper so it never fights
           the card's own height tween; Reduce motion turns it off. */}
       <div className="dusk-enter w-full max-w-[420px]">
@@ -271,22 +220,7 @@ export default function SignInClient() {
           ref={card}
           className="t-resize overflow-clip rounded-[22px] border border-white/[.14] bg-[rgba(10,12,28,.62)] p-6 text-center shadow-[0_40px_100px_rgba(0,0,0,.45)] backdrop-blur-[22px] sm:p-9"
         >
-          {/* Header */}
-          <div className="mb-6 text-center">
-            <img
-              alt=""
-              className="mx-auto size-14 rounded-[15px] shadow-[0_0_0_1px_rgba(255,255,255,.1),0_10px_30px_rgba(0,0,0,.5)]"
-              height={56}
-              src="/icon/256.png"
-              width={56}
-            />
-            <h1 className="mt-4 text-[28px] font-semibold tracking-[-0.8px] text-white">
-              HyperWhisper
-            </h1>
-            <p className="mt-1.5 text-[15px] text-[var(--dusk-mute)]">
-              Sign in to view your licenses and credits
-            </p>
-          </div>
+          <SignInHeader />
 
           {!magicLinkSent ? (
             <form className="space-y-6" onSubmit={handleSendMagicLink}>
@@ -351,24 +285,7 @@ export default function SignInClient() {
             <div className="space-y-6">
               <div className="text-center">
                 <div className="mb-4">
-                  {/* #752: the one success moment on the page. The icon
-                  fades and rotates up out of a blur while its stroke
-                  draws (.t-success-check); pathLength="1" lets the
-                  dash length be 1 whatever the path's real length. */}
-                  <svg
-                    className="t-success-check mx-auto h-12 w-12 text-[var(--dusk-lav)]"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth={1.5}
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      d="M21.75 6.75v10.5a2.25 2.25 0 01-2.25 2.25h-15a2.25 2.25 0 01-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25m19.5 0v.243a2.25 2.25 0 01-1.07 1.916l-7.5 4.615a2.25 2.25 0 01-2.36 0L3.32 8.91a2.25 2.25 0 01-1.07-1.916V6.75"
-                      pathLength={1}
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                  </svg>
+                  <MagicLinkSentIcon />
                 </div>
                 <p className="mb-1 text-[var(--dusk-ink)]">
                   We sent a magic link to

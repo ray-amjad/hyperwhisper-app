@@ -117,11 +117,11 @@ moduleMock.module(moduleUrl("../src/lib/db-layer.ts"), {
       return behaviour.rows.get(key) ?? null;
     },
     upsertDeviceValidation: async (
-      licenseKeyId: string,
+      license: AccountKeyRow,
       deviceId: string,
       deviceName?: string,
     ): Promise<void> => {
-      calls.upsertDeviceValidation.push({ licenseKeyId, deviceId, deviceName });
+      calls.upsertDeviceValidation.push({ licenseKeyId: license.id, deviceId, deviceName });
       if (behaviour.deviceTrackingError) throw behaviour.deviceTrackingError;
     },
     getCreditBalance: async (userId: string): Promise<number> => {

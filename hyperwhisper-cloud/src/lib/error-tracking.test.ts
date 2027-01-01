@@ -186,6 +186,41 @@ describe('with SENTRY_DSN set', () => {
     expect(capturedEvents()).toHaveLength(0);
   });
 
+  for (const outcome of ['http', 'network', 'accepted', 'accepted with malformed JSON']) {
+    test(`credit deduction: ${outcome} sends one event only for a failed write`, async () => {
+      const { deductCredits, logDeductionFailure } = await import('../middleware/credits');
+      const original = { fetch: globalThis.fetch, warn: console.warn, log: console.log };
+      const marker = 'private-fixture';
+      const lines: unknown[][] = [];
+      const write = mock(async () => {
+        if (outcome === 'network') throw Object.assign(new Error(marker), { code: marker });
+        if (outcome === 'http') return Response.json({ error: marker }, { status: 503 });
+        return outcome === 'accepted' ? Response.json({}) : new Response(marker);
+      });
+      globalThis.fetch = write as unknown as typeof fetch;
+      console.warn = console.log = (...args: unknown[]) => { lines.push(args); };
+      try {
+        const onFailure = mock(logDeductionFailure('fixture', performance.now(), '/transcribe'));
+        const auth = { identifier: marker, licenseKey: marker, credits: 20 };
+        const result = deductCredits(auth, 0, { text: marker }, { exactCredits: 10, onFailure });
+        expect(await result.credits).toBe(10);
+        expect(await result.recorded).toBe(10);
+        await Sentry.flush(2_000);
+        expect(write).toHaveBeenCalledTimes(1);
+        const failed = !outcome.startsWith('accepted');
+        expect(onFailure).toHaveBeenCalledTimes(failed ? 1 : 0);
+        const events = capturedEvents();
+        expect(events).toHaveLength(failed ? 1 : 0);
+        if (failed) expect(events[0]!.tags).toMatchObject({ method: 'POST', route: '/api/license/credits' });
+        expect(JSON.stringify([lines, envelopes]).includes(marker)).toBe(false);
+      } finally {
+        globalThis.fetch = original.fetch;
+        console.warn = original.warn;
+        console.log = original.log;
+      }
+    });
+  }
+
   // #3254: our account with an upstream is out of credits. Each vendor body is
   // sent through the real adapter; only `fetch` is swapped.
   describe('an upstream provider out of credits', () => {

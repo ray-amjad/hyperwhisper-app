@@ -10,6 +10,10 @@ import { before, test } from "node:test";
 import type { SQL } from "drizzle-orm";
 import { PgDialect } from "drizzle-orm/pg-core";
 
+import {
+  CREDIT_FEE_RATE,
+  MIN_CREDIT_DOLLARS,
+} from "../src/server/http/api/checkout/credits/validation";
 import { moduleMock, moduleUrl } from "./module-mock";
 
 import { seoYear } from "../src/content/seo-year";
@@ -144,53 +148,190 @@ const stored = (slug: string, date: string, html = "<p>Stored</p>") => ({
   updatedAt: new Date(date),
 });
 
-test("the code comparisons are listed by date among stored posts", async () => {
-  rows = [stored("newer", "2026-12-02"), stored("older", "2026-01-01")];
-  assert.deepEqual(
-    (await blog.getBlogPosts()).map((post) => post.slug),
-    [
-      VIDEO_TRANSCRIPTION_SLUG,
-      VIDEO_AUDIO_SLUG,
-      MOST_ACCURATE_SLUG,
-      DEPOSITION_SLUG,
-      CODING_VOICE_SLUG,
-      MEDICAL_VOICE_SLUG,
-      MEDICAL_EXAMPLES_SLUG,
-      GMAIL_SLUG,
-      DICTATION_BROKEN_SLUG,
-      HOW_TO_DICTATION_SLUG,
-      LEGAL_SLUG,
-      OFFLINE_SLUG,
-      FREE_SOFTWARE_SLUG,
-      IDENTIFICATION_SLUG,
-      MEDICAL_DRAGON_SLUG,
-      DIARIZATION_SLUG,
-      ACCURACY_SLUG,
-      WHISPER_TTS_SLUG,
-      VOICEMAIL_SLUG,
-      IPHONE_SLUG,
-      WINDOWS_SLUG,
-      TRANSCRIBE_SLUG,
-      PROGRAMS_SLUG,
-      WISPR_FLOW_SLUG,
-      SUPERWHISPER_SLUG,
-      "newer",
-      HIPAA_SLUG,
-      THREE_WAY_SLUG,
-      SPANISH_SLUG,
-      VOICE_TO_TEXT_SLUG,
-      FREE_SLUG,
-      VOICE_SLUG,
-      MEDICAL_MAC_SLUG,
-      VOICEINK_SLUG,
-      UMBRELLA_SLUG,
-      MAC_SLUG,
-      WRITERS_SLUG,
-      SLUG,
-      AQUA_SLUG,
-      "older",
-    ],
+const comparisons = [
+  "hyperwhisper-vs-macwhisper",
+  "hyperwhisper-vs-speechify",
+  "hyperwhisper-vs-typeless",
+  "hyperwhisper-vs-voibe",
+  "hyperwhisper-vs-willow-voice",
+];
+const pricingPosts = [
+  ...comparisons,
+  "best-ai-writing-assistant",
+  "cloud-productivity-apps",
+  "speech-to-text-real-time-streaming-comparison",
+];
+
+const restoredOriginals = [
+  {
+    slug: "audio-file-transcription",
+    date: "2026-06-09T10:11:28.505Z",
+    length: 26025,
+  },
+  {
+    slug: "best-ai-writing-assistant",
+    date: "2026-08-18T10:30:15.742Z",
+    length: 36604,
+  },
+  {
+    slug: "cloud-productivity-apps",
+    date: "2026-05-29T09:41:19.055Z",
+    length: 38147,
+  },
+  {
+    slug: "hyperwhisper-vs-macwhisper",
+    date: "2026-02-18T00:00:00.000Z",
+    length: 15556,
+  },
+  {
+    slug: "hyperwhisper-vs-speechify",
+    date: "2026-02-19T00:00:00.000Z",
+    length: 15448,
+  },
+  {
+    slug: "hyperwhisper-vs-typeless",
+    date: "2026-02-12T00:00:00.000Z",
+    length: 11003,
+  },
+  {
+    slug: "hyperwhisper-vs-voibe",
+    date: "2026-02-16T00:00:00.000Z",
+    length: 13026,
+  },
+  {
+    slug: "hyperwhisper-vs-willow-voice",
+    date: "2026-02-17T00:00:00.000Z",
+    length: 14222,
+  },
+  {
+    slug: "speech-to-text-real-time-streaming-comparison",
+    date: "2026-02-10T00:00:00.000Z",
+    length: 12152,
+  },
+] as const;
+
+test("restored posts keep their original publication dates and at least 85% of the original HTML", async () => {
+  rows = restoredOriginals.map(({ slug }) =>
+    stored(slug, "2026-01-01", "<p>Short stored replacement</p>"),
   );
+  const summaries = await blog.getBlogPosts();
+  for (const { slug, date, length } of restoredOriginals) {
+    const post = await blog.getBlogPost(slug);
+    assert.ok(post, slug);
+    assert.equal(post.frontMatter.date, date, slug);
+    assert.equal(post.frontMatter.updated, "2026-12-31T00:00:00.000Z", slug);
+    assert.ok(
+      post.html.length >= length * 0.85,
+      `${slug}: ${post.html.length} of ${length} original characters`,
+    );
+    assert.ok(post.frontMatter.image, `${slug}: original picture missing`);
+    assert.ok(
+      post.frontMatter.imageAlt,
+      `${slug}: original picture alt missing`,
+    );
+    assert.ok(post.frontMatter.tags?.length, `${slug}: original tags missing`);
+    assert.equal(
+      summaries.filter((item) => item.slug === slug).length,
+      1,
+      slug,
+    );
+  }
+});
+
+test("restored posts contain no retired HyperWhisper price, tier, platform, or streaming claim", async () => {
+  rows = [];
+  for (const { slug } of restoredOriginals) {
+    const post = await blog.getBlogPost(slug);
+    assert.ok(post, slug);
+    const text = [
+      post.frontMatter.title,
+      post.frontMatter.description,
+      post.html,
+    ].join(" ");
+    assert.doesNotMatch(
+      text,
+      /\$39|5\s*min(?:utes)?\s*(?:\/|per |a )day|Pro users|Pro licen[cs]e|license key validation|Windows \(beta\)|native C\+\+|sub-700ms/i,
+      slug,
+    );
+    assert.doesNotMatch(
+      post.html,
+      /HyperWhisper.{0,220}(?:words (?:appear|type|flow)|streaming mode).{0,80}(?:as you speak|while you speak)/i,
+      slug,
+    );
+    assert.match(post.html, /<h2>/, slug);
+    if (slug !== "audio-file-transcription")
+      assert.match(post.html, /role="region"[^>]*>\s*<table/, slug);
+  }
+});
+
+test("pricing posts describe free local use and the actual Cloud checkout", async () => {
+  rows = pricingPosts.map((slug) =>
+    stored(slug, "2026-01-01", "<p>$39 Pro license. 5 min/day.</p>"),
+  );
+  const summaries = await blog.getBlogPosts();
+  for (const slug of pricingPosts) {
+    const post = await blog.getBlogPost(slug);
+    assert.ok(post, slug);
+    assert.deepEqual(
+      summaries
+        .filter((item) => item.slug === slug)
+        .map((item) => item.frontMatter),
+      [post.frontMatter],
+    );
+    assert.match(post.html, /free and open source/i, slug);
+    assert.match(post.html, /unlimited local transcription/i, slug);
+    assert.match(
+      post.html,
+      new RegExp(
+        `Cloud credits (?:from|start at) \\$${MIN_CREDIT_DOLLARS}`,
+        "i",
+      ),
+      slug,
+    );
+    assert.match(
+      post.html,
+      new RegExp(`${CREDIT_FEE_RATE * 100}% processing fee`),
+      slug,
+    );
+  }
+});
+
+test("desktop comparisons and file transcription cover all three platforms", async () => {
+  const slugs = [...comparisons, "audio-file-transcription"];
+  rows = slugs.map((slug) =>
+    stored(slug, "2026-01-01", "<p>macOS and Windows (beta), native C++</p>"),
+  );
+  for (const slug of slugs) {
+    const post = await blog.getBlogPost(slug);
+    assert.ok(post, slug);
+    assert.match(post.html, /macOS, Windows, and Linux/, slug);
+    assert.doesNotMatch(post.html, /C\+\+|Windows \(beta\)/i, slug);
+    if (slug === "hyperwhisper-vs-macwhisper") {
+      assert.match(post.html, /<th>HyperWhisper<\/th>/);
+      assert.match(post.html, /<th>MacWhisper<\/th>/);
+      assert.match(
+        post.html,
+        /Swift on Mac, \.NET\/WPF on Windows, and \.NET\/Avalonia on Linux/,
+      );
+    }
+  }
+});
+
+test("the restored code comparisons list once and sort by original publication date", async () => {
+  rows = [stored("newer", "2026-12-02"), stored("older", "2026-01-01")];
+  const posts = await blog.getBlogPosts();
+  for (const { slug, date } of restoredOriginals) {
+    const matches = posts.filter((post) => post.slug === slug);
+    assert.equal(matches.length, 1, slug);
+    assert.equal(matches[0].frontMatter.date, date, slug);
+  }
+  for (let i = 1; i < posts.length; i++) {
+    assert.ok(
+      Date.parse(posts[i - 1].frontMatter.date) >=
+        Date.parse(posts[i].frontMatter.date),
+      `${posts[i - 1].slug} before ${posts[i].slug}`,
+    );
+  }
 });
 
 test("the Spokenly comparison renders with its sources and a scrollable table", async () => {
@@ -344,7 +485,10 @@ test("the umbrella dictation post is the canonical head-term page", async () => 
   assert.match(post.frontMatter.description, /dictation apps/i);
   assertSeoPost(post);
   assert.match(post.html, /best dictation app/i);
-  assert.match(post.html, /href="\/en\/blog\/mac-voice-dictation-software"/);
+  assert.match(
+    post.html,
+    /href="\/en\/blog\/mac-voice-dictation-software">Best dictation software for Mac</,
+  );
   assert.match(post.html, /href="\/en\/blog\/best-dictation-software-for-windows"/);
   assert.match(post.html, /href="\/en\/blog\/best-dictation-software-for-writers"/);
   assert.match(post.html, /href="\/en\/blog\/best-dictation-programs"/);
@@ -385,8 +529,10 @@ test("the Mac dictation post is a comparison, not a how-to-only guide", async ()
   rows = [stored(MAC_SLUG, "2026-05-15", "<p>From Outrank</p>")];
   const post = await blog.getBlogPost(MAC_SLUG);
   assert.ok(post);
-  assert.equal(post.frontMatter.title, `Best Dictation App for Mac (${YEAR})`);
-  assert.match(post.frontMatter.description, /dictation software for Mac/i);
+  assert.equal(post.frontMatter.title, `Best Dictation Software for Mac (${YEAR})`);
+  assert.match(post.frontMatter.title, /Best Dictation Software for Mac/i);
+  assert.match(post.frontMatter.description, /Best Dictation Software for Mac/i);
+  assert.match(post.frontMatter.description, /best dictation app for Mac/i);
   assertSeoPost(post);
   assert.match(post.html, /Apple Dictation vs third-party/);
   assert.match(
@@ -423,6 +569,10 @@ test("the writers post targets writers and points at the umbrella", async () => 
   assert.match(post.html, /best dictation software for writers/i);
   assert.match(post.html, /best dictation app for writers/i);
   assert.match(post.html, /desktop app for Mac, Windows, and Linux/i);
+  assert.match(
+    post.html,
+    /href="\/en\/blog\/mac-voice-dictation-software">best dictation software for Mac</,
+  );
   assert.doesNotMatch(post.html, /From Outrank/);
   const entries = await sitemap();
   assert.equal(entries.filter((entry) => entry.url === WRITERS_URL).length, 1);
@@ -533,6 +683,10 @@ test("the free speech-to-text software post is desktop-only and cross-links the 
   assert.match(post.html, /desktop software only/i);
   assert.match(post.html, /href="\/en\/blog\/free-speech-to-text-app"/);
   assert.match(post.html, /href="\/en\/blog\/offline-speech-to-text"/);
+  assert.match(
+    post.html,
+    /href="\/en\/blog\/mac-voice-dictation-software">best dictation software for Mac</,
+  );
   assert.match(post.html, /href="\/en\/download"/);
   assert.doesNotMatch(post.html, /From Outrank/);
   const entries = await sitemap();
@@ -767,6 +921,10 @@ test("the programs post targets any-app AI dictation and points at the umbrella"
   );
   assert.match(post.html, /Looking for the/);
   assert.match(post.html, /href="\/en\/blog\/mac-voice-dictation-software"/);
+  assert.match(
+    post.html,
+    /href="\/en\/blog\/mac-voice-dictation-software">best dictation app for Mac</,
+  );
   assert.match(post.html, /href="\/en\/blog\/best-dictation-software-for-windows"/);
   assert.match(post.html, /href="\/docs\/models"/);
   assert.doesNotMatch(post.html, /98%/);
@@ -978,6 +1136,10 @@ test("the Mac dictation-not-working post is a troubleshooting guide and stays in
   assert.match(post.html, /href="\/docs\/vocabulary"/);
   assert.match(post.html, /href="\/en\/blog\/how-to-use-dictation-on-a-mac"/);
   assert.match(post.html, /href="\/en\/blog\/mac-voice-dictation-software"/);
+  assert.match(
+    post.html,
+    /href="\/en\/blog\/mac-voice-dictation-software">best dictation app for Mac</,
+  );
   assert.match(post.html, /href="\/en\/blog\/best-dictation-software"/);
   assert.match(
     post.html,
@@ -1043,7 +1205,15 @@ test("the how-to-use-dictation-on-a-mac post is a setup guide with Apple limits"
   assert.match(post.html, /Whisper or Parakeet/);
   assert.match(post.html, /LLM cleanup/);
   assert.match(post.html, /href="\/en\/download"/);
-  assert.match(post.html, /href="\/en\/blog\/mac-voice-dictation-software"/);
+  assert.match(
+    post.html,
+    /href="\/en\/blog\/mac-voice-dictation-software">best dictation software for Mac</,
+  );
+  assert.equal(
+    (post.html.match(/href="\/en\/blog\/mac-voice-dictation-software"/g) ?? [])
+      .length,
+    1,
+  );
   assert.match(post.html, /href="\/en\/blog\/dictation-not-working-on-mac"/);
   assert.match(
     post.html,
@@ -1481,6 +1651,10 @@ test("the offline speech-to-text post compares platforms and stays honest about 
   assert.match(post.html, /href="\/en\/linux"/);
   assert.match(post.html, /href="\/en\/download"/);
   assert.match(post.html, /href="\/en\/blog\/free-speech-to-text-software"/);
+  assert.match(
+    post.html,
+    /href="\/en\/blog\/mac-voice-dictation-software">best dictation software for Mac</,
+  );
   assert.doesNotMatch(post.html, /From Outrank/);
   const entries = await sitemap();
   assert.equal(entries.filter((entry) => entry.url === OFFLINE_URL).length, 1);

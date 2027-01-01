@@ -87,6 +87,10 @@ Provider selection is per-request via the `X-STT-Provider` / `X-LLM-Provider` he
 
 ## Credits and rate limiting
 
+Keep `/post-process` text and prompt to 100,000 characters each. The service reserves at least one credit based on the selected model, the input and the estimated length of the correction. The final charge uses actual usage when available.
+
+All correction attempts share a 180-second deadline. If the deadline expires or the client disconnects before billing starts, the service skips the charge.
+
 - **Licensed users.** Credits are read from the HyperWhisper licensing API and cached in Redis for up to 1 hour. After each request, actual cost is computed from the upstream provider's response (audio duration × per-minute price for STT; token counts × per-token price for LLMs) and deducted via `POST /api/license/credits` on the licensing server.
 - **Trial users.** Credits are tracked per device ID in Redis with a fixed allocation (`TRIAL_CREDIT_ALLOCATION` in `src/lib/constants.ts`).
 - **Request rate limits.** `/transcribe`, `/post-process`, `/usage` and the `/ws/streaming-*` upgrades allow 120 requests/min per IP (checked before auth) and 60 requests/min per license key (after auth), plus 10 `/ws/streaming-*` upgrades/min per key. Over a limit is a `429` with a `Retry-After` header. If Redis is unreachable the limits fail open (`src/middleware/rate-limit.ts`).
