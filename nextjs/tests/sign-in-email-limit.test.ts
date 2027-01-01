@@ -39,13 +39,20 @@ moduleMock.module(moduleUrl("../lib/clients/email.ts"), {
 
 const ADDRESS = "someone@example.test";
 
-async function ask(email = ADDRESS): Promise<Response> {
+async function ask(
+  email = ADDRESS,
+  extraHeaders: Record<string, string> = {},
+): Promise<Response> {
   const { auth } = await import("../src/lib/auth");
 
   return auth.handler(
     new Request(`${ORIGIN}/api/auth/sign-in/magic-link`, {
       method: "POST",
-      headers: { "content-type": "application/json", origin: ORIGIN },
+      headers: {
+        "content-type": "application/json",
+        origin: ORIGIN,
+        ...extraHeaders,
+      },
       body: JSON.stringify({ email, callbackURL: "/en/user/dashboard" }),
     }),
   );
@@ -150,6 +157,39 @@ test("an email the provider refused does not count", async () => {
   assert.deepEqual(await statuses(6), [503, 503, 503, 503, 503, 503]);
   refuseSend = false;
   assert.deepEqual(await statuses(6), [200, 200, 200, 200, 200, 429]);
+});
+
+test("every send line has the same ipHash as the verify line, never the IP", async () => {
+  const ip = "203.0.113.7";
+  const from = { "cf-connecting-ip": ip };
+  const recipientHash = sha256Hex(ADDRESS).slice(0, 12);
+  const ipHash = sha256Hex(ip).slice(0, 12);
+  const capture = captureConsole(["log", "error"]);
+
+  try {
+    refuseSend = true;
+    await ask(ADDRESS, from);
+    refuseSend = false;
+    await ask(ADDRESS, from);
+    for (let i = 0; i < 4; i += 1) await ask();
+    await ask(ADDRESS, from);
+  } finally {
+    capture.restore();
+  }
+
+  const line = (outcome: string, hash: string | null) =>
+    `log ${JSON.stringify({
+      event: "auth.magic_link_send",
+      outcome,
+      recipientHash,
+      ipHash: hash,
+    })}`;
+  assert.deepEqual(capture.lines, [
+    `error sendMagicLink failed: email error code=E_TEST recipientHash=${recipientHash} ipHash=${ipHash} message=refused`,
+    line("ok", ipHash),
+    ...Array(4).fill(line("ok", null)),
+    line("limited", ipHash),
+  ]);
 });
 
 test("only the hash of the address is stored", async () => {

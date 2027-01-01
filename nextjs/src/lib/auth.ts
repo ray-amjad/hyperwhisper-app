@@ -309,7 +309,7 @@ export const auth = betterAuth({
       // the email promised 10 minutes, so a link could be dead before the
       // stated deadline. The email copy is derived from this same constant.
       expiresIn: MAGIC_LINK_EXPIRY_SECONDS,
-      sendMagicLink: async ({ email, url }) => {
+      sendMagicLink: async ({ email, url }, ctx) => {
         // Normalised HERE, at the call site, and NOT inside `sha256Hex`: that
         // helper is documented as a pure digest and a known-answer test pins a
         // literal hex to keep it one.
@@ -330,6 +330,7 @@ export const auth = betterAuth({
         const normalisedRecipient = email.trim().toLowerCase();
         const emailHash = sha256Hex(normalisedRecipient);
         const recipientHash = emailHash.slice(0, 12);
+        const ipHash = authLogIpHash(ctx?.headers);
 
         // Same answer whether or not the address has an account.
         if (!(await takeSignInEmail(emailHash))) {
@@ -339,6 +340,7 @@ export const auth = betterAuth({
               event: "auth.magic_link_send",
               outcome: "limited",
               recipientHash,
+              ipHash,
             }),
           );
           throw new APIError("TOO_MANY_REQUESTS", {
@@ -385,7 +387,7 @@ export const auth = betterAuth({
           // it — see the measurement at the throw.
           console.error(
             redactAddresses(
-              `sendMagicLink failed: email error code=${code} recipientHash=${recipientHash} message=${message}`,
+              `sendMagicLink failed: email error code=${code} recipientHash=${recipientHash} ipHash=${ipHash} message=${message}`,
               normalisedRecipient.split("@")[1] ?? "",
             ),
           );
@@ -430,6 +432,7 @@ export const auth = betterAuth({
             event: "auth.magic_link_send",
             outcome: "ok",
             recipientHash,
+            ipHash,
           }),
         );
       },

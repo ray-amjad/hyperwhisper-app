@@ -437,7 +437,7 @@ test("#2638: the verify responses are unchanged by the log hook", async () => {
   assert.equal(withHook.unknown.location, withHook.reused.location);
 });
 
-test("#2638: a successful send logs one ok line with the recipient hash only", async () => {
+test("#2638: a successful send logs one ok line with hashes only", async () => {
   const h = await realAuthOnMemory();
   const email = "Verify-Log-Send@Example.com";
   const capture = captureConsole(["log", "warn", "error"]);
@@ -453,6 +453,7 @@ test("#2638: a successful send logs one ok line with the recipient hash only", a
       event: "auth.magic_link_send",
       outcome: "ok",
       recipientHash: realSha256Hex(email.toLowerCase()).slice(0, 12),
+      ipHash: null,
     })}`,
   ]);
 });
