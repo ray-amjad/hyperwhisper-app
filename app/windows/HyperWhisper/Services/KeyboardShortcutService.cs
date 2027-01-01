@@ -456,9 +456,9 @@ public sealed class KeyboardShortcutService : IDisposable, PlatformContracts.IGl
     /// <summary>A shortcut field has keyboard focus, so shortcuts must not act.</summary>
     internal bool IsRecorderFocused => _recorder != null;
 
-    // Esc still acts: no field records it, and it only cancels something that is running.
-    private bool BelongsToRecorder(KeyboardShortcut shortcut) =>
-        IsRecorderFocused && (shortcut.Key != Key.Escape || HasAnyModifier(shortcut));
+    // Esc still cancels: no field records it, and it only acts while something is running.
+    private bool BelongsToRecorder(string name, KeyboardShortcut shortcut) =>
+        IsRecorderFocused && (name != "cancel" || shortcut.Key != Key.Escape || HasAnyModifier(shortcut));
 
     private void UpdateMouseHook() =>
         _hook.SetMouseEnabled(_recorder != null || _heldButtons.Count != 0 ||
@@ -595,7 +595,7 @@ public sealed class KeyboardShortcutService : IDisposable, PlatformContracts.IGl
                 int vk = KeyInterop.VirtualKeyFromKey(key);
                 if (justPressedVk == vk)
                 {
-                    bool swallow = _hook.PressedKeys.Count == 1 && !BelongsToRecorder(shortcut) && CanCancel();
+                    bool swallow = _hook.PressedKeys.Count == 1 && !BelongsToRecorder(name, shortcut) && CanCancel();
                     _heldBareCancel = (vk, swallow);
                     if (!swallow) continue;
                 }
@@ -615,7 +615,7 @@ public sealed class KeyboardShortcutService : IDisposable, PlatformContracts.IGl
             {
                 _activeShortcuts.Add(name);
                 // Held, so its repeats do nothing either once the field loses focus.
-                if (BelongsToRecorder(shortcut)) continue;
+                if (BelongsToRecorder(name, shortcut)) continue;
                 LoggingService.Info($"KeyboardShortcutService: SHORTCUT PRESSED '{name}' ({shortcut})");
                 RaiseShortcutEvent(
                     ShortcutPressed,
@@ -798,8 +798,7 @@ public sealed class KeyboardShortcutService : IDisposable, PlatformContracts.IGl
                 {
                     // Windows keeps the final key of a registered hotkey to itself, so the
                     // field saw only the modifiers and would store those.
-                    _activeShortcuts.Add(name);
-                    record(shortcut);
+                    if (_activeShortcuts.Add(name)) record(shortcut);
                 }
                 else if (!_activeShortcuts.Contains(name))
                 {
