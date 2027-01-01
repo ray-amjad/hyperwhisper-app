@@ -32,9 +32,11 @@ fi
 
 cd -- "$REPO_ROOT"
 dotnet tool restore
-for project in "${TEST_PROJECTS[@]}"; do
-    dotnet build "$project" --configuration Release -p:TreatWarningsAsErrors=true -v:q
-done
+if [[ "${1:-}" != "--no-build" ]]; then
+    for project in "${TEST_PROJECTS[@]}"; do
+        dotnet build "$project" --configuration Release -p:TreatWarningsAsErrors=true -v:q
+    done
+fi
 
 mkdir -p -- "$(dirname -- "$REPORT")"
 native_core="$REPO_ROOT/shared-core-rs/target/x86_64-unknown-linux-gnu/release"
