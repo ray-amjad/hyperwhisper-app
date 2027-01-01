@@ -611,9 +611,11 @@ public sealed class KeyboardShortcutService : IDisposable, PlatformContracts.IGl
             // causing duplicate or stale activations.
             bool hasRegisteredHotkey = _nameToHotkeyId.ContainsKey(name);
 
-            if (shouldBeActive && !isActive && !hasRegisteredHotkey && !BelongsToRecorder(shortcut))
+            if (shouldBeActive && !isActive && !hasRegisteredHotkey)
             {
                 _activeShortcuts.Add(name);
+                // Held, so its repeats do nothing either once the field loses focus.
+                if (BelongsToRecorder(shortcut)) continue;
                 LoggingService.Info($"KeyboardShortcutService: SHORTCUT PRESSED '{name}' ({shortcut})");
                 RaiseShortcutEvent(
                     ShortcutPressed,
@@ -796,6 +798,7 @@ public sealed class KeyboardShortcutService : IDisposable, PlatformContracts.IGl
                 {
                     // Windows keeps the final key of a registered hotkey to itself, so the
                     // field saw only the modifiers and would store those.
+                    _activeShortcuts.Add(name);
                     record(shortcut);
                 }
                 else if (!_activeShortcuts.Contains(name))

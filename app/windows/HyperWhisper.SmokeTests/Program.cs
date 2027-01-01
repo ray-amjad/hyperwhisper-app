@@ -1782,6 +1782,7 @@ internal static class Program
 
                 var events = new List<string>();
                 shortcuts.ShortcutPressed += (_, e) => events.Add(e.Name);
+                void Press(int message, int key) => hook.HandleKeyEvent(message, key, 0, IntPtr.Zero);
                 void Type(params int[] keys)
                 {
                     foreach (var key in keys) hook.HandleKeyEvent(LowLevelKeyboardHook.WM_KEYDOWN, key, 0, IntPtr.Zero);
@@ -1811,6 +1812,11 @@ internal static class Program
                 shortcuts.RegisterShortcut("cancel", new KeyboardShortcut { Key = Key.Escape });
 
                 // Keys still held when the field loses focus were typed into the field.
+                Press(LowLevelKeyboardHook.WM_KEYDOWN, 0x86);
+                shortcuts.SetRecorder(null);
+                Press(LowLevelKeyboardHook.WM_KEYDOWN, 0x86);
+                Press(LowLevelKeyboardHook.WM_KEYUP, 0x86);
+                shortcuts.SetRecorder(captured.Add);
                 hook.HandleKeyEvent(LowLevelKeyboardHook.WM_KEYDOWN, VkLControl, 0, IntPtr.Zero);
                 hook.HandleKeyEvent(LowLevelKeyboardHook.WM_KEYDOWN, 0xA4, 0, IntPtr.Zero);
                 shortcuts.SetRecorder(null);
@@ -1840,8 +1846,18 @@ internal static class Program
                     "push-to-talk is dead after the field");
                 fieldFocused = true;
                 Talk(LowLevelKeyboardHook.WM_KEYDOWN);
+                monitor.Hook.HandleKeyEvent(LowLevelKeyboardHook.WM_KEYDOWN, 0x41, 0, IntPtr.Zero);
+                Assert(monitor.State == HyperWhisper.SharedCore.PortablePttState.WaitingForActivation,
+                    "a key typed into the field interfered with a running press");
                 Talk(LowLevelKeyboardHook.WM_KEYUP);
-                Assert(monitor.State != HyperWhisper.SharedCore.PortablePttState.WaitingForActivation,
+                // The shared machine confirms a release on the 100 ms debounce tick.
+                var frame = new System.Windows.Threading.DispatcherFrame();
+                var bound = new System.Windows.Threading.DispatcherTimer(
+                    TimeSpan.FromMilliseconds(300), System.Windows.Threading.DispatcherPriority.Background,
+                    (_, _) => frame.Continue = false, app.Dispatcher);
+                System.Windows.Threading.Dispatcher.PushFrame(frame);
+                bound.Stop();
+                Assert(monitor.State == HyperWhisper.SharedCore.PortablePttState.Idle,
                     "a press that began before the field got focus lost its release");
             });
 

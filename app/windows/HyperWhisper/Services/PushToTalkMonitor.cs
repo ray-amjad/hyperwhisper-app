@@ -208,14 +208,15 @@ public sealed class PushToTalkMonitor : IDisposable, PlatformContracts.IPushToTa
     private bool IsTypedIntoField(int vkCode, bool isKeyDown)
     {
         if (!isKeyDown) return _typedIntoField.Remove(vkCode);
-        if (_machine.State == PortablePttState.Idle && IsFieldFocused()) _typedIntoField.Add(vkCode);
+        if (IsFieldFocused() && (_machine.State == PortablePttState.Idle || !IsKeyPartOfShortcut(vkCode)))
+            _typedIntoField.Add(vkCode);
         return _typedIntoField.Contains(vkCode);
     }
 
     private bool OnHookKey(int vkCode, bool isKeyDown)
     {
-        if (_settings.Mode == PushToTalkMode.Disabled) return false;
         if (IsTypedIntoField(vkCode, isKeyDown)) return false;
+        if (_settings.Mode == PushToTalkMode.Disabled) return false;
 
         if (isKeyDown)
         {
