@@ -131,6 +131,7 @@
         },
         "shortcuts": {
           "pushToTalkMode": "disabled",
+          "pushToTalkLastMode": "rightCommand",
           "pushToTalkDoublePressEnabled": false,
           "keyboardShortcuts": {
             "toggleRecordingWithTranscription": { "carbonKeyCode": 32, "carbonModifiers": 4608 },

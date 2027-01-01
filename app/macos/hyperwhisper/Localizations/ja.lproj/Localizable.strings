@@ -352,6 +352,8 @@
 "settings.shortcuts.pushToTalk.mode.disabled" = "無効";
 "settings.shortcuts.pushToTalk.mode.fn" = "FN キー";
 "settings.shortcuts.pushToTalk.mode.control" = "Control キー";
+"settings.shortcuts.pushToTalk.mode.rightCommand" = "右Commandキー";
+"settings.shortcuts.pushToTalk.holdRightCommand" = "右Commandキーを長押し";
 "settings.shortcuts.pushToTalk.mode.custom" = "カスタムショートカット";
 
 "settings.shortcuts.pushToTalk.doublePress.title" = "ダブルプレスで録音をロック";
@@ -509,7 +511,7 @@
 "onboarding.tryIt.note" = "後でアクセシビリティを有効にすると、テキストはカーソル位置に直接入力されるようになります。";
 "onboarding.tryIt.listening" = "聞き取り中";
 "onboarding.tryIt.empty" = "まだ何もありません。録音を開始すると、ここにテキストが表示されます。";
-"onboarding.tryIt.transcriptMeta" = "%1$d語 · %2$@";
+"onboarding.tryIt.transcriptMeta" = "単語数：%1$d · %2$@";
 "onboarding.tryIt.trySaying" = "こう言ってみましょう";
 "onboarding.tryIt.sampleLine" = "「HyperWhisperは、私が話した内容を、今まさに入力している場所にそのままテキストとして変えてくれます。」";
 "onboarding.tryIt.detail" = "ショートカットを押し、一言話し、もう一度押します。";
@@ -903,6 +905,8 @@
 "transcription.error.providerNotAvailable" = "文字起こしプロバイダを利用できません。設定を確認して再試行してください。";
 "transcription.error.providerNotAvailable.provider" = "%@ を利用できません。設定を確認して再試行してください。";
 "transcription.error.providerNotAvailable.detail" = "%@ を利用できません: %@";
+"transcription.error.speechAsset.unsupported" = "この言語には対応していません。別の言語を選択してください。";
+"transcription.error.speechAsset.installation" = "音声認識に必要なファイルをインストールできませんでした。もう一度お試しください。";
 "transcription.error.modelNotDownloaded" = "まずモデルをダウンロードしてください";
 "transcription.error.modelNotDownloaded.modelAndMode" = "モード「%1$@」はモデル「%2$@」を使用しますが、ダウンロードされていません。モデルライブラリでダウンロードしてください。";
 "transcription.error.modelNotDownloaded.model" = "モデル「%1$@」はダウンロードされていません。モデルライブラリでダウンロードしてください。";

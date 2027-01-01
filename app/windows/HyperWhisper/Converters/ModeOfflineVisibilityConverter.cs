@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Data;
 using HyperWhisper.Data.Entities;
 using HyperWhisper.Models;
+using HyperWhisper.Utilities;
 
 namespace HyperWhisper.Converters;
 
@@ -29,7 +30,7 @@ public class ModeOfflineVisibilityConverter : IValueConverter
 {
     public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
     {
-        return value is Mode mode && IsOfflineCapable(mode)
+        return value is Mode mode && PlatformHelper.SupportsLocalTranscription && IsOfflineCapable(mode)
             ? Visibility.Visible
             : Visibility.Collapsed;
     }
@@ -56,19 +57,9 @@ public class ModeOfflineVisibilityConverter : IValueConverter
     /// perfectly local mode a cloud one. The two halves of the QUESTION are the
     /// same on both platforms; the fields that answer it are not.
     ///
-    /// Nor is it "the named model is in the on-device catalogue". A row can name
-    /// a Whisper type or a local LLM the app no longer ships — an old backup, or
-    /// a POST to the Local API — and that row is broken, but it is not ONLINE:
-    /// neither service has a cloud fallback, so it fails on this machine without
-    /// a packet leaving it. Requiring the catalogue would hide the badge on modes
-    /// that genuinely never reach the network, which is what a first cut of this
-    /// converter did.
-    ///
-    /// Also not part of it: whether the model has been downloaded yet. The badge
-    /// answers "can this mode work with the network off", a property of the
-    /// mode's configuration; whether the weights are on disk is a property of the
-    /// machine, it changes under a list that is not re-bound, and the app already
-    /// says so elsewhere. macOS draws the same line.
+    /// This checks the route. ModesPage also checks the transcription model
+    /// on disk when the card loads. Its missing-model badge takes precedence
+    /// over the offline badge, even for an entirely local route.
     /// </remarks>
     public static bool IsOfflineCapable(Mode mode)
     {

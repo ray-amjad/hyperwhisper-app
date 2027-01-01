@@ -194,6 +194,25 @@ fn autocapitalize_midsentence() {
 // ---- vocab replacement (unified on macOS: literal replacement) ------------
 
 #[test]
+fn cjk_vocab_replacement_fires_inside_a_cjk_sentence() {
+    assert_eq!(
+        apply_hardened_replacement("とうきょうに行きます", "とうきょう", "東京"),
+        "東京に行きます"
+    );
+    assert_eq!(apply_hardened_replacement("東京東京", "東京", "都"), "都都");
+    assert_eq!(apply_hardened_replacement("コーヒーを飲む", "コーヒー", "珈琲"), "珈琲を飲む");
+}
+
+#[test]
+fn chinese_vocab_replacement_fires_inside_a_chinese_sentence() {
+    assert_eq!(
+        apply_hardened_replacement("我在用海波语音写邮件", "海波语音", "HyperWhisper"),
+        "我在用HyperWhisper写邮件"
+    );
+    assert_eq!(apply_hardened_replacement("a海波 海波b", "海波", "HW"), "a海波 海波b");
+}
+
+#[test]
 fn hardened_replacement() {
     assert_eq!(apply_hardened_replacement("Hello world", "world", "universe"), "Hello universe");
     // word boundary: substrings untouched
@@ -234,6 +253,17 @@ fn strip_wrapper_markers_lenient() {
 }
 
 #[test]
+fn strip_wrapper_markers_preserves_literal_markers_in_raw_transcription() {
+    for raw in [
+        "Type --TRANSCRIPT-- here.",
+        "End with --endtranscript--.",
+        "Use <screen_context> for this example.",
+    ] {
+        assert_eq!(strip_wrapper_markers(raw), raw);
+    }
+}
+
+#[test]
 fn strip_wrapper_markers_rejects_leaked_prompt() {
     // GOLDEN (F2): an unwrapped response that echoes our prompt scaffolding must
     // NOT pass through (it would leak the system prompt / app + screen context).
@@ -267,6 +297,21 @@ fn trailing_period() {
     assert_eq!(remove_trailing_period("Hello..."), "Hello..."); // ellipsis preserved
     assert_eq!(remove_trailing_period("Hello.."), "Hello..");
     assert_eq!(remove_trailing_period("Hello"), "Hello");
+}
+
+#[test]
+fn leading_filler_removal_keeps_iphone_spelling() {
+    for brand in ["iPhone", "eBay", "iOS", "macOS"] {
+        let text = format!("{brand} sales are up");
+        assert_eq!(remove_filler_words(&format!("Um, {text}"), Some("en")), text);
+    }
+    assert_eq!(remove_filler_words("um, the iPhone", Some("en")), "The iPhone");
+}
+
+#[test]
+fn filler_removal_keeps_the_acronym_er() {
+    assert_eq!(remove_filler_words("Take him to the ER now", Some("en")), "Take him to the ER now");
+    assert_eq!(remove_filler_words("Er, UM um and ER, uh today", Some("en-US")), "UM and ER, today");
 }
 
 #[test]

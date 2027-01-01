@@ -4,6 +4,7 @@ using HyperWhisper.Diagnostics;
 using HyperWhisper.Linux;
 using HyperWhisper.Linux.Overlay;
 using HyperWhisper.Linux.Platform.Desktop;
+using HyperWhisper.LocalApi;
 using HyperWhisper.Platform.Abstractions;
 using HyperWhisper.Platform.Abstractions.Audio;
 using HyperWhisper.PortableApplication.Persistence;
@@ -17,6 +18,229 @@ using HyperWhisper.PortableApplication.ViewModels;
 // reaches this StopAsync through LinuxInteractionCoordinator.StopCoreAsync.
 static class RecordingStatusAfterStopTests
 {
+    public static Task ApiStopsDictation() => RunWithApiAsync(async (shell, _, interaction, api, injection, database) =>
+    {
+        var first = shell.Modes.Selected!;
+        var second = new HyperWhisper.Data.Entities.Mode { Name = "Second", Language = "fr" };
+        await new ModeRepository(database).UpsertAsync(second);
+        shell.Settings.PasteResultText = true;
+        await interaction.StartRecordingAsync();
+        shell.Modes.Selected = second;
+        var stopped = await api.ToggleRecordingAsync(default);
+        var saved = (await new HistoryRepository(database).ListAsync()).Single();
+        Check(!stopped.IsRecording && saved.ModeId == first.Id, "the API stop used the new selection");
+        Check(!string.IsNullOrEmpty(injection.InjectedText), "the API stop did not paste the dictation");
+        Check(injection.Events.SequenceEqual(["capture", "session-start", "session-end", "restore-scheduled"]),
+            "the API stop left the paste session open");
+        Check(shell.Status.Message == "Ready", "the API stop left the recording status behind");
+    });
+
+    public static Task ApiCancelsDictation() => RunWithApiAsync(async (shell, _, interaction, api, injection, database) =>
+    {
+        var next = new HyperWhisper.Data.Entities.Mode { Name = "Next", Language = "fr" };
+        await new ModeRepository(database).UpsertAsync(next);
+        shell.Settings.PasteResultText = true;
+        await interaction.StartRecordingAsync();
+        Check(!(await api.CancelRecordingAsync(default)).IsRecording, "the API did not cancel dictation");
+        Check(injection.Events.SequenceEqual(["capture", "session-start", "session-end", "restore-now"]),
+            "the API cancel left the paste target open");
+        shell.Modes.Selected = next;
+        Check((await api.ToggleRecordingAsync(default)).IsRecording, "the new API recording did not start");
+        await api.ToggleRecordingAsync(default);
+        var saved = (await new HistoryRepository(database).ListAsync()).Single();
+        Check(saved.ModeId == next.Id, "the API recording inherited the cancelled mode");
+        Check(injection.Events.Count == 4, "the API recording reused the cancelled paste session");
+    });
+
+    public static async Task ApiCancelsDuringContextCapture()
+    {
+        await CancelDuringContextCapture(afterRecording: false);
+        await CancelDuringContextCapture(afterRecording: true);
+    }
+
+    private static Task CancelDuringContextCapture(bool afterRecording)
+    {
+        var context = new GatedContextProvider();
+        return RunWithApiAsync(async (_, session, interaction, api, injection, _) =>
+        {
+            if (afterRecording)
+            {
+                await api.ToggleRecordingAsync(default);
+                await api.ToggleRecordingAsync(default);
+            }
+            var start = interaction.StartRecordingAsync();
+            await context.Entered.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            Check(!session.IsActive && injection.Events.SequenceEqual(["capture", "session-start"]),
+                "context capture did not hold startup before recording");
+            var state = await api.CancelRecordingAsync(default).AsTask().WaitAsync(TimeSpan.FromSeconds(5));
+            await start.WaitAsync(TimeSpan.FromSeconds(5));
+            Check(!session.IsActive && state.State == "cancelled", "recording started after API cancel");
+            Check(!session.HasPreparedAudio && injection.Events.SequenceEqual(["capture", "session-start", "session-end", "restore-now"]),
+                "API cancel during startup left audio or the paste session open");
+        }, contextProvider: context);
+    }
+
+    private sealed class GatedContextProvider : IApplicationContextProvider
+    {
+        public TaskCompletionSource Entered { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public async ValueTask<PlatformResult<ApplicationContextSnapshot?>> GatherAsync(CancellationToken cancellationToken = default)
+        {
+            Entered.SetResult();
+            await Task.Delay(Timeout.Infinite, cancellationToken);
+            return PlatformResult<ApplicationContextSnapshot?>.Success(null);
+        }
+        public void Dispose() { }
+    }
+
+    public static Task ApiCancelsQueuedStop()
+    {
+        var dispatcher = new GatedDispatcher();
+        return RunWithApiAsync(async (shell, session, interaction, api, injection, database) =>
+        {
+            shell.Settings.PasteResultText = true;
+            await interaction.StartRecordingAsync();
+            var stop = api.ToggleRecordingAsync(default).AsTask();
+            Check(!stop.IsCompleted && session.IsActive && !session.IsProcessing, "stop did not wait for dispatch");
+            var cancel = api.CancelRecordingAsync(default).AsTask();
+            dispatcher.Release();
+
+            var state = await cancel.WaitAsync(TimeSpan.FromSeconds(5));
+            Check(injection.InjectedText is null, "the queued stop pasted after cancellation");
+            Check(state.State == "cancelled" && !(await new HistoryRepository(database).ListAsync()).Any(),
+                "the queued stop completed transcription after cancellation");
+            Check(!session.HasPreparedAudio && injection.Events.SequenceEqual(["capture", "session-start", "session-end", "restore-now"]),
+                "cancelling the queued stop did not release audio and the paste target");
+            try { await stop; throw new InvalidOperationException("the cancelled stop reported success"); }
+            catch (LocalApiFailureException) { }
+        }, dispatcher);
+    }
+
+    public static Task ApiCancelsDuringStopDiagnostic() => CancelDuringStopDiagnostic(apiStop: true);
+
+    public static Task ApiCancelsDuringHotkeyStopDiagnostic() => CancelDuringStopDiagnostic(apiStop: false);
+
+    private static Task CancelDuringStopDiagnostic(bool apiStop)
+    {
+        var overlay = new StatusTestOverlay();
+        var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var diagnostics = new LinuxLifecycleDiagnostics(() => true, async (value, _) =>
+        {
+            if (value is { Component: DiagnosticComponent.Transcription, Outcome: DiagnosticOutcome.Started })
+            {
+                entered.SetResult();
+                await release.Task;
+            }
+            return DiagnosticWriteResult.Ok;
+        });
+        return RunWithApiAsync(async (shell, session, interaction, api, injection, database) =>
+        {
+            shell.Settings.PasteResultText = true;
+            await interaction.StartRecordingAsync();
+            Task stop = apiStop ? api.ToggleRecordingAsync(default).AsTask() : interaction.StopRecordingAsync();
+            await entered.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            try
+            {
+                Check(session.IsActive && !session.IsProcessing, "diagnostics did not hold stop before transcription");
+                var state = await api.CancelRecordingAsync(default).AsTask().WaitAsync(TimeSpan.FromSeconds(5));
+                Check(!session.IsActive && state.State == "cancelled", "API cancel left the microphone recording");
+            }
+            finally { release.SetResult(); }
+            try
+            {
+                await stop.WaitAsync(TimeSpan.FromSeconds(5));
+                Check(!apiStop, "the cancelled API stop succeeded");
+            }
+            catch (LocalApiFailureException e) when (apiStop && e.Code == LocalApiErrorCodes.Timeout) { }
+            Check(overlay.RecordingCancelled && !overlay.ShowedError, "the stop reported a failure after cancellation");
+            Check(injection.InjectedText is null && !(await new HistoryRepository(database).ListAsync()).Any(),
+                "the cancelled stop pasted or saved a transcription");
+            Check(!session.HasPreparedAudio && injection.Events.SequenceEqual(["capture", "session-start", "session-end", "restore-now"]),
+                "the cancelled stop did not release audio and the paste target");
+        }, diagnostics: diagnostics, overlay: overlay);
+    }
+
+    public static Task ApiCancelsDuringTranscription()
+    {
+        var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var overlay = new StatusTestOverlay();
+        return RunWithApiAsync(async (_, session, interaction, api, injection, database) =>
+        {
+            PlatformError? failure = null;
+            interaction.OperationFailed += (_, error) => failure = error;
+            await interaction.StartRecordingAsync();
+            var stop = api.ToggleRecordingAsync(default).AsTask();
+            await entered.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            var state = await api.CancelRecordingAsync(default).AsTask().WaitAsync(TimeSpan.FromSeconds(5));
+            try { await stop.WaitAsync(TimeSpan.FromSeconds(5)); throw new InvalidOperationException("the cancelled stop succeeded"); }
+            catch (LocalApiFailureException e) when (e.Code == LocalApiErrorCodes.Timeout) { }
+            Check(state.State == "cancelled" && failure is null && overlay.RecordingCancelled && !overlay.ShowedError,
+                "API cancellation during transcription showed a failure instead of cancellation");
+            Check(!session.HasPreparedAudio && injection.Events.SequenceEqual(["capture", "session-start", "session-end", "restore-now"]),
+                "the cancelled transcription did not release audio and the paste target");
+            Check(injection.InjectedText is null && !(await new HistoryRepository(database).ListAsync()).Any(),
+                "the cancelled transcription was pasted or saved");
+        }, transcribing: entered, overlay: overlay);
+    }
+
+    private sealed class GatedDispatcher : IUiDispatcher
+    {
+        private readonly TaskCompletionSource _gate = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private Task? _tail;
+        public bool CheckAccess() => false;
+        public void Post(Action action) => _ = InvokeAsync(() => { action(); return ValueTask.CompletedTask; });
+        public ValueTask InvokeAsync(Func<ValueTask> action, CancellationToken cancellationToken = default)
+        {
+            var previous = _tail ?? _gate.Task;
+            return new ValueTask(_tail = RunAsync());
+
+            async Task RunAsync()
+            {
+                await previous;
+                cancellationToken.ThrowIfCancellationRequested();
+                await action();
+            }
+        }
+        public void Release() => _gate.SetResult();
+    }
+
+    public static Task ApiRecordingStatus() => RunWithApiAsync(async (shell, session, _, api, injection, _) =>
+    {
+        var line = "";
+        using var watch = WatchLine(shell, session, value => line = value);
+        shell.ShowReadyStatus();
+        foreach (var cancel in new[] { false, true })
+        {
+            Check((await api.ToggleRecordingAsync(default)).IsRecording, "the API did not start recording");
+            Check(line == "Recording…", $"the status bar read '{line}' during API capture");
+            if (cancel) await api.CancelRecordingAsync(default);
+            else await api.ToggleRecordingAsync(default);
+            Check(line == "Ready - Press Ctrl+Alt to record", $"the status bar read '{line}' after API capture");
+        }
+        shell.Status.Failure("screen_ocr_failed", "Screen recognition could not be completed.");
+        Check((await api.ToggleRecordingAsync(default)).IsRecording, "the API did not start after an error");
+        Check(line == "Recording… - Screen recognition could not be completed.", $"during capture the status bar read '{line}'");
+        await api.CancelRecordingAsync(default);
+        Check(line == "Screen recognition could not be completed.", "cancel lost the original error");
+        Check(injection.Events.Count == 0, "an API start opened an in-app paste session");
+    });
+
+    public static Task CancelFile() => RunCoreAsync(new FakeTextInjection(), async (shell, session, overlay, _, workflow, paths) =>
+    {
+        var path = Path.Combine(paths.TemporaryDirectory, "input.wav");
+        await File.WriteAllBytesAsync(path, [0]);
+        Task? cancellation = null;
+        workflow.Changed += (_, _) =>
+        {
+            if (workflow.Snapshot.State == TranscriptionWorkflowState.Transcribing)
+                cancellation = session.CancelAsync().AsTask();
+        };
+        await workflow.TranscribeFileAsync(path, new TranscriptionWorkflowRequest());
+        await (cancellation ?? throw new InvalidOperationException("file transcription did not start"));
+        Check(overlay.FileCancelled && shell.Status.Message == "File transcription cancelled",
+            "file cancellation was reported as a recording");
+    });
+
     public static Task BatchStopLeavesReady() => RunAsync(new FakeTextInjection(), async (shell, session, overlay) =>
     {
         var started = await session.StartAsync(InteractionRecordingKind.Batch);
@@ -35,6 +259,15 @@ static class RecordingStatusAfterStopTests
         Check(shell.Status.Message == "Recording cancelled",
             $"a cancel read '{shell.Status.Message}', not 'Recording cancelled'");
     });
+
+    public static Task ChargedSilenceReachesOverlay() => RunAsync(new FakeTextInjection(), async (_, session, overlay) =>
+    {
+        Check((await session.StartAsync(InteractionRecordingKind.Batch)).IsSuccess, "the batch recording did not start");
+        var stopped = await session.StopAsync();
+        Check(stopped.Result.Error?.Code == "workflow.no_speech", "the session did not report silence");
+        Check(overlay.Failure == (LinuxRecordingOverlayError.NoSpeechDetected, 9.1),
+            "the overlay did not receive the silent request's charge");
+    }, transcription: PortableTranscriptionResult.Success("", "HyperWhisper Cloud") with { CreditsCharged = 9.1 });
 
     // Issue #1703: a transcript whose paste and clipboard write both failed showed "Copied!" on the overlay.
     public static Task FailedCopyShowsCopyFailed() => RunAsync(new FailingTextInjection(), async (shell, session, overlay) =>
@@ -85,6 +318,10 @@ static class RecordingStatusAfterStopTests
 
         Check((await session.StartAsync(InteractionRecordingKind.Batch)).IsSuccess, "the batch recording did not start");
         Check(line == "Recording…", $"while recording the status bar read '{line}', not 'Recording…' (#2599)");
+        shell.Status.Failure("screen_ocr_failed", "Screen recognition could not be completed.");
+        Check(line == shell.Status.Message, $"the status bar hid the capture error behind '{line}'");
+        shell.ShowReadyStatus();
+        Check(line == "Recording…", $"after the error cleared the status bar read '{line}'");
 
         var stopped = await session.StopAsync();
         Check(stopped.Result.IsSuccess, $"the batch stop failed: {stopped.Result.Error?.Code} {stopped.Result.Error?.Message}");
@@ -133,10 +370,46 @@ static class RecordingStatusAfterStopTests
         return MainWindow.WatchStatusBarInputs(shell.Status, shell.Recording, session, Compose);
     }
 
-    internal static async Task RunAsync(ITextInjectionService textInjection,
+    internal static Task RunAsync(ITextInjectionService textInjection,
         Func<ApplicationShellViewModel, LinuxInteractionRecordingSession, StatusTestOverlay, Task> body,
         HyperWhisper.PortableApplication.Audio.MicSilenceWatcher? micSilence = null,
-        Action? onCaptureStarted = null)
+        Action? onCaptureStarted = null, PortableTranscriptionResult? transcription = null) =>
+        RunCoreAsync(textInjection, (shell, session, overlay, _, _, _) => body(shell, session, overlay), micSilence, onCaptureStarted, transcription: transcription);
+
+    private static Task RunWithApiAsync(Func<ApplicationShellViewModel, LinuxInteractionRecordingSession, LinuxInteractionCoordinator,
+        ApplicationLocalApiBackend, FakeTextInjection, ApplicationDb, Task> body, IUiDispatcher? dispatcher = null,
+        IApplicationContextProvider? contextProvider = null, LinuxLifecycleDiagnostics? diagnostics = null,
+        TaskCompletionSource? transcribing = null, StatusTestOverlay? overlay = null)
+    {
+        var injection = new FakeTextInjection();
+        return RunCoreAsync(injection, async (shell, session, _, database, workflow, paths) =>
+        {
+            using var interaction = new LinuxInteractionCoordinator(
+                new FakeShortcuts(), new FakePushToTalk(), injection, session, dispatcher ?? new InlineDispatcher());
+            var api = new ApplicationLocalApiBackend(new ModeRepository(database), new HistoryRepository(database),
+                workflow, new EmptyCatalog(), new MissingPrivateFiles(), paths, "1.0",
+                selectedModeId: () => shell.Modes.Selected?.Id,
+                stopAppRecording: token => session.TryStopFromApiAsync(interaction, token),
+                cancelAppRecording: interaction.TryCancelDictationAsync);
+            await body(shell, session, interaction, api, injection, database);
+        }, contextProvider: contextProvider, diagnostics: diagnostics, transcribing: transcribing, overlay: overlay);
+    }
+
+    private sealed class EmptyCatalog : ILocalApiCapabilityCatalog
+    {
+        public IReadOnlyList<ModelEntry> Models => [];
+        public IReadOnlyList<ProviderStatus> TranscriptionProviders => [];
+        public IReadOnlyList<ProviderStatus> PostProcessingProviders => [];
+        public object LocalModels { get; } = new { };
+    }
+
+    private static async Task RunCoreAsync(ITextInjectionService textInjection,
+        Func<ApplicationShellViewModel, LinuxInteractionRecordingSession, StatusTestOverlay,
+            ApplicationDb, TranscriptionWorkflow, IAppPaths, Task> body,
+        HyperWhisper.PortableApplication.Audio.MicSilenceWatcher? micSilence = null,
+        Action? onCaptureStarted = null, IApplicationContextProvider? contextProvider = null,
+        LinuxLifecycleDiagnostics? diagnostics = null, TaskCompletionSource? transcribing = null, StatusTestOverlay? overlay = null,
+        PortableTranscriptionResult? transcription = null)
     {
         var root = Path.Combine(Path.GetTempPath(), $"hw-958-status-{Guid.NewGuid():N}");
         Directory.CreateDirectory(root);
@@ -155,19 +428,19 @@ static class RecordingStatusAfterStopTests
             using var recorder = new StatusTestRecorder(root, onCaptureStarted);
             using var devices = new StatusTestDevices();
             using var workflow = new TranscriptionWorkflow(
-                recorder, devices, new StatusTestTranscriber(), history, textInjection: textInjection);
+                recorder, devices, new StatusTestTranscriber(transcription, transcribing), history, textInjection: textInjection);
             var settings = new PortableSettingsService(new MissingPrivateFiles(), Path.Combine(root, "settings.json"));
             using var shell = new ApplicationShellViewModel(database, settings, workflow, paths: paths);
             await shell.InitializeAsync();
             shell.Settings.EnableSoundEffects = false;
             workflow.RefreshDevices();
             using var services = new LinuxDesktopServices();
-            var overlay = new StatusTestOverlay();
+            overlay ??= new StatusTestOverlay();
             var session = new LinuxInteractionRecordingSession(
                 shell, workflow, services,
-                new LinuxContextCaptureCoordinator(new FakeContextProvider(), new FakeOcr()),
-                overlay, micSilence: micSilence);
-            await body(shell, session, overlay);
+                new LinuxContextCaptureCoordinator(contextProvider ?? new FakeContextProvider(), new FakeOcr()),
+                overlay, diagnostics, micSilence);
+            await body(shell, session, overlay, database, workflow, paths);
         }
         finally
         {
@@ -224,12 +497,19 @@ sealed class StatusTestDevices : IAudioInputDeviceService
     public void Dispose() { }
 }
 
-sealed class StatusTestTranscriber : IRecordedAudioTranscriber
+sealed class StatusTestTranscriber(PortableTranscriptionResult? result = null, TaskCompletionSource? transcribing = null) : IRecordedAudioTranscriber
 {
     public TranscriptionBackendCapability Capability { get; } = new(true, "Status test transcriber");
-    public Task<PortableTranscriptionResult> TranscribeAsync(string audioPath, string? language,
-        CancellationToken cancellationToken = default) =>
-        Task.FromResult(PortableTranscriptionResult.Success("hello from the status test", Capability.DisplayName));
+    public async Task<PortableTranscriptionResult> TranscribeAsync(string audioPath, string? language,
+        CancellationToken cancellationToken = default)
+    {
+        if (transcribing is not null)
+        {
+            transcribing.SetResult();
+            await Task.Delay(Timeout.Infinite, cancellationToken);
+        }
+        return result ?? PortableTranscriptionResult.Success("hello from the status test", Capability.DisplayName);
+    }
 }
 
 sealed class StatusTestOverlay : ILinuxRecordingOverlayFeedback
@@ -243,8 +523,13 @@ sealed class StatusTestOverlay : ILinuxRecordingOverlayFeedback
     void ILinuxRecordingOverlayFeedback.Completed(LinuxRecordingOverlayCompletion completion) => Completion = completion;
     public void CancelConfirmationRequested() { }
     public void CancelConfirmationDismissed() { }
-    public void Cancelled() { }
-    public void Failed(LinuxRecordingOverlayError error) { }
+    public bool FileCancelled { get; private set; }
+    public bool RecordingCancelled { get; private set; }
+    public bool ShowedError { get; private set; }
+    public void Cancelled(bool fileTranscription = false) => (FileCancelled, RecordingCancelled) = (fileTranscription, !fileTranscription);
+    public (LinuxRecordingOverlayError Error, double? Credits)? Failure { get; private set; }
+    public void Failed(LinuxRecordingOverlayError error, double? creditsCharged = null) =>
+        (ShowedError, Failure) = (true, (error, creditsCharged));
     public void ModeChanged(LinuxOverlayModeLabel mode) { }
     /// <summary>Every "No sound from {mic}" change, in order: the device label, or null for hidden (#2411).</summary>
     public List<LinuxOverlayMicrophoneLabel?> MicSilence { get; } = [];

@@ -3,6 +3,7 @@
 //  hyperwhisperTests
 //
 
+import CoreData
 import Foundation
 import Testing
 @testable import HyperWhisper
@@ -19,6 +20,86 @@ struct CrashRecoveryWAVScanTests {
             .appendingPathComponent("CrashRecoveryWAVScanTests-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         return directory
+    }
+
+    @MainActor
+    @Test func recoveredWAVAppearsInHistoryOnce() async throws {
+        let directory = try makeTemporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let id = UUID()
+        let rawURL = directory.appendingPathComponent(".incomplete_\(id).wav")
+        let finalURL = directory.appendingPathComponent("\(id).wav")
+        try ToneWAVFixture.write(to: rawURL, frames: 16_000)
+
+        let persistence = PersistenceController(inMemory: true)
+        let context = persistence.container.viewContext
+        let session = RecordingSession(context: context)
+        session.id = id
+        session.deviceId = "unknown"
+        session.deviceName = "unknown"
+        session.startTime = Date().addingTimeInterval(-120)
+        session.audioFilePath = rawURL.path
+        try context.save()
+
+        let recovery = CrashRecoveryManager(audioFileConverter: AudioFileConverter())
+        for _ in 0..<2 {
+            let orphans = await recovery.fetchIncompleteSessions(context: context)
+            for orphan in try #require(orphans) {
+                _ = await recovery.recoverAndConvertRecording(session: orphan, rawURL: rawURL, in: directory)
+            }
+            try context.save()
+        }
+
+        let request: NSFetchRequest<Transcript> = Transcript.fetchRequest()
+        let rows = try context.fetch(request)
+        #expect(rows.count == 1)
+        let row = try #require(rows.first)
+        #expect(row.recordingSession == session)
+        #expect(session.endTime != nil)
+        #expect(row.status == "failed")
+        #expect(row.failedReason == "interrupted")
+        #expect(row.duration == 1)
+        #expect(row.audioFilePath == finalURL.path)
+        let retry = TranscriptionRetryController(transcriptionPipeline: nil, persistence: persistence)
+        #expect(row.mode == nil)
+        #expect(HistoryRetryAction(for: row) == .chooseMode)
+        #expect(!retry.canRetryTranscript(row))
+        await #expect(throws: TranscriptionRetryError.originalModeDeleted) {
+            _ = try await retry.retryTranscription(for: row)
+        }
+
+        // Exercise the picker's action on the recovered recording with a local test engine.
+        let mode = Mode(context: context)
+        mode.id = UUID()
+        mode.name = "On device"
+        mode.model = "base"
+        mode.postProcessingMode = PostProcessingMode.off.rawValue
+        mode.createdDate = Date()
+        mode.modifiedDate = Date()
+        try context.save()
+        let picked = try #require(RetryModeChoices.available(from: [mode], isOnline: false).first)
+        let provider = HeldTranscriptionProvider(supportsConcurrentPasses: true)
+        let pipeline = TranscriptionPipeline()
+        pipeline.providerCoordinator.engineOverrideForTesting = provider
+        pipeline.providerCoordinator.selectionOverrideForTesting = { selected in
+            #expect(selected === picked)
+            return provider
+        }
+        let handler = TranscriptActionHandler(transcriptionPipeline: pipeline, persistenceController: persistence)
+        #expect(!handler.canRetry(row))
+        #expect(await handler.retryTranscription(row, with: picked))
+        let deadline = Date().addingTimeInterval(20)
+        while pipeline.fileJobs.running != nil && Date() < deadline {
+            provider.releaseAll()
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        #expect(provider.finished.count == 1)
+        let copy = try #require(context.fetch(request).first { $0 != row })
+        #expect(copy.status == "completed")
+        #expect(copy.mode == picked.name)
+        #expect(HistoryRetryAction(for: copy) == .originalMode)
+        #expect(row.status == "failed")
+        #expect(row.mode == nil)
     }
 
     @Test func findsOnlyDotPrefixedIncompleteWAVs() async throws {

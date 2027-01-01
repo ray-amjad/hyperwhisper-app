@@ -52,14 +52,15 @@ static class HistoryStatusRenderTests
         probe.Expect("failed batch without audio: times the reason is shown", Count(reason), 1);
         probe.Expect("failed batch without audio: audio line", Shows(noAudio), false);
 
-        // A row whose file existed keeps today's line, and says it once.
         await Select(missing);
-        probe.Expect("audio file is gone: load line", Shows(loadFailed), true);
+        probe.Expect("audio file is gone: unavailable line", Shows(noAudio), true);
         probe.Expect("audio file is gone: page error", probe.Window.GetVisualDescendants().OfType<TextBlock>()
             .Any(text => text.Name == "HistoryStatusError" && text.IsEffectivelyVisible), false);
         await probe.Shell.History.RetryAsync();
         await MainWindowProbeContext.Settle();
         probe.Expect("audio file is gone, Retry: page error", probe.Named<TextBlock>("HistoryStatusError").Text, noAudio);
+
+        probe.Expect("audio file is gone, Retry: conflicting load error", Shows(loadFailed), false);
 
         async Task Select(Transcript row)
         {

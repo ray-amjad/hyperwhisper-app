@@ -13,7 +13,11 @@ namespace HyperWhisper.Linux;
 /// </summary>
 public partial class CredentialsWindow : Window
 {
-    public CredentialsWindow() => AvaloniaXamlLoader.Load(this);
+    public CredentialsWindow()
+    {
+        AvaloniaXamlLoader.Load(this);
+        Opened += (_, _) => Activate();
+    }
 
     public CredentialsWindow(CredentialManagementViewModel credentials) : this()
         => DataContext = credentials ?? throw new ArgumentNullException(nameof(credentials));

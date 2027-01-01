@@ -352,6 +352,8 @@
 "settings.shortcuts.pushToTalk.mode.disabled" = "Deaktiveret";
 "settings.shortcuts.pushToTalk.mode.fn" = "FN Key";
 "settings.shortcuts.pushToTalk.mode.control" = "Control Key";
+"settings.shortcuts.pushToTalk.mode.rightCommand" = "Højre Command-tast";
+"settings.shortcuts.pushToTalk.holdRightCommand" = "Hold højre Command nede";
 "settings.shortcuts.pushToTalk.mode.custom" = "Brugerdefineret genvej";
 
 "settings.shortcuts.pushToTalk.doublePress.title" = "Dobbelttryk for at låse optagelse";
@@ -509,7 +511,7 @@
 "onboarding.tryIt.note" = "Slår du Tilgængelighed til senere, lander teksten i stedet ved din markør.";
 "onboarding.tryIt.listening" = "Lytter";
 "onboarding.tryIt.empty" = "Intet endnu. Start en optagelse for at se teksten dukke op her.";
-"onboarding.tryIt.transcriptMeta" = "%1$d ord · %2$@";
+"onboarding.tryIt.transcriptMeta" = "Ord: %1$d · %2$@";
 "onboarding.tryIt.trySaying" = "Prøv at sige";
 "onboarding.tryIt.sampleLine" = "“HyperWhisper omdanner det, jeg siger, til tekst, lige der hvor jeg skriver.”";
 "onboarding.tryIt.detail" = "Tryk på genvejen, sig sætningen, tryk igen.";
@@ -902,6 +904,8 @@ Opdater disse tilstande til at bruge en anden model, inden du sletter.";
 "transcription.error.providerNotAvailable" = "Transskriptionsudbyder er ikke tilgængelig. Kontroller dine indstillinger, og prøv igen.";
 "transcription.error.providerNotAvailable.provider" = "%@ er ikke tilgængelig. Kontroller dine indstillinger, og prøv igen.";
 "transcription.error.providerNotAvailable.detail" = "%@ er ikke tilgængelig: %@";
+"transcription.error.speechAsset.unsupported" = "Dette sprog understøttes ikke. Vælg et andet sprog.";
+"transcription.error.speechAsset.installation" = "Ressourcerne til talegenkendelse kunne ikke installeres. Prøv igen.";
 "transcription.error.modelNotDownloaded" = "Download venligst en model først";
 "transcription.error.modelNotDownloaded.modelAndMode" = "%1$@ bruger %2$@, som ikke er downloadet. Download den i Modelbibliotek.";
 "transcription.error.modelNotDownloaded.model" = "%1$@ er ikke downloadet. Download den i Modelbibliotek.";

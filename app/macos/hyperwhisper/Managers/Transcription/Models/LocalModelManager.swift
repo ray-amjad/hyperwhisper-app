@@ -9,6 +9,8 @@
 import Foundation
 import AppKit
 import Combine
+import CoreData
+import Darwin
 import os
 
 /// Represents a downloadable local model definition combined with runtime state.
@@ -35,6 +37,34 @@ enum LocalModelChecksumState: Equatable {
     case verifying
     case valid
     case invalid(expected: String, actual: String)
+
+    var isInvalid: Bool {
+        if case .invalid = self { return true }
+        return false
+    }
+}
+
+/// Bind a digest to one installation, including replacements with the same size and date.
+private struct ModelFileStamp: Codable, Equatable {
+    let size: Int64
+    let modified: Date
+    let inode: UInt64
+
+    init?(_ url: URL) {
+        guard let attributes = try? FileManager.default.attributesOfItem(atPath: url.path),
+              attributes[.type] as? FileAttributeType == .typeRegular,
+              let size = attributes[.size] as? NSNumber,
+              let modified = attributes[.modificationDate] as? Date,
+              let inode = attributes[.systemFileNumber] as? NSNumber else { return nil }
+        self.size = size.int64Value
+        self.modified = modified
+        self.inode = inode.uint64Value
+    }
+}
+
+private struct InstalledChecksum: Codable {
+    let stamp: ModelFileStamp
+    let digest: String
 }
 
 /// Central manager for local LLM downloads. Handles progress, checksum verification, and deletion.
@@ -186,12 +216,39 @@ class LocalModelManager: NSObject, ObservableObject {
     nonisolated static let catalogModelIds: Set<String> = Set(catalog.map { $0.id })
 
     // MARK: Initialization
-    override init() {
+    private let directory: URL
+    private let defaults: UserDefaults
+    private let modes: () throws -> [Mode]
+    weak var llamaServerController: LlamaServerController?
+    private var checkedFiles: [String: InstalledChecksum]
+    private let checksum: @Sendable (URL) throws -> String
+    private(set) var installedChecks: [String: Task<Void, Never>] = [:]
+
+    override convenience init() {
+        self.init(directory: LocalModelManager.modelsDirectory, modes: {
+            try PersistenceController.shared.container.viewContext.fetch(Mode.fetchRequest())
+                + LocalAPITransientMode.inFlightModes
+        })
+    }
+
+    init(
+        directory: URL,
+        defaults: UserDefaults = .standard,
+        modes: @escaping () throws -> [Mode] = { [] },
+        checksum: @escaping @Sendable (URL) throws -> String = { try ChecksumVerifier.sha256(of: $0) }
+    ) {
+        self.directory = directory
+        self.defaults = defaults
+        self.modes = modes
+        self.checkedFiles = defaults.data(forKey: "localModel.checksums." + directory.path).flatMap {
+            try? PropertyListDecoder().decode([String: InstalledChecksum].self, from: $0)
+        } ?? [:]
+        self.checksum = checksum
         super.init()
         createModelsDirectoryIfNeeded()
         // A kill mid-download leaves a partial file; nothing resumes it (Ray,
         // 2026-10-09: clean up, no resume), so remove it now.
-        _ = Self.sweepLeftoverPartialsOnce
+        if directory == Self.modelsDirectory { _ = Self.sweepLeftoverPartialsOnce }
         refreshCatalog()
 
         // A quit mid-download: the transfer dies with the process, so drop its file now
@@ -216,8 +273,7 @@ class LocalModelManager: NSObject, ObservableObject {
 
     /// Refresh available and downloaded model lists by checking the models directory.
     func refreshCatalog() {
-        let directory = Self.modelsDirectory
-        logger.info("Refreshing local model catalog at: \(directory.path, privacy: .public)")
+        logger.info("Refreshing local model catalog")
 
         var updated: [LocalModel] = []
         for item in Self.catalog {
@@ -234,22 +290,64 @@ class LocalModelManager: NSObject, ObservableObject {
                 isRecommended: item.isRecommended,
                 localURL: nil
             )
-            let fileExists = FileManager.default.fileExists(atPath: url.path)
-
-            if fileExists {
-                model.localURL = url
-                if checksumStates[model.id] == nil {
-                    checksumStates[model.id] = .pending
+            if downloadingModels.contains(item.id) {
+                // A refresh must not promote the old file or overwrite the transfer's state.
+                model.localURL = availableModels.first { $0.id == item.id }?.localURL
+            } else if let stamp = ModelFileStamp(url) {
+                let state = installedChecksum(for: model, at: url, stamp: stamp)
+                checksumStates[item.id] = state
+                if state == .valid {
+                    model.localURL = url
+                } else if state.isInvalid, canRemoveDamagedModel(model, at: url), unlink(url.path) == 0 {
+                    checksumStates[item.id] = nil
                 }
             } else {
-                checksumStates.removeValue(forKey: model.id)
+                checksumStates.removeValue(forKey: item.id)
             }
             updated.append(model)
         }
 
         availableModels = updated
-        downloadedModels = updated.filter { $0.isDownloaded }
+        let installed = updated.filter { $0.isDownloaded }
+        if installed != downloadedModels { downloadedModels = installed }
         logger.info("Local model catalog: \(self.availableModels.count) available, \(self.downloadedModels.count) downloaded")
+    }
+
+    private func installedChecksum(for model: LocalModel, at url: URL, stamp: ModelFileStamp) -> LocalModelChecksumState {
+        // Cache the actual digest so a catalog update can change the expected hash.
+        if let cached = checkedFiles[url.lastPathComponent], cached.stamp == stamp, Self.isSHA256(cached.digest) {
+            let expected = model.sha256.trimmingCharacters(in: .whitespacesAndNewlines)
+            return !expected.isEmpty && cached.digest.lowercased() == expected.lowercased()
+                ? .valid : .invalid(expected: expected, actual: cached.digest)
+        }
+
+        let id = model.id
+        if installedChecks[id] == nil {
+            installedChecks[id] = Task { [weak self, checksum] in
+                let digest = await Task.detached(priority: .utility) {
+                    try? checksum(url)
+                }.value
+                guard let self else { return }
+                self.installedChecks[id] = nil
+                // A download, deletion or external replacement may have won the race.
+                guard !self.downloadingModels.contains(id) else { return }
+                if ModelFileStamp(url) == stamp {
+                    guard let digest, Self.isSHA256(digest) else {
+                        // Retry on the next refresh, without caching a failure or spinning here.
+                        self.checksumStates[id] = .invalid(expected: model.sha256, actual: "error")
+                        return
+                    }
+                    self.remember(digest, for: url, stamp: stamp)
+                }
+                self.refreshCatalog()
+            }
+        }
+        return .verifying
+    }
+
+    private func remember(_ digest: String, for url: URL, stamp: ModelFileStamp) {
+        checkedFiles[url.lastPathComponent] = InstalledChecksum(stamp: stamp, digest: digest)
+        defaults.set(try? PropertyListEncoder().encode(checkedFiles), forKey: "localModel.checksums." + directory.path)
     }
 
     #if DEBUG
@@ -261,6 +359,21 @@ class LocalModelManager: NSObject, ObservableObject {
         downloadedModels = models
     }
     #endif
+
+    /// A first launch can still be hashing an existing installation. Wait for
+    /// the selected model first, then for a fallback only if one is needed.
+    func verifiedModels(preferred id: String) async -> [LocalModel] {
+        while let check = installedChecks[id] { await check.value }
+        while downloadedModels.isEmpty, let check = installedChecks.values.first {
+            await check.value
+        }
+        return downloadedModels
+    }
+
+    func canSkipDownload(_ model: LocalModel) -> Bool {
+        guard checksumStates[model.id] == .valid, let checked = checkedFiles[model.filename] else { return false }
+        return ModelFileStamp(directory.appendingPathComponent(model.filename)) == checked.stamp
+    }
 
     /// Kick off a download for the given model.
     func downloadModel(_ modelId: String, forceRedownload: Bool = false) {
@@ -274,25 +387,15 @@ class LocalModelManager: NSObject, ObservableObject {
             return
         }
 
-        let destinationURL = Self.modelsDirectory.appendingPathComponent(model.filename)
-        if FileManager.default.fileExists(atPath: destinationURL.path) {
-            guard forceRedownload else {
-                logger.info("Model already exists on disk: \(model.filename, privacy: .public)")
-                return
-            }
-            do {
-                try FileManager.default.removeItem(at: destinationURL)
-            } catch {
-                logger.error("Failed to remove existing model before redownload: \(error, privacy: .public)")
-                errorMessage = "Could not remove existing model for re-download"
-                return
-            }
+        if !forceRedownload, canSkipDownload(model) {
+            logger.info("Model already exists on disk: \(model.filename, privacy: .public)")
+            return
         }
 
         do {
-            try FileManager.default.createDirectory(at: Self.modelsDirectory, withIntermediateDirectories: true)
+            try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         } catch {
-            logger.error("Failed to create models directory before download: \(error, privacy: .public)")
+            logger.error("Failed to create models directory before download: \(AppLogger.errorSummary(error), privacy: .public)")
             errorMessage = "Could not create models directory"
             return
         }
@@ -302,7 +405,7 @@ class LocalModelManager: NSObject, ObservableObject {
         // a multi-GB download that would otherwise fill the boot volume and only
         // surface as a write error after disk exhaustion.
         let requiredBytes = Int64(Double(model.sizeInBytes) * 1.15)
-        if let values = try? Self.modelsDirectory.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey]),
+        if let values = try? directory.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey]),
            let freeBytes = values.volumeAvailableCapacityForImportantUsage,
            freeBytes < requiredBytes {
             let neededString = ByteCountFormatter.string(fromByteCount: requiredBytes - freeBytes, countStyle: .file)
@@ -313,7 +416,7 @@ class LocalModelManager: NSObject, ObservableObject {
 
         // Open the app-owned file the bytes stream into (see `partialFileSuffix`). The
         // UUID keeps a cancelled task's late cleanup off a re-download's file.
-        let partialURL = Self.modelsDirectory.appendingPathComponent(
+        let partialURL = directory.appendingPathComponent(
             "\(model.filename).\(UUID().uuidString)\(Self.partialFileSuffix)"
         )
         let partial: ModelDownloadPartialFiles.Entry
@@ -346,21 +449,55 @@ class LocalModelManager: NSObject, ObservableObject {
         downloadingModels.remove(modelId)
         downloadProgress[modelId] = nil
         taskModelIds[task.taskIdentifier] = nil
-        checksumStates[modelId] = .pending
+        refreshCatalog()
         logger.info("Cancelled download: \(modelId, privacy: .public)")
+    }
+
+    private static func isSHA256(_ digest: String) -> Bool {
+        digest.count == 64 && digest.allSatisfy(\.isHexDigit)
+    }
+
+    /// A failed read is not proof of a checksum mismatch.
+    func hasDamagedInstallation(_ modelId: String) -> Bool {
+        guard case .invalid(let expected, let actual)? = checksumStates[modelId] else { return false }
+        return Self.isSHA256(expected) && Self.isSHA256(actual) && expected.lowercased() != actual.lowercased()
+    }
+
+    private func canRemoveDamagedModel(_ model: LocalModel, at url: URL) -> Bool {
+        let expected = model.sha256.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard hasDamagedInstallation(model.id), !downloadingModels.contains(model.id),
+              let checked = checkedFiles[model.filename],
+              checksumStates[model.id] == .invalid(expected: expected, actual: checked.digest),
+              llamaServerController?.state != .starting(modelId: model.id),
+              llamaServerController?.state != .ready(modelId: model.id),
+              let modes = try? self.modes(),
+              !modes.contains(where: {
+                  $0.postProcessingMode == PostProcessingMode.local.rawValue
+                      && $0.languageModel?.caseInsensitiveCompare(model.id) == .orderedSame
+              }) else { return false }
+
+        // Include open readers and memory mappings, even in a server still shutting down.
+        // Fail closed on inspection errors and re-stat the destination immediately before removal.
+        var pid: pid_t = 0
+        return proc_listpidspath(UInt32(PROC_ALL_PIDS), 0, url.path, 0, &pid, Int32(MemoryLayout<pid_t>.size)) == 0
+            && ModelFileStamp(url) == checked.stamp
     }
 
     /// Remove a downloaded model from disk.
     func deleteModel(_ modelId: String) {
-        guard let model = availableModels.first(where: { $0.id == modelId }),
-              let url = model.localURL else { return }
+        guard let model = availableModels.first(where: { $0.id == modelId }) else { return }
+        let url = model.localURL ?? directory.appendingPathComponent(model.filename)
+        if model.localURL == nil {
+            // Only remove the installation that failed verification, never a replacement.
+            guard canRemoveDamagedModel(model, at: url) else { return }
+        }
         do {
             try FileManager.default.removeItem(at: url)
             logger.info("Removed local model: \(model.filename, privacy: .public)")
             checksumStates.removeValue(forKey: modelId)
             refreshCatalog()
         } catch {
-            logger.error("Failed to delete local model: \(error.localizedDescription, privacy: .public)")
+            logger.error("Failed to delete local model: \(AppLogger.errorSummary(error), privacy: .public)")
             errorMessage = "Failed to delete model \(model.displayName)."
         }
     }
@@ -368,20 +505,20 @@ class LocalModelManager: NSObject, ObservableObject {
     // MARK: Helpers
     private func createModelsDirectoryIfNeeded() {
         do {
-            if !FileManager.default.fileExists(atPath: Self.modelsDirectory.path) {
+            if !FileManager.default.fileExists(atPath: directory.path) {
                 try FileManager.default.createDirectory(
-                    at: Self.modelsDirectory,
+                    at: directory,
                     withIntermediateDirectories: true,
                     attributes: nil
                 )
-                logger.info("Created local models directory: \(Self.modelsDirectory.path, privacy: .public)")
+                logger.info("Created local models directory")
             }
         } catch {
-            logger.error("Failed to create local models directory: \(error, privacy: .public)")
+            logger.error("Failed to create local models directory: \(AppLogger.errorSummary(error), privacy: .public)")
         }
     }
 
-    private func finishDownload(for modelId: String, tempURL: URL) {
+    func finishDownload(for modelId: String, tempURL: URL) async {
         guard let model = availableModels.first(where: { $0.id == modelId }) else {
             logger.error("Model not found in catalog for ID: \(modelId, privacy: .public)")
             try? FileManager.default.removeItem(at: tempURL)
@@ -389,61 +526,49 @@ class LocalModelManager: NSObject, ObservableObject {
             return
         }
 
-        let destinationURL = Self.modelsDirectory.appendingPathComponent(model.filename)
-
-        do {
-            try FileManager.default.createDirectory(at: Self.modelsDirectory, withIntermediateDirectories: true)
-        } catch {
-            logger.error("Failed to create models directory: \(error, privacy: .public)")
-            errorMessage = "Could not create models directory: \(error.localizedDescription)"
-            try? FileManager.default.removeItem(at: tempURL)
-            cleanupAfterDownload(modelId: modelId)
-            return
-        }
-
-        if FileManager.default.fileExists(atPath: destinationURL.path) {
-            do {
-                try FileManager.default.removeItem(at: destinationURL)
-            } catch {
-                logger.error("Failed to remove existing file: \(error, privacy: .public)")
-                errorMessage = "Could not replace existing model: \(error.localizedDescription)"
-                try? FileManager.default.removeItem(at: tempURL)
-                cleanupAfterDownload(modelId: modelId)
-                return
-            }
-        }
-
-        do {
-            try FileManager.default.moveItem(at: tempURL, to: destinationURL)
-            logger.info("Successfully saved local model: \(destinationURL.path, privacy: .public)")
-        } catch {
-            logger.error("Failed to move model file: \(error, privacy: .public)")
-            errorMessage = "Could not save model \(model.displayName): \(error.localizedDescription)"
-            if FileManager.default.fileExists(atPath: tempURL.path) {
-                try? FileManager.default.removeItem(at: tempURL)
-            }
-            cleanupAfterDownload(modelId: modelId)
-            return
-        }
-
+        // Only the final filename counts as installed, including on the next launch.
+        let task = downloadTasks[modelId]
         checksumStates[modelId] = .verifying
-        Task.detached { [weak self] in
-            guard let self else { return }
-            let result = self.computeChecksum(for: destinationURL)
-            await MainActor.run {
-                switch result {
-                case .success(let digest):
-                    self.updateChecksumState(for: modelId, expected: model.sha256, actual: digest)
-                    self.refreshCatalog()
-                case .failure(let error):
-                    self.logger.error("Checksum computation failed: \(error.localizedDescription, privacy: .public)")
-                    self.errorMessage = "Checksum failed for \(model.displayName)."
-                    self.checksumStates[modelId] = .invalid(expected: model.sha256, actual: "error")
-                    try? FileManager.default.removeItem(at: destinationURL)
-                    self.refreshCatalog()
-                }
-                self.cleanupAfterDownload(modelId: modelId)
+        let result = await Task.detached { [checksum] in
+            Result { try checksum(tempURL) }
+        }.value
+        // A cancel or a new download during verification owns the catalog state now.
+        guard downloadTasks[modelId] === task else {
+            try? FileManager.default.removeItem(at: tempURL)
+            return
+        }
+        defer { cleanupAfterDownload(modelId: modelId) }
+
+        switch result {
+        case .success(let digest):
+            updateChecksumState(for: modelId, expected: model.sha256, actual: digest)
+        case .failure(let error):
+            logger.error("Checksum computation failed: \(AppLogger.errorSummary(error), privacy: .public)")
+            errorMessage = "Checksum failed for \(model.displayName)."
+            checksumStates[modelId] = .invalid(expected: model.sha256, actual: "error")
+        }
+        guard checksumStates[modelId] == .valid else {
+            try? FileManager.default.removeItem(at: tempURL)
+            return
+        }
+
+        let destinationURL = directory.appendingPathComponent(model.filename)
+        do {
+            // The partial is in the same directory. Replace the directory entry atomically
+            // so an open or memory-mapped model keeps its original bytes.
+            if FileManager.default.fileExists(atPath: destinationURL.path) {
+                _ = try FileManager.default.replaceItemAt(destinationURL, withItemAt: tempURL, options: .usingNewMetadataOnly)
+            } else {
+                try FileManager.default.moveItem(at: tempURL, to: destinationURL)
             }
+            if case .success(let digest) = result, let stamp = ModelFileStamp(destinationURL) {
+                remember(digest, for: destinationURL, stamp: stamp)
+            }
+            logger.info("Successfully saved local model")
+        } catch {
+            logger.error("Failed to move model file: \(AppLogger.errorSummary(error), privacy: .public)")
+            errorMessage = "Could not save model \(model.displayName): \(error.localizedDescription)"
+            try? FileManager.default.removeItem(at: tempURL)
         }
     }
 
@@ -455,6 +580,7 @@ class LocalModelManager: NSObject, ObservableObject {
         if let taskId = taskModelIds.first(where: { $0.value == modelId })?.key {
             taskModelIds[taskId] = nil
         }
+        refreshCatalog()
     }
 
     private func updateChecksumState(for modelId: String, expected: String, actual: String) {
@@ -462,7 +588,8 @@ class LocalModelManager: NSObject, ObservableObject {
 
         guard !trimmedExpected.isEmpty else {
             // No expected checksum is a catalog configuration bug — never report it as a
-            // verified download. Keep the file (it may be fine) but surface the failure.
+            // verified download.
+            errorMessage = "Checksum not configured for \(modelId)."
             checksumStates[modelId] = .invalid(expected: "<not configured>", actual: actual)
             logger.warning("No expected checksum configured for \(modelId, privacy: .public); cannot verify download. actual=\(actual, privacy: .public)")
             return
@@ -475,19 +602,6 @@ class LocalModelManager: NSObject, ObservableObject {
             checksumStates[modelId] = .invalid(expected: trimmedExpected, actual: actual)
             errorMessage = "Checksum mismatch for \(modelId)."
             logger.error("Checksum mismatch for \(modelId, privacy: .public) expected=\(trimmedExpected, privacy: .public) actual=\(actual, privacy: .public)")
-            if let model = availableModels.first(where: { $0.id == modelId }), let url = model.localURL {
-                try? FileManager.default.removeItem(at: url)
-                refreshCatalog()
-            }
-        }
-    }
-
-    nonisolated private func computeChecksum(for url: URL) -> Result<String, Error> {
-        do {
-            let checksum = try ChecksumVerifier.sha256(of: url)
-            return .success(checksum)
-        } catch {
-            return .failure(error)
         }
     }
 }
@@ -550,7 +664,7 @@ extension LocalModelManager: URLSessionDataDelegate {
     }
 
     /// Called when the task ends, whatever the outcome. Always closes the partial file;
-    /// a finished download is moved into place and verified, anything else (cancel,
+    /// a finished download is verified and moved into place, anything else (cancel,
     /// network error, bad status, short body) deletes it — even after `cancelDownload`
     /// has already dropped the model-id tracking.
     nonisolated func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?) {
@@ -567,11 +681,11 @@ extension LocalModelManager: URLSessionDataDelegate {
                 return
             }
             guard let error = failure as NSError? else {
-                self.finishDownload(for: modelId, tempURL: partialURL)
+                await self.finishDownload(for: modelId, tempURL: partialURL)
                 return
             }
             if !(error.domain == NSURLErrorDomain && error.code == NSURLErrorCancelled) {
-                self.logger.error("Download failed: \(modelId, privacy: .public) - \(error.localizedDescription, privacy: .public)")
+                self.logger.error("Download failed: \(modelId, privacy: .public) - \(AppLogger.errorSummary(error), privacy: .public)")
 
                 if error.domain == NSURLErrorDomain {
                     switch error.code {

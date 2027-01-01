@@ -233,8 +233,10 @@
                     <ContextMenu>
                         <MenuItem Header="{loc:Loc common.copy}" Command="{Binding CopyTextCommand}" InputGestureText="Ctrl+C"/>
                         <Separator/>
-                        <MenuItem Header="{loc:Loc common.retry}" Command="{Binding RetryTranscriptCommand}" InputGestureText="Ctrl+R"/>
-                        <MenuItem Header="{loc:Loc history.context.retryWith}" ItemsSource="{Binding AvailableModes}">
+                        <MenuItem Header="{loc:Loc common.retry}" Command="{Binding RetryTranscriptCommand}" InputGestureText="Ctrl+R"
+                                  IsEnabled="{Binding SelectedTranscript.IsRetrying, Converter={StaticResource InverseBool}}"/>
+                        <MenuItem Header="{loc:Loc history.context.retryWith}" ItemsSource="{Binding AvailableModes}"
+                                  IsEnabled="{Binding SelectedTranscript.IsRetrying, Converter={StaticResource InverseBool}}">
                             <MenuItem.ItemTemplate>
                                 <DataTemplate>
                                     <!-- The third mode-name site on this page, and the same

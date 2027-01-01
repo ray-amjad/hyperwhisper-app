@@ -99,7 +99,7 @@ extension TranscriptionPipeline {
             return TranscriptionErrorClassification(category: "audio", kind: "invalid_audio_format", retryable: retryable, httpStatus: nil)
         case .audioConversionFailed:
             return TranscriptionErrorClassification(category: "audio", kind: "audio_conversion_failed", retryable: retryable, httpStatus: nil)
-        case .audioFileTooLarge:
+        case .audioFileTooLarge, .audioTooLong:
             return TranscriptionErrorClassification(category: "audio", kind: "audio_file_too_large", retryable: retryable, httpStatus: nil)
         case .serverError(let statusCode, _):
             return TranscriptionErrorClassification(category: "server", kind: "server_error", retryable: retryable, httpStatus: statusCode)
@@ -163,7 +163,9 @@ extension TranscriptionPipeline {
         .dataNotAllowed, .internationalRoamingOff
     ]
 
-    func shouldCaptureTranscriptionErrorInSentry(_ error: Error) -> Bool {
+    func shouldCaptureTranscriptionErrorInSentry(
+        _ error: Error, parakeetFailure: ParakeetProvider.FailureDiagnostics? = nil
+    ) -> Bool {
         if let urlError = error as? URLError,
            Self.transientURLErrorCodes.contains(urlError.code) {
             return false
@@ -215,10 +217,14 @@ extension TranscriptionPipeline {
         case .serverError(let statusCode, _):
             return !(500...599).contains(statusCode)
         case .providerNotAvailable(let provider, let reason):
-            // Parakeet reports these failures at the runtime boundary, where
-            // the original domain, code, model version and load stage exist.
-            // Do not create a second issue from the mapped user-facing error.
-            if provider == "Parakeet",
+            if transcriptionError.isSpeechAssetFailure { return false }
+            // Parakeet or Nemotron on an Intel Mac (#3140): nothing to fix.
+            if AppleSiliconSpeechEngine.isUnsupported(transcriptionError) {
+                return false
+            }
+            // Keep the runtime's detailed report. Only emit the pipeline
+            // event for a mapped load failure when it carries attempt tags.
+            if provider == "Parakeet", parakeetFailure == nil,
                Self.isParakeetFailureReportedAtSource(reason) {
                 return false
             }
@@ -235,7 +241,7 @@ extension TranscriptionPipeline {
         case .invalidResponse, .modelProtected, .audioFileNotFound,
              .apiKeyMissing, .maxRetriesExceeded, .unauthorized, .invalidRequest,
              .streamingInterrupted, .busy, .invalidAudioFormat, .audioConversionFailed,
-             .audioFileTooLarge,
+             .audioFileTooLarge, .audioTooLong,
              // CAPTURED on purpose. This is the failure the whole
              // memory-residency fix exists to make visible: the local speech
              // model was evicted mid-pass and a reload could not get it back.

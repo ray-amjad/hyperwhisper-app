@@ -135,7 +135,8 @@ internal sealed class LinuxLocalWhisperTranscriber : IRecordedAudioTranscriber, 
                     // No window of a long recording is primed with the text decoded
                     // before it, so a repeated phrase cannot replace the rest of the
                     // speech (#1559, the Windows fix is #1560). Linux sends no prompt.
-                    MaxLastTextTokensZero: true),
+                    MaxLastTextTokensZero: true,
+                    TrimTrailingSilence: true),
                 cancellationToken).ConfigureAwait(false);
             return result.IsSuccess
                 ? PortableTranscriptionResult.Success(result.Text!, DisplayNameForRuntime(result.Runtime, preference)) with

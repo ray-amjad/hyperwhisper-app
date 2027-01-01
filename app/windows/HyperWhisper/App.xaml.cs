@@ -138,8 +138,6 @@ public partial class App : WpfApplication
                 return;
             }
 
-            LoggingService.Error("Unhandled UI exception", args.Exception);
-
             // MainWindow is not loaded yet: the block hit while WPF built it (the
             // MainViewModel in its DataContext), so there is no app to keep running.
             // An OnStartup exit never gets here from MainWindow: AbortStartup
@@ -158,49 +156,14 @@ public partial class App : WpfApplication
                 return;
             }
 
+            LoggingService.Error("Unhandled UI exception", args.Exception);
             SentryService.Capture(args.Exception, "Unhandled UI exception");
             WpfMessageBox.Show(Loc.S("errors.unhandled.message", args.Exception.Message), Loc.S("errors.unhandled.title"), MessageBoxButton.OK, MessageBoxImage.Error);
             args.Handled = true;
         };
 
-        AppDomain.CurrentDomain.UnhandledException += (s, args) =>
-        {
-            var ex = args.ExceptionObject as Exception;
-            LoggingService.Error("Unhandled non-UI exception (IsTerminating=" + args.IsTerminating + ")", ex);
-
-            try
-            {
-                // A terminating block would otherwise close the app with no word at all.
-                if (HandleApplicationControlBlock(ex, "non_ui_unhandled", showNotice: args.IsTerminating))
-                {
-                    return;
-                }
-
-                SentryService.Capture(ex, "Unhandled non-UI exception");
-            }
-            finally
-            {
-                // Lines logged after the Error above (the block report, Sentry's own)
-                // must reach the file before the process dies (#985).
-                LoggingService.Flush();
-            }
-        };
-
-        TaskScheduler.UnobservedTaskException += (s, args) =>
-        {
-            LoggingService.Error("Unobserved task exception", args.Exception);
-
-            // Reported, not shown: this fires from the finalizer at an arbitrary time,
-            // and the process keeps running.
-            if (HandleApplicationControlBlock(args.Exception, "unobserved_task", showNotice: false))
-            {
-                args.SetObserved();
-                return;
-            }
-
-            SentryService.Capture(args.Exception, "Unobserved task exception");
-            args.SetObserved();
-        };
+        AppDomain.CurrentDomain.UnhandledException += OnAppDomainUnhandledException;
+        TaskScheduler.UnobservedTaskException += OnUnobservedTaskException;
 
         // Clean up old log files (older than 7 days) on startup
         LoggingService.CleanupOldLogs(keepDays: 7);
@@ -233,8 +196,6 @@ public partial class App : WpfApplication
         }
         catch (Exception ex)
         {
-            LoggingService.Error("Failed to initialize database", ex);
-
             // The migrator lives in HyperWhisper.Application.dll, which Application
             // Control can block like any other file (#933).
             if (HandleApplicationControlBlock(ex, "database_init", showNotice: true))
@@ -243,6 +204,7 @@ public partial class App : WpfApplication
                 return;
             }
 
+            LoggingService.Error("Failed to initialize database", ex);
             WpfMessageBox.Show(Loc.S("errors.database.initFailed", ex.Message), Loc.S("errors.database.title"), MessageBoxButton.OK, MessageBoxImage.Error);
             AbortStartup(1);
             return;
@@ -521,6 +483,38 @@ public partial class App : WpfApplication
         }
     }
 
+    internal static void OnAppDomainUnhandledException(object sender, UnhandledExceptionEventArgs args)
+    {
+        try
+        {
+            if (args.ExceptionObject is not Exception ex
+                || HandleApplicationControlBlock(ex, "non_ui_unhandled", showNotice: args.IsTerminating))
+            {
+                return;
+            }
+
+            LoggingService.Error($"Unhandled non-UI exception (IsTerminating={args.IsTerminating})", ex);
+            SentryService.Capture(ex, "Unhandled non-UI exception");
+        }
+        finally
+        {
+            // A terminating block also takes this path. ProcessExit need not run.
+            if (args.IsTerminating) SentryService.FlushBeforeTermination();
+            LoggingService.Flush();
+        }
+    }
+
+    internal static void OnUnobservedTaskException(object? sender, UnobservedTaskExceptionEventArgs args)
+    {
+        // This fires on the finalizer thread. Never show a dialog here.
+        if (!HandleApplicationControlBlock(args.Exception, "unobserved_task", showNotice: false))
+        {
+            LoggingService.Error("Unobserved task exception", args.Exception);
+            SentryService.Capture(args.Exception, "Unobserved task exception");
+        }
+        args.SetObserved();
+    }
+
     /// <summary>
     /// Starts Sentry when, and only when, the user has opted into error reporting.
     /// Returns whether <paramref name="initialize"/> was called.
@@ -685,6 +679,9 @@ public partial class App : WpfApplication
 
         // Clean up sound effects service
         SoundEffectsService.Shutdown();
+
+        try { PostProcessingService.ShutdownLocalLlm(); }
+        catch (Exception ex) { LoggingService.Warn($"App: Local LLM shutdown failed ({ex.GetType().Name})"); }
 
         // Mark any in-flight local-LLM GPU load as cleanly exited so a normal quit
         // mid-load is not misread as a native CUDA crash (which would needlessly

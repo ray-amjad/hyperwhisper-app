@@ -164,7 +164,7 @@ enum ModesEndpoint {
             try context.save()
         } catch {
             context.rollback()
-            AppLogger.coreData.error("LocalAPI POST /modes: save failed · \(error.localizedDescription, privacy: .public)")
+            AppLogger.coreData.error("LocalAPI POST /modes: save failed · \(AppLogger.errorSummary(error), privacy: .public)")
             return LocalAPIResponder.failure(code: .transcriptionFailed, message: "Failed to save mode")
         }
 
@@ -344,7 +344,7 @@ enum ModesEndpoint {
             try context.save()
         } catch {
             context.rollback()
-            AppLogger.coreData.error("LocalAPI PATCH /modes: save failed · \(error.localizedDescription, privacy: .public)")
+            AppLogger.coreData.error("LocalAPI PATCH /modes: save failed · \(AppLogger.errorSummary(error), privacy: .public)")
             return LocalAPIResponder.failure(code: .transcriptionFailed, message: "Failed to save mode")
         }
 

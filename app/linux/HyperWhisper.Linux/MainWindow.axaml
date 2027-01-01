@@ -3,11 +3,12 @@
         Title="{ReflectionBinding [app.title], Source={StaticResource Localization}}" FlowDirection="{ReflectionBinding FlowDirection, Source={StaticResource Localization}}"
         FontFamily="{StaticResource HwUiFont}"
         TextOptions.TextRenderingMode="Antialias"
-        Width="1000" Height="680" MinWidth="1000" MinHeight="680" MaxWidth="1000" MaxHeight="680"
-        CanResize="False" WindowStartupLocation="CenterScreen"
+        Width="1000" Height="680" MinWidth="1000" MinHeight="680"
+        CanResize="True" WindowStartupLocation="CenterScreen"
         WindowDecorations="None"
         Background="{DynamicResource HwContentBackgroundBrush}" Foreground="{DynamicResource HwTextPrimaryBrush}">
   <Window.Resources>
+    <local:VocabularyToolTipConverter x:Key="VocabularyToolTipConverter"/>
     <!-- One template per sidebar row. Content stays the localized string, so the row still
          reads as text to a screen reader and to the startup self-check; the template only
          adds the coloured tile the Windows sidebar draws.
@@ -24,6 +25,50 @@
     <DataTemplate x:Key="NavHistory"><Grid ColumnDefinitions="Auto,*" ColumnSpacing="12"><Border Width="30" Height="30" CornerRadius="8" BoxShadow="1 1 8 0 #18000000" Background="{StaticResource HwTileHistoryBrush}"><Path Data="{StaticResource HwIconHistory}" Fill="White" Stretch="Uniform" Width="14" Height="14"/></Border><TextBlock Grid.Column="1" Text="{Binding}" VerticalAlignment="Center" Margin="0,0,0,1"/></Grid></DataTemplate>
     <DataTemplate x:Key="NavSettings"><Grid ColumnDefinitions="Auto,*" ColumnSpacing="12"><Border Width="30" Height="30" CornerRadius="8" BoxShadow="1 1 8 0 #18000000" Background="{StaticResource HwTileSettingsBrush}"><Path Data="{StaticResource HwIconGear}" Fill="White" Stretch="Uniform" Width="14" Height="14"/></Border><TextBlock Grid.Column="1" Text="{Binding}" VerticalAlignment="Center" Margin="0,0,0,1"/></Grid></DataTemplate>
   </Window.Resources>
+  <Window.Styles>
+    <!-- The middle caption button reads Maximize on a normal window and Restore on a maximised
+         one (#3236). MainWindow.Chrome.cs sets the "restore" class from WindowState; the name a
+         screen reader announces, the tooltip and the glyph all follow the class. Setters, not
+         attributes on the button, because a local value would always beat the class. -->
+    <Style Selector="Button#WindowMaximizeButton">
+      <Setter Property="AutomationProperties.Name" Value="{ReflectionBinding [linux.window.caption.maximize], Source={StaticResource Localization}}"/>
+      <Setter Property="ToolTip.Tip" Value="{ReflectionBinding [linux.window.caption.maximize], Source={StaticResource Localization}}"/>
+    </Style>
+    <Style Selector="Button#WindowMaximizeButton.restore">
+      <Setter Property="AutomationProperties.Name" Value="{ReflectionBinding [linux.window.caption.restore], Source={StaticResource Localization}}"/>
+      <Setter Property="ToolTip.Tip" Value="{ReflectionBinding [linux.window.caption.restore], Source={StaticResource Localization}}"/>
+    </Style>
+    <Style Selector="Button#WindowMaximizeButton.restore Path#WindowMaximizeGlyph">
+      <Setter Property="IsVisible" Value="False"/>
+    </Style>
+    <Style Selector="Button#WindowMaximizeButton Path#WindowRestoreGlyph">
+      <Setter Property="IsVisible" Value="False"/>
+    </Style>
+    <Style Selector="Button#WindowMaximizeButton.restore Path#WindowRestoreGlyph">
+      <Setter Property="IsVisible" Value="True"/>
+    </Style>
+    <!-- The inactive look (#3236). MainWindow.Chrome.cs sets the "inactive" class while another
+         window has the focus (Activated/Deactivated), as native title bars do: the caption glyphs
+         and the app name dim. Opacity on the glyphs only, so the accent focus ring on the
+         button's presenter and every automation name stay exactly as they are, and hovering a
+         button brings its glyph back to full strength. -->
+    <Style Selector=":is(Window).inactive Button.caption Path">
+      <Setter Property="Opacity" Value="0.45"/>
+    </Style>
+    <Style Selector=":is(Window).inactive Button.caption:pointerover Path">
+      <Setter Property="Opacity" Value="1"/>
+    </Style>
+    <Style Selector=":is(Window).inactive TextBlock#SidebarAppTitle">
+      <Setter Property="Opacity" Value="0.55"/>
+    </Style>
+    <!-- The invisible resize grips (#3236): hit-testable (a transparent fill), never focusable,
+         and left out of the accessibility tree; the window manager's resize is pointer-only. -->
+    <Style Selector="Border.resizeGrip">
+      <Setter Property="Background" Value="Transparent"/>
+      <Setter Property="Focusable" Value="False"/>
+      <Setter Property="AutomationProperties.AccessibilityView" Value="Raw"/>
+    </Style>
+  </Window.Styles>
   <Window.DataTemplates>
     <!-- HOME
          The Windows page in the same order: the two warning banners, the stats bar, Getting
@@ -766,9 +811,11 @@
                     <Grid ColumnDefinitions="2*,2*,110,90">
                       <!-- MaxLines bounds the layout: an unbounded 200,000-character word wrapped into
                            thousands of lines and froze the page for minutes (#2390). -->
-                      <TextBlock Text="{Binding Word}" FontSize="13" TextWrapping="Wrap" MaxLines="3" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
+                      <TextBlock Text="{Binding Word}" ToolTip.Tip="{Binding Word, Converter={StaticResource VocabularyToolTipConverter}}"
+                                 FontSize="13" TextWrapping="Wrap" MaxLines="3" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
                                  Foreground="{DynamicResource HwTextPrimaryBrush}"/>
-                      <TextBlock Grid.Column="1" Text="{Binding Replacement}" FontSize="13" TextWrapping="Wrap" MaxLines="3" TextTrimming="CharacterEllipsis"
+                      <TextBlock Grid.Column="1" Text="{Binding Replacement}" ToolTip.Tip="{Binding Replacement, Converter={StaticResource VocabularyToolTipConverter}}"
+                                 FontSize="13" TextWrapping="Wrap" MaxLines="3" TextTrimming="CharacterEllipsis"
                                  VerticalAlignment="Center" Foreground="{DynamicResource HwTextSecondaryBrush}"/>
                       <Border Grid.Column="2" Classes="sourceBadge"
                               IsVisible="{Binding Source, Converter={x:Static conv:StringConverters.IsNotNullOrEmpty}}">
@@ -931,7 +978,7 @@
             </StackPanel>
             <CheckBox Grid.Column="1" x:Name="SettingsEnableErrorLogging" IsChecked="{Binding Settings.EnableErrorLogging}" VerticalAlignment="Center"/>
           </Grid></Border>
-          <Border Classes="settingRow"><Grid ColumnDefinitions="*,Auto">
+          <Border Classes="settingRow last"><Grid ColumnDefinitions="*,Auto">
             <StackPanel Spacing="2">
               <TextBlock Text="{ReflectionBinding [settings.general.shareSpeedData.title], Source={StaticResource Localization}}" Classes="rowTitle"/>
               <TextBlock Text="{ReflectionBinding [linux.settings.general.shareSpeedData.subtitle], Source={StaticResource Localization}}" Classes="caption"/>
@@ -942,13 +989,6 @@
                       Content="{ReflectionBinding [settings.general.shareSpeedData.link], Source={StaticResource Localization}}"/>
             </StackPanel>
             <CheckBox Grid.Column="1" x:Name="SettingsShareSpeedData" IsChecked="{Binding Settings.ShareAnonymousSpeedData}" VerticalAlignment="Center"/>
-          </Grid></Border>
-          <Border Classes="settingRow last"><Grid ColumnDefinitions="*,Auto">
-            <StackPanel Spacing="2">
-              <TextBlock Text="{ReflectionBinding [settings.general.autoUpdate.title], Source={StaticResource Localization}}" Classes="rowTitle"/>
-              <TextBlock Text="{ReflectionBinding [settings.general.autoUpdate.subtitle], Source={StaticResource Localization}}" Classes="caption"/>
-            </StackPanel>
-            <CheckBox Grid.Column="1" x:Name="SettingsAutoUpdate" IsChecked="{Binding Settings.AutoUpdateEnabled}" VerticalAlignment="Center"/>
           </Grid></Border>
         </StackPanel></Border>
         <!-- Windows closes the page with a Need help? card: the title left, one button right, in
@@ -1079,7 +1119,8 @@
                     Content="{ReflectionBinding [linux.storage.showFolder.button], Source={StaticResource Localization}}"
                     Click="OnOpenRecordingsFolder"/>
           </Grid>
-          <TextBlock x:Name="StorageErrorText" Classes="errorText" Margin="0,8,0,0" IsVisible="False"/>
+          <TextBlock x:Name="StorageErrorText" Classes="errorText" Margin="0,8,0,0" Text="{Binding ErrorText}"
+                     IsVisible="{Binding ErrorText, Converter={x:Static conv:StringConverters.IsNotNullOrEmpty}}"/>
         </StackPanel></Border>
 
         <!-- The notice is its own row BELOW the card on Windows, with an info glyph. -->
@@ -1829,7 +1870,7 @@
                               <TextBlock Text="{Binding TagText}" FontSize="10" Foreground="{DynamicResource HwTextSecondaryBrush}"/>
                             </Border>
                           </Grid>
-                          <!-- Provider alone on the sub-line (model and address on an endpoint's row). Windows draws no runtime chip here;
+                          <!-- Provider and route on the sub-line (model and address on an endpoint's row). Windows draws no runtime chip here;
                                the runtime stays on the row tooltip. -->
                           <TextBlock Text="{Binding SubtitleText}" FontSize="11" Margin="0,1,0,0"
                                      TextTrimming="CharacterEllipsis" Foreground="{DynamicResource HwTextSecondaryBrush}"/>
@@ -2330,27 +2371,47 @@
       </StackPanel></ScrollViewer>
     </DataTemplate>
   </Window.DataTemplates>
-  <Grid ColumnDefinitions="232,*" RowDefinitions="44,*,Auto">
-    <!-- Custom title row. Windows owns its caption through WindowChrome and draws the two
-         buttons itself. Here the window asks the window manager for no frame at all
-         (WindowDecorations="None", as the overlays do), so this row is the only title bar: it
-         starts a manual drag (BeginMoveDrag) so the window still moves, and its two buttons
-         minimise and close. ExtendClientAreaToDecorationsHint is not used: Avalonia's X11
-         backend ignores it unless the experimental EnableDrawnDecorations flag is set, so
-         GNOME, KDE and every other window manager drew their own title bar above this row
-         (#3185). On a Wayland session the app runs through XWayland, so the same applies. -->
+  <!-- The transparent background draws nothing visible; it gives the grid a full-window drawing, so
+       invalidating it repaints the whole window (MainWindow.SettledRepaint.cs). -->
+  <Grid x:Name="ShellGrid" Background="Transparent" ColumnDefinitions="232,*" RowDefinitions="44,*,Auto">
+    <!-- Custom title row. Windows owns its caption through WindowChrome and draws the buttons
+         itself. Here the window asks the window manager for no frame at all
+         (WindowDecorations="None", as the overlays do), so this row is the only title bar: a press and
+         drag starts a manual move (BeginMoveDrag), a double-click maximises or restores, and its three
+         buttons minimise, maximise/restore and close. The grips at the bottom of this grid resize
+         the window. ExtendClientAreaToDecorationsHint is not used: Avalonia's X11 backend ignores
+         it unless the experimental EnableDrawnDecorations flag is set, so GNOME, KDE and every
+         other window manager drew their own title bar above this row (#3185). On a Wayland
+         session the app runs through XWayland, so the same applies.
+
+         A window manager that draws its frame anyway gets native decorations instead, and this
+         row collapses to 0 px with its caption buttons, and the grips hide, so there is one title
+         bar either way and no empty strip under the window manager's (#3236, MainWindow.Chrome.cs).
+         The row holds nothing but window chrome: the app name is the sidebar's, which spans it.
+         While the window is not the active one, the row's glyphs and the sidebar's app name dim
+         (the "inactive" class, Window.Styles above). -->
     <Border x:Name="TitleBar" Grid.ColumnSpan="2" Background="Transparent"
             BorderBrush="{DynamicResource HwBorderBrush}" BorderThickness="0,0,0,1"
-            PointerPressed="OnTitleBarPressed">
-      <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,8,0">
-        <Button x:Name="WindowMinimizeButton" Classes="caption" Click="OnMinimizeWindow"
-                ToolTip.Tip="{ReflectionBinding [window.caption.minimize], Source={StaticResource Localization}}">
+            PointerPressed="OnTitleBarPressed" PointerMoved="OnTitleBarMoved" PointerReleased="OnTitleBarReleased">
+      <StackPanel x:Name="WindowCaptionButtons" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,8,0">
+        <Button x:Name="WindowMinimizeButton" Classes="caption" Click="OnMinimizeWindow" IsTabStop="True"
+                ToolTip.Tip="{ReflectionBinding [window.caption.minimize], Source={StaticResource Localization}}"
+                AutomationProperties.Name="{ReflectionBinding [window.caption.minimize], Source={StaticResource Localization}}">
           <Path Data="{StaticResource HwIconCaptionMinimize}" Width="10" Height="2" Stretch="Fill"
                 Stroke="{DynamicResource HwTextSecondaryBrush}" StrokeThickness="1.6"
                 StrokeLineCap="Round"/>
         </Button>
-        <Button x:Name="WindowCloseButton" Classes="caption" Click="OnCloseWindow"
-                ToolTip.Tip="{ReflectionBinding [window.caption.close], Source={StaticResource Localization}}">
+        <Button x:Name="WindowMaximizeButton" Classes="caption" Click="OnMaximizeWindow" IsTabStop="True">
+          <Panel>
+            <Path x:Name="WindowMaximizeGlyph" Data="{StaticResource HwIconCaptionMaximize}" Width="10" Height="10" Stretch="Fill"
+                  Stroke="{DynamicResource HwTextSecondaryBrush}" StrokeThickness="1.4"/>
+            <Path x:Name="WindowRestoreGlyph" Data="{StaticResource HwIconCaptionRestore}" Width="10" Height="10" Stretch="Fill"
+                  Stroke="{DynamicResource HwTextSecondaryBrush}" StrokeThickness="1.4"/>
+          </Panel>
+        </Button>
+        <Button x:Name="WindowCloseButton" Classes="caption" Click="OnCloseWindow" IsTabStop="True"
+                ToolTip.Tip="{ReflectionBinding [window.caption.close], Source={StaticResource Localization}}"
+                AutomationProperties.Name="{ReflectionBinding [window.caption.close], Source={StaticResource Localization}}">
           <Path Data="{StaticResource HwIconCaptionClose}" Width="10" Height="10" Stretch="Fill"
                 Stroke="{DynamicResource HwTextSecondaryBrush}" StrokeThickness="1.5"
                 StrokeLineCap="Round"/>
@@ -2365,7 +2426,7 @@
     <Border Grid.RowSpan="3" Background="{DynamicResource HwSidebarBackgroundBrush}" BorderBrush="{DynamicResource HwBorderBrush}" BorderThickness="0,0,1,0">
       <Grid RowDefinitions="Auto,*,Auto">
         <Border Height="54">
-          <TextBlock Margin="16,0,0,0" VerticalAlignment="Center" Text="{ReflectionBinding [app.title], Source={StaticResource Localization}}" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource HwTextPrimaryBrush}"/>
+          <TextBlock x:Name="SidebarAppTitle" Margin="16,0,0,0" VerticalAlignment="Center" Text="{ReflectionBinding [app.title], Source={StaticResource Localization}}" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource HwTextPrimaryBrush}"/>
         </Border>
         <ListBox x:Name="Navigation" Classes="nav" Grid.Row="1" Margin="10,0" Padding="6" SelectionChanged="OnNavigationChanged">
           <!-- No IsSelected on Home (#2226). A local IsSelected="True" outlived the first
@@ -2512,7 +2573,8 @@
           </ListBox>
         </Border>
         <Grid Grid.Column="1" RowDefinitions="*,Auto">
-          <ContentControl x:Name="PageContent" Content="{Binding CurrentPage}"/>
+          <ContentControl x:Name="PageContent"/>
+          <ContentControl x:Name="ModelLibraryContent" IsVisible="False"/>
           <!-- Windows has no save band: every settings change applies at once, and the Linux head
                now does the same from a debounced listener in code behind. Only a failed save has
                anything to say, so only the error code stays on screen. -->
@@ -2589,7 +2651,24 @@
          against a background of the sidebar's colour the window's edge vanished. Windows gets
          its 1px edge from DWM, not from MainWindow.xaml. This draws the same 1px line on top of
          everything, the onboarding scrim included, takes no layout space and no input. -->
+    <!-- Hidden while maximised and under a native frame (MainWindow.Chrome.cs, #3236): a
+         maximised window meets the screen edge, and a native frame draws its own. -->
     <Border x:Name="WindowEdge" Grid.ColumnSpan="2" Grid.RowSpan="3" ZIndex="101" IsHitTestVisible="False"
             BorderBrush="{DynamicResource HwBorderBrush}" BorderThickness="1"/>
+    <!-- Resize grips (#3236): a window without a window-manager frame has no edges to drag, so
+         these eight transparent strips start the window manager's resize (BeginResizeDrag) for
+         the WindowEdge in their Tag. 5px edges, 10px corners, above everything like the edge
+         line. FlowDirection is pinned so an RTL locale does not mirror West onto the right edge.
+         Hidden while maximised and under a native frame. -->
+    <Grid x:Name="WindowResizeGrips" Grid.ColumnSpan="2" Grid.RowSpan="3" ZIndex="102" FlowDirection="LeftToRight">
+      <Border Classes="resizeGrip" Tag="North" Height="5" VerticalAlignment="Top" Margin="10,0" Cursor="TopSide" PointerPressed="OnResizeGripPressed"/>
+      <Border Classes="resizeGrip" Tag="South" Height="5" VerticalAlignment="Bottom" Margin="10,0" Cursor="BottomSide" PointerPressed="OnResizeGripPressed"/>
+      <Border Classes="resizeGrip" Tag="West" Width="5" HorizontalAlignment="Left" Margin="0,10" Cursor="LeftSide" PointerPressed="OnResizeGripPressed"/>
+      <Border Classes="resizeGrip" Tag="East" Width="5" HorizontalAlignment="Right" Margin="0,10" Cursor="RightSide" PointerPressed="OnResizeGripPressed"/>
+      <Border Classes="resizeGrip" Tag="NorthWest" Width="10" Height="10" HorizontalAlignment="Left" VerticalAlignment="Top" Cursor="TopLeftCorner" PointerPressed="OnResizeGripPressed"/>
+      <Border Classes="resizeGrip" Tag="NorthEast" Width="10" Height="10" HorizontalAlignment="Right" VerticalAlignment="Top" Cursor="TopRightCorner" PointerPressed="OnResizeGripPressed"/>
+      <Border Classes="resizeGrip" Tag="SouthWest" Width="10" Height="10" HorizontalAlignment="Left" VerticalAlignment="Bottom" Cursor="BottomLeftCorner" PointerPressed="OnResizeGripPressed"/>
+      <Border Classes="resizeGrip" Tag="SouthEast" Width="10" Height="10" HorizontalAlignment="Right" VerticalAlignment="Bottom" Cursor="BottomRightCorner" PointerPressed="OnResizeGripPressed"/>
+    </Grid>
   </Grid>
 </Window>

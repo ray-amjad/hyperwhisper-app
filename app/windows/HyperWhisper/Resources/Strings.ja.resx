@@ -816,6 +816,9 @@
   </data>
 
   <!-- Error Messages -->
+  <data name="errors.insufficientCredits" xml:space="preserve">
+    <value>クレジットが不足しています。設定でクレジットを追加してください。</value>
+  </data>
   <data name="errors.noSpeechDetected" xml:space="preserve">
     <value>録音内に音声が検出されませんでした。</value>
   </data>
@@ -1186,6 +1189,9 @@
 
 少なくとも1つのモードが必要です。</value>
   </data>
+  <data name="mode.editor.delete.failed.message" xml:space="preserve">
+    <value>モードを削除できませんでした。もう一度お試しください。</value>
+  </data>
   <!-- Settings - Shortcuts (additional) -->
   <data name="settings.shortcuts.toggle.label" xml:space="preserve">
     <value>録音の開始/停止</value>
@@ -1197,7 +1203,13 @@
     <value>モードを変更</value>
   </data>
   <data name="settings.shortcuts.tooltip" xml:space="preserve">
-    <value>クリックして使用したいキーを押してください</value>
+    <value>ここをクリックして、キーの組み合わせかマウスボタン 4 または 5 を押してください。</value>
+  </data>
+  <data name="settings.shortcuts.mouseButton" xml:space="preserve">
+    <value>マウスボタン {0}</value>
+  </data>
+  <data name="settings.models.unloadIdle" xml:space="preserve">
+    <value>ローカル音声モデルを 1 分間使用しなかったらメモリから解放する</value>
   </data>
   <data name="settings.shortcuts.error.singleModifier" xml:space="preserve">
     <value>Ctrl、Alt、Shift、Win などの修飾キー単体のショートカットはサポートされていません。修飾キーと組み合わせたキー、または Ctrl+Win のような複数修飾キーのショートカットを使用してください。</value>
@@ -1434,6 +1446,9 @@
   </data>
   <data name="errors.fileTranscriptionBusy" xml:space="preserve">
     <value>録音またはファイルの文字起こしが既に実行中です。完了してからもう一度ファイルをお試しください。</value>
+  </data>
+  <data name="errors.audioTooLong" xml:space="preserve">
+    <value>もっと短い音声を使用してください。音声の長さは約{0}秒です。{2}の上限は{1}秒です。</value>
   </data>
   <data name="errors.fileTooLarge" xml:space="preserve">
     <value>このプロバイダーにはファイルが大きすぎます。最大サイズ: {0}</value>
@@ -1681,7 +1696,7 @@
     <value>カスタムショートカット</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.custom.tooltip" xml:space="preserve">
-    <value>クリックしてプッシュトークのキーを押す</value>
+    <value>ここをクリックして、キーの組み合わせかマウスボタン 4 または 5 を押してください。</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.doublePress" xml:space="preserve">
     <value>ダブルプレスで録音ロック</value>

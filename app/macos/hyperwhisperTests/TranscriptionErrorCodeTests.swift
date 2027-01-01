@@ -42,7 +42,8 @@ struct TranscriptionErrorCodeTests {
         (.busy, 21),
         (.invalidAudioFormat, 22),
         (.audioConversionFailed, 23),
-        (.noSpeechDetected, 24),
+        (.noSpeechDetected(), 24),
+        (.audioTooLong(actualSeconds: 63, maxSeconds: 55, providerName: "P"), 25),
     ] }
 
     @Test func everyCaseKeepsItsHistoricalNSErrorCode() {
@@ -50,8 +51,8 @@ struct TranscriptionErrorCodeTests {
             #expect((error as NSError).code == code, "\(error)")
             #expect(error.errorCode == code, "\(error)")
         }
-        #expect(Self.historicalCodes.count == 25)
-        #expect(Set(Self.historicalCodes.map(\.1)).count == 25)
+        #expect(Self.historicalCodes.count == 26)
+        #expect(Set(Self.historicalCodes.map(\.1)).count == 26)
     }
 
     @Test func modelNotDownloadedCodeDoesNotDependOnItsValues() {

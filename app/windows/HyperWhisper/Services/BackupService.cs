@@ -156,7 +156,7 @@ public class BackupService
 
             File.WriteAllText(filePath, json);
 
-            LoggingService.Info($"BackupService: Exported backup to {filePath} (settings={selection.IncludeSettings}, modes={modes?.Count ?? 0}, vocab={vocabulary?.Count ?? 0}, apiKeys={selection.IncludeApiKeys})");
+            LoggingService.Info($"BackupService: Exported backup to {LoggingService.DescribePath(filePath)} (settings={selection.IncludeSettings}, modes={modes?.Count ?? 0}, vocab={vocabulary?.Count ?? 0}, apiKeys={selection.IncludeApiKeys})");
             return Result<string>.Success(filePath);
         }
         catch (Exception ex)
@@ -291,7 +291,9 @@ public class BackupService
                 // Mapping is inside the guarded step too: a row that cannot be
                 // mapped fails the import exactly like a row the database refuses.
                 var modes = backup.Modes?.Select(UniversalBackupMapper.MapToMode).ToList();
-                var vocabulary = backup.Vocabulary?.Select(UniversalBackupMapper.MapToVocabularyItem).ToList();
+                var vocabulary = backup.Vocabulary == null ? null : VocabularyWords.PrepareBackupImport(
+                    backup.Vocabulary.Where(item => !string.IsNullOrWhiteSpace(item.Word))
+                        .Select(UniversalBackupMapper.MapToVocabularyItem).ToList());
 
                 if (replaceExisting)
                 {
@@ -652,7 +654,7 @@ public class BackupService
     /// One entry per word line of the incoming items, trimmed, blank lines dropped (issue
     /// #1777). A backup made before #1475 can carry a word with line breaks inside it; it
     /// imports as one word per line, the way the add field saves a paste, and each line
-    /// carries the item's replacement, sort order and source.
+    /// carries the item's replacement and source.
     /// </summary>
     private static IEnumerable<(string Word, UniversalVocabularyItem Item)> VocabularyWordLines(
         IEnumerable<UniversalVocabularyItem> items) =>
@@ -677,17 +679,15 @@ public class BackupService
         // Snapshot existing words once, keyed by trimmed lowercase Word.
         // Last-writer-wins if the DB already contains case-variant duplicates.
         var existingByWord = new Dictionary<string, VocabularyItem>();
+        int nextOrder = 0;
         foreach (var existing in context.VocabularyItems)
         {
+            nextOrder = Math.Max(nextOrder, existing.SortOrder + 1);
             var key = (existing.Word ?? string.Empty).Trim().ToLowerInvariant();
             if (key.Length == 0)
                 continue;
             existingByWord[key] = existing;
         }
-
-        var nextSortOrder = context.VocabularyItems.Any()
-            ? context.VocabularyItems.Max(v => v.SortOrder) + 1
-            : 0;
 
         foreach (var (trimmedWord, incoming) in VocabularyWordLines(items))
         {
@@ -703,7 +703,7 @@ public class BackupService
                     match.Replacement = string.IsNullOrWhiteSpace(incoming.Replacement)
                         ? null
                         : incoming.Replacement.Trim();
-                    match.SortOrder = incoming.SortOrder;
+                    match.SortOrder = nextOrder++;
                     match.Source = incoming.Source;
                     // Keep existing Id and CreatedDate.
                 }
@@ -719,7 +719,7 @@ public class BackupService
                 Replacement = string.IsNullOrWhiteSpace(incoming.Replacement)
                     ? null
                     : incoming.Replacement.Trim(),
-                SortOrder = nextSortOrder++,
+                SortOrder = nextOrder++,
                 Source = incoming.Source,
                 CreatedDate = DateTime.UtcNow
             };

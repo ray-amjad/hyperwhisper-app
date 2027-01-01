@@ -90,15 +90,21 @@ final class AppLogger {
     
     // MARK: - Convenience Methods
     
+    /// Error descriptions, userInfo and even custom domains can contain user data.
+    static func errorSummary(_ error: Error?) -> String {
+        guard let error else { return "none" }
+        return "errorType=\(type(of: error)) errorCode=\((error as NSError).code)"
+    }
+
     /// Logs an audio error with context
     static func logAudioError(_ message: String, error: Error? = nil, metadata: [String: Any] = [:]) {
         if let error = error {
             if isExpectedMicrophoneUnavailable(error) {
                 // Expected user state: microphone access not granted, or no input
                 // device connected. Not an app bug, so don't report it to Sentry.
-                audio.warning("\(message, privacy: .public): \(error.localizedDescription, privacy: .public)")
+                audio.warning("\(message, privacy: .public): \(AppLogger.errorSummary(error), privacy: .public)")
             } else {
-                audio.error("\(message, privacy: .public): \(error, privacy: .public)")
+                audio.error("\(message, privacy: .public): \(AppLogger.errorSummary(error), privacy: .public)")
                 // Mirror to Sentry (no transcript content included) if user enabled logging
                 if isErrorLoggingEnabled {
                     SentryService.capture(error: error, message: message, extras: metadata, tags: ["category": "audio"])
@@ -119,7 +125,7 @@ final class AppLogger {
         case .completed(let wordCount, let processingTime):
             transcription.info("Transcription completed - words: \(wordCount, privacy: .public), time: \(processingTime, privacy: .public)s")
         case .failed(let error):
-            transcription.error("Transcription failed: \(error, privacy: .public)")
+            transcription.error("Transcription failed: \(AppLogger.errorSummary(error), privacy: .public)")
             // Mirror to Sentry if enabled (privacy: do not attach transcript text anywhere)
             if isErrorLoggingEnabled {
                 SentryService.capture(error: error, message: "Transcription failed", tags: ["category": "transcription"])        
@@ -427,7 +433,7 @@ final class AppLogger {
                 }
                 
             } catch {
-                audio.error("Failed to export diagnostics: \(error, privacy: .public)")
+                audio.error("Failed to export diagnostics: \(AppLogger.errorSummary(error), privacy: .public)")
                 DispatchQueue.main.async {
                     completion(nil)
                 }
@@ -639,7 +645,7 @@ final class AppLogger {
             // Was reported under the `audio` category, which hid it from anyone
             // filtering the unified log for a diagnostics fault.
             let fetchMs = Int((Date().timeIntervalSince(fetchStart) * 1_000).rounded())
-            settings.error("Failed to retrieve recent logs after \(fetchMs, privacy: .public)ms: \(error, privacy: .public)")
+            settings.error("Failed to retrieve recent logs after \(fetchMs, privacy: .public)ms: \(AppLogger.errorSummary(error), privacy: .public)")
             finishDiagnosticLogState(
                 outcome: "launch_failed",
                 fetchMs: fetchMs,

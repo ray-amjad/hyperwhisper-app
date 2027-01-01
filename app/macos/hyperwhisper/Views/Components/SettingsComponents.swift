@@ -88,26 +88,7 @@ struct SettingsToggleRow: View {
         }
         .padding(SettingsLayout.rowPadding)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-            Group {
-                if standalone {
-                    RoundedRectangle(cornerRadius: DesignConstants.CornerRadius.medium, style: .continuous)
-                        .fill(.thinMaterial)
-                } else {
-                    Color.clear
-                }
-            }
-        )
-        .overlay(
-            Group {
-                if standalone {
-                    RoundedRectangle(cornerRadius: DesignConstants.CornerRadius.medium, style: .continuous)
-                        .stroke(Color(nsColor: .separatorColor), lineWidth: 1)
-                } else {
-                    EmptyView()
-                }
-            }
-        )
+        .applyConditionalBackground(standalone: standalone)
     }
 }
 
@@ -153,26 +134,7 @@ struct SettingsPickerRow<T: Hashable>: View {
         }
         .padding(SettingsLayout.rowPadding)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-            Group {
-                if standalone {
-                    RoundedRectangle(cornerRadius: DesignConstants.CornerRadius.medium, style: .continuous)
-                        .fill(.thinMaterial)
-                } else {
-                    Color.clear
-                }
-            }
-        )
-        .overlay(
-            Group {
-                if standalone {
-                    RoundedRectangle(cornerRadius: DesignConstants.CornerRadius.medium, style: .continuous)
-                        .stroke(Color(nsColor: .separatorColor), lineWidth: 1)
-                } else {
-                    EmptyView()
-                }
-            }
-        )
+        .applyConditionalBackground(standalone: standalone)
     }
 }
 
@@ -212,26 +174,7 @@ struct SettingsActionRow: View {
         }
         .padding(SettingsLayout.rowPadding)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-            Group {
-                if standalone {
-                    RoundedRectangle(cornerRadius: DesignConstants.CornerRadius.medium, style: .continuous)
-                        .fill(.thinMaterial)
-                } else {
-                    Color.clear
-                }
-            }
-        )
-        .overlay(
-            Group {
-                if standalone {
-                    RoundedRectangle(cornerRadius: DesignConstants.CornerRadius.medium, style: .continuous)
-                        .stroke(Color(nsColor: .separatorColor), lineWidth: 1)
-                } else {
-                    EmptyView()
-                }
-            }
-        )
+        .applyConditionalBackground(standalone: standalone)
     }
 }
 

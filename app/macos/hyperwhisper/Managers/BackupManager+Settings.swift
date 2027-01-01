@@ -15,6 +15,16 @@ extension BackupManager {
 
     // MARK: - Private Helpers
 
+    static func applyPushToTalkModes(_ shortcuts: BackupShortcutSettings) {
+        let settings = SettingsManager.shared
+        if let mode = PushToTalkMode(rawValue: shortcuts.pushToTalkMode) {
+            settings.pushToTalkMode = mode
+        }
+        if let raw = shortcuts.pushToTalkLastMode, let last = PushToTalkMode(rawValue: raw), last != .disabled {
+            settings.pushToTalkLastMode = last
+        }
+    }
+
     /// Applies settings from backup to the app. Reached through
     /// `settingsStore` (see `LiveBackupImportSettingsStore`).
     /// - Parameter settings: BackupSettings to apply
@@ -68,9 +78,7 @@ extension BackupManager {
         settingsManager.storeWordTimestamps = settings.textOutput.storeWordTimestamps
 
         // Shortcut settings
-        if let mode = PushToTalkMode(rawValue: settings.shortcuts.pushToTalkMode) {
-            settingsManager.pushToTalkMode = mode
-        }
+        applyPushToTalkModes(settings.shortcuts)
         settingsManager.pushToTalkDoublePressEnabled = settings.shortcuts.pushToTalkDoublePressEnabled
         // `quickCaptureEnabled` / `quickCaptureModeId` in an older backup are
         // ignored: Quick Capture was removed.

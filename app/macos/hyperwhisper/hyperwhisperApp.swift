@@ -39,7 +39,7 @@ enum AppActivationPolicyController {
 ///
 /// **Why this is needed:**
 /// The `WindowConfigurator` that sets `window.identifier = .hyperwhisperMainWindow` runs
-/// asynchronously when the view appears. If `FileTranscriptionFlow.openMainWindowWithHistory()`
+/// asynchronously when the view appears. If `FileTranscriptionFlow.bringMainWindowForward(onOpenMainWindow:)`
 /// searches for an existing window before the identifier is set, it won't find the window
 /// and will create a duplicate.
 ///
@@ -47,6 +47,20 @@ enum AppActivationPolicyController {
 /// and reuse the existing window regardless of timing.
 enum MainWindowStore {
     static weak var window: NSWindow?
+
+    @MainActor
+    static func show(openWindow: OpenWindowAction) {
+        // The user asked for this window, so `launchMinimized` must not hide it.
+        HyperWhisperApp.suppressLaunchMinimizedHide()
+        NSApp.activate(ignoringOtherApps: true)
+
+        if let mainWindow = MainWindowStore.window
+            ?? NSApp.windows.first(where: { $0.identifier == .hyperwhisperMainWindow }) {
+            mainWindow.makeKeyAndOrderFront(nil)
+            return
+        }
+        openWindow(id: "mainWindow")
+    }
 }
 
 // MARK: - Main App Structure
@@ -95,53 +109,50 @@ struct HyperWhisperApp: App {
     
     // MARK: - State Objects
     
-    /// @StateObject creates and owns this object for the entire app lifetime
-    /// This is our central state manager that coordinates all app functionality
-    @StateObject private var appState = AppState()
-    
-    /// Manages all audio recording functionality
-    @StateObject private var audioManager = AudioRecordingManager()
-    
-    /// Manages transcription (both local and cloud)
-    @StateObject private var transcriptionPipeline = TranscriptionPipeline()
-    
-    /// Manages app settings and preferences
-    /// Initialize this first as AppState will need the loaded modes
-    /// Uses the shared singleton so non-View code (e.g. BackupManager imports)
-    /// mutates the same instance the UI observes
+    // Keep ownership lazy (after the single-instance check). These managers
+    // are observed by the views using them. Forwarding every publication to
+    // App.body also rebuilt MenuBarExtra during recording and model downloads.
+    @MainActor
+    final class Services: ObservableObject {
+        let appState = AppState()
+        let audioManager = AudioRecordingManager()
+        let transcriptionPipeline = TranscriptionPipeline()
+        let whisperModelManager = WhisperModelManager()
+        let localModelManager: LocalModelManager
+        let parakeetModelManager = ParakeetModelManager()
+        let qwen3AsrModelManager = Qwen3AsrModelManager()
+        let nemotronModelManager = NemotronModelManager()
+        let cohereModelManager = CohereTranscribeModelManager()
+        let cloudProviderHealthManager = CloudProviderHealthManager()
+        let customPostProcessingManager = CustomPostProcessingManager()
+        let modelLibraryManager = ModelLibraryManager()
+        let hyperWhisperCloudManager: HyperWhisperCloudManager
+
+        init(licenseManager: LicenseManager, localModelManager: LocalModelManager? = nil) {
+            self.localModelManager = localModelManager ?? LocalModelManager()
+            hyperWhisperCloudManager = HyperWhisperCloudManager(licenseManager: licenseManager)
+        }
+    }
+
+    @StateObject private var services: Services
+    private var appState: AppState { services.appState }
+    private var audioManager: AudioRecordingManager { services.audioManager }
+    private var transcriptionPipeline: TranscriptionPipeline { services.transcriptionPipeline }
+    private var whisperModelManager: WhisperModelManager { services.whisperModelManager }
+    private var localModelManager: LocalModelManager { services.localModelManager }
+    private var parakeetModelManager: ParakeetModelManager { services.parakeetModelManager }
+    private var qwen3AsrModelManager: Qwen3AsrModelManager { services.qwen3AsrModelManager }
+    private var nemotronModelManager: NemotronModelManager { services.nemotronModelManager }
+    private var cohereModelManager: CohereTranscribeModelManager { services.cohereModelManager }
+    private var cloudProviderHealthManager: CloudProviderHealthManager { services.cloudProviderHealthManager }
+    private var customPostProcessingManager: CustomPostProcessingManager { services.customPostProcessingManager }
+    private var modelLibraryManager: ModelLibraryManager { services.modelLibraryManager }
+    private var hyperWhisperCloudManager: HyperWhisperCloudManager { services.hyperWhisperCloudManager }
+
+    // The window title and automatic update setting read these directly.
+    @StateObject private var licenseManager: LicenseManager
     @StateObject private var settingsManager = SettingsManager.shared
 
-    /// Manages whisper.cpp models from Hugging Face
-    @StateObject private var whisperModelManager = WhisperModelManager()
-
-    /// Manages local language model downloads
-    @StateObject private var localModelManager = LocalModelManager()
-
-    /// Manages FluidAudio Parakeet models
-    @StateObject private var parakeetModelManager = ParakeetModelManager()
-
-    /// Manages FluidAudio Qwen3 ASR models
-    @StateObject private var qwen3AsrModelManager = Qwen3AsrModelManager()
-
-    /// Manages FluidAudio Nemotron 3.5 ASR models (latin + multilingual)
-    @StateObject private var nemotronModelManager = NemotronModelManager()
-
-    /// Manages FluidAudio Cohere Transcribe 2 models (Nano + 2B)
-    @StateObject private var cohereModelManager = CohereTranscribeModelManager()
-
-    /// Manages license validation and usage tracking
-    @StateObject private var licenseManager: LicenseManager
-    
-    /// Tracks HyperWhisper Cloud credit balance (depends on LicenseManager)
-    @StateObject private var hyperWhisperCloudManager: HyperWhisperCloudManager
-    @StateObject private var cloudProviderHealthManager = CloudProviderHealthManager()
-
-    /// Manages custom OpenAI-compatible endpoints for post-processing
-    @StateObject private var customPostProcessingManager = CustomPostProcessingManager()
-
-    /// Aggregates cloud + local models into a single Library list
-    @StateObject private var modelLibraryManager = ModelLibraryManager()
-    
     /// Core Data persistence controller.
     ///
     /// Computed, not a stored `let`: a stored property's initial value runs
@@ -163,7 +174,7 @@ struct HyperWhisperApp: App {
 
         let sharedLicenseManager = LicenseManager()
         _licenseManager = StateObject(wrappedValue: sharedLicenseManager)
-        _hyperWhisperCloudManager = StateObject(wrappedValue: HyperWhisperCloudManager(licenseManager: sharedLicenseManager))
+        _services = StateObject(wrappedValue: Services(licenseManager: sharedLicenseManager))
         // Backup imports that carry a license key force a revalidation through
         // the same manager instance the rest of the app observes.
         BackupManager.shared.licenseManager = sharedLicenseManager
@@ -199,21 +210,36 @@ struct HyperWhisperApp: App {
 @MainActor
 struct MenuBarIconView: View {
     let appState: AppState
-    @State private var recordingState: RecordingState = .idle
-    @State private var cachedIdleImage: NSImage?
-    @State private var cachedRecordingImage: NSImage?
+    enum Display: Equatable {
+        case idle, recording, processing
 
-    private let iconSize: CGFloat = 18
+        init(_ state: RecordingState) {
+            switch state {
+            case .recording: self = .recording
+            case .transcribing, .postProcessing: self = .processing
+            default: self = .idle
+            }
+        }
+    }
+
+    static func displayChanges(for appState: AppState) -> AnyPublisher<Display, Never> {
+        appState.$recordingState.map(Display.init).removeDuplicates().eraseToAnyPublisher()
+    }
+
+    @State private var display: Display = .idle
+    private static let idleImage = makeMenuBarImage(tint: .labelColor, isTemplate: true)
+    private static let recordingImage = makeMenuBarImage(tint: .systemRed, isTemplate: false)
+    private static let iconSize: CGFloat = 18
     private let containerSize: CGFloat = 22
 
     var body: some View {
         Group {
-            if recordingState == .recording, let cachedRecordingImage {
+            if display == .recording, let cachedRecordingImage = Self.recordingImage {
                 Image(nsImage: cachedRecordingImage)
                     .renderingMode(.original)
                     .resizable()
                     .aspectRatio(contentMode: .fit)
-            } else if let cachedIdleImage {
+            } else if let cachedIdleImage = Self.idleImage {
                 Image(nsImage: cachedIdleImage)
                     .renderingMode(.template)
                     .resizable()
@@ -222,25 +248,19 @@ struct MenuBarIconView: View {
                 Image(systemName: "circle.fill")
                     .resizable()
                     .aspectRatio(contentMode: .fit)
-                    .foregroundColor(recordingState == .recording ? .red : .primary)
+                    .foregroundColor(display == .recording ? .red : .primary)
             }
         }
-        .frame(width: iconSize, height: iconSize)
+        .frame(width: Self.iconSize, height: Self.iconSize)
         .frame(width: containerSize, height: containerSize)
-        .onAppear {
-            cachedRecordingImage = makeMenuBarImage(tint: NSColor.systemRed, isTemplate: false)
-            cachedIdleImage = makeMenuBarImage(tint: NSColor.labelColor, isTemplate: true)
-            recordingState = appState.recordingState
+        .onReceive(Self.displayChanges(for: appState)) { next in
+            if display != next { display = next }
         }
-        .onReceive(appState.$recordingState) { newState in
-            guard recordingState != newState else { return }
-            recordingState = newState
-        }
-        .accessibilityLabel(accessibilityLabel(for: recordingState))
+        .accessibilityLabel(accessibilityLabel(for: display))
         .allowsHitTesting(false)
     }
 
-    private func makeMenuBarImage(tint: NSColor, isTemplate: Bool) -> NSImage? {
+    private static func makeMenuBarImage(tint: NSColor, isTemplate: Bool) -> NSImage? {
         guard let source = NSImage(named: "MenuBarIcon") else { return nil }
         let targetSize = NSSize(width: iconSize, height: iconSize)
         let image = NSImage(size: targetSize)
@@ -256,11 +276,11 @@ struct MenuBarIconView: View {
         return image
     }
 
-    private func accessibilityLabel(for state: RecordingState) -> String {
+    private func accessibilityLabel(for state: Display) -> String {
         switch state {
         case .recording:
             return "menu.bar.state.recording".localized
-        case .transcribing, .postProcessing:
+        case .processing:
             return "menu.bar.state.processing".localized
         default:
             return "menu.bar.state.idle".localized
@@ -269,6 +289,16 @@ struct MenuBarIconView: View {
 }
 
     // MARK: - Scene Configuration
+
+    // Keep download observation in the window so progress doesn't invalidate the scene.
+    private struct LocalModelChanges: ViewModifier {
+        @ObservedObject var manager: LocalModelManager
+        let action: ([LocalModel], [LocalModel]) -> Void
+
+        func body(content: Content) -> some View {
+            content.onChange(of: manager.downloadedModels, initial: true, action)
+        }
+    }
 
     /// The main window's localized title, by license. The Window menu's
     /// reopen item reads the same string (#1526).
@@ -315,7 +345,9 @@ struct MenuBarIconView: View {
                 // Extend content under the hidden title bar and make the window itself translucent
                 // so our VisualEffectBackground can blur behind the traffic-light controls as well.
                 .background(
-                    WindowConfigurator { window in
+                    WindowConfigurator(onFirstDraw: {
+                        startDeferredServices(on: .firstDraw)
+                    }) { window in
                         // Tag the main window so we can reliably re-use it instead of spawning duplicates
                         window.identifier = .hyperwhisperMainWindow
                         // Store reference for reliable window reuse (avoids timing issues with identifier lookup)
@@ -417,12 +449,22 @@ struct MenuBarIconView: View {
                         )
                     }
                 }
-                .onReceive(localModelManager.$downloadedModels) { _ in
-                    cloudProviderHealthManager.refreshAllPostProcessing(force: true)
+                .modifier(LocalModelChanges(manager: localModelManager) { previous, _ in
+                    // The initial value arrives before the first draw. The launch
+                    // refresh covers it and any changes before services start.
+                    if Self.deferredServices.hasStarted {
+                        cloudProviderHealthManager.refreshAllPostProcessing(force: true)
+                    }
+                    // A background checksum check changes future choices. Re-preparing
+                    // here would stop a server still loading or using the old weights.
+                    guard !previous.contains(where: {
+                        let state = localModelManager.checksumStates[$0.id]
+                        return state == .verifying || state?.isInvalid == true
+                    }) else { return }
                     Task { @MainActor in
                         await transcriptionPipeline.refreshLocalRuntime(forModeId: appState.selectedModeId)
                     }
-                }
+                })
 
                 // Handle app lifecycle events
                 .onAppear {
@@ -557,22 +599,21 @@ struct MenuBarIconView: View {
                     bootstrapAppServices()
                 }
                 // Ensure overlay window opens/closes even when main window is closed
-                .onChange(of: appState.showRecordingDialog) { _, newValue in
-                if newValue {
+                .onReceive(appState.$showRecordingDialog.removeDuplicates().dropFirst()) { show in
                     Task { @MainActor in
-                        RecordingWindowManager.shared.open(
-                            appState: appState,
-                            audioManager: audioManager,
-                            transcriptionPipeline: transcriptionPipeline,
-                            settingsManager: settingsManager
-                        )
-                    }
-                } else {
-                    Task { @MainActor in
-                        RecordingWindowManager.shared.close()
+                        guard appState.showRecordingDialog == show else { return }
+                        if show {
+                            RecordingWindowManager.shared.open(
+                                appState: appState,
+                                audioManager: audioManager,
+                                transcriptionPipeline: transcriptionPipeline,
+                                settingsManager: settingsManager
+                            )
+                        } else {
+                            RecordingWindowManager.shared.close()
+                        }
                     }
                 }
-            }
         }
         // Use native menu style so submenus open to the right with system hover highlight
         .menuBarExtraStyle(.menu)
@@ -705,20 +746,8 @@ struct MenuBarIconView: View {
         transcriptionPipeline.setNemotronModelManager(nemotronModelManager)
         transcriptionPipeline.setCohereModelManager(cohereModelManager)
         transcriptionPipeline.setLocalModelManager(localModelManager)
+        localModelManager.llamaServerController = transcriptionPipeline.modelCoordinator.llamaServerController
         transcriptionPipeline.setSpeechAnalyzerProvider()
-        localModelManager.refreshCatalog()
-
-        // Wire the Library aggregator to the live data sources.
-        modelLibraryManager.configure(
-            cloudHealth: cloudProviderHealthManager,
-            apiKeys: settingsManager.apiKeys,
-            whisperManager: whisperModelManager,
-            parakeetManager: parakeetModelManager,
-            qwen3AsrManager: qwen3AsrModelManager,
-            nemotronManager: nemotronModelManager,
-            localLLMManager: localModelManager,
-            cohereManager: cohereModelManager
-        )
 
         // Configure AudioRecordingManager with dependencies
         audioManager.configure(
@@ -750,8 +779,6 @@ struct MenuBarIconView: View {
         transcriptionPipeline.appState = appState
 
         cloudProviderHealthManager.configure(apiKeyProvider: settingsManager)
-        cloudProviderHealthManager.refreshAll()
-        cloudProviderHealthManager.refreshAllPostProcessing()
 
         // LOCAL API STAGING SWEEP (issue #1484): delete the per-request audio
         // folders a killed or crashed process left in $TMPDIR. Runs whether
@@ -766,9 +793,7 @@ struct MenuBarIconView: View {
             CloudTempAudioSweep.sweep()
         }
 
-        // LOCAL API SERVER: wire dependencies, then start the server if the
-        // user toggle is on. The server stays off by default — Settings →
-        // API Server flips `localAPIServerEnabled` and calls start()/stop().
+        // Wire the Local API now. Automatic startup waits for the model library.
         LocalAPIServer.shared.configure(
             transcriptionPipeline: transcriptionPipeline,
             cloudHealth: cloudProviderHealthManager,
@@ -780,9 +805,6 @@ struct MenuBarIconView: View {
             nemotronModelManager: nemotronModelManager,
             localModelManager: localModelManager
         )
-        if UserDefaults.standard.bool(forKey: LocalAPIServerEnabledKey) {
-            LocalAPIServer.shared.start()
-        }
 
         // Set up global hotkeys. These work even when the app isn't focused, and
         // they do not need the app to be active: KeyboardShortcuts registers
@@ -790,14 +812,24 @@ struct MenuBarIconView: View {
         // depend on Accessibility permission, not on activation.
         setupGlobalHotkeys()
 
-        // Note: Microphone permission is now requested only when user tries to record
-        // This prevents the permission dialog from appearing on every app launch
+        // A login-item shortcut can need the saved mode before the windowless fallback.
+        appState.pendingLaunchModeRestoration = migrateAndRestoreLaunchMode
+        startDeferredServices(on: .bootstrap)
+        // A minimized login item may have only the menu bar, with no first draw.
+        if DeferredServices.isWindowlessLaunch(
+            minimized: launchMinimized, hasWindow: MainWindowStore.window != nil,
+            completed: hasCompletedOnboarding, pending: onboardingPending,
+            seededModes: PersistenceController.shared.didSeedDefaultModesOnLaunch
+        ) {
+            startDeferredServices(on: .windowlessLaunch)
+            return
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
+            startDeferredServices(on: .windowlessFallback)
+        }
+    }
 
-        // Initialize Sparkle updater based on user's auto-update setting
-        // This syncs Sparkle's state with the UserDefaults setting and performs
-        // an immediate background check if auto-update is enabled
-        appDelegate.initializeUpdater()
-
+    private func migrateAndRestoreLaunchMode() {
         // GEMMA MIGRATION: Show one-time alert if user had Gemma selected or has leftover files
         if !didShowGemmaMigrationAlert {
             let gemmaDir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
@@ -821,7 +853,7 @@ struct MenuBarIconView: View {
                 // Silently clean up leftover Gemma model files
                 if hasGemmaFiles {
                     try? FileManager.default.removeItem(at: gemmaDir)
-                    AppLogger.ui.info("🗑️ Cleaned up Gemma model files at \(gemmaDir.path, privacy: .public)")
+                    AppLogger.ui.info("🗑️ Cleaned up Gemma model files")
                 }
 
                 // A failed save leaves the flag unset, so the next launch
@@ -866,7 +898,7 @@ struct MenuBarIconView: View {
                 .appendingPathComponent("hyperwhisper/qwen")
             if FileManager.default.fileExists(atPath: oldQwenDir.path) {
                 try? FileManager.default.removeItem(at: oldQwenDir)
-                AppLogger.ui.info("Cleaned up old Qwen model directory at \(oldQwenDir.path, privacy: .public)")
+                AppLogger.ui.info("Cleaned up old Qwen model directory")
             }
 
             // Only after the save: a re-run is safe, it matches only `local_qwen` rows.
@@ -898,44 +930,91 @@ struct MenuBarIconView: View {
             }
         }
 
+        initializeSelectedModeLightweight()
+
+        // Drain cold-launch Finder imports only after restoring the user's mode (#656).
+        OpenedFileRouter.shared.configure(
+            processor: OpenedFileRouter.makeFileImportProcessor(
+                transcriptionPipeline: transcriptionPipeline,
+                settingsManager: settingsManager,
+                appState: appState,
+                licenseManager: licenseManager
+            )
+        )
+    }
+
+    // The first draw can precede the launch notification or its backstop.
+    // Wait for both dependency wiring and a draw, in either order, once.
+    struct DeferredServices {
+        enum Event { case bootstrap, firstDraw, windowlessLaunch, windowlessFallback }
+        private var bootstrapped = false
+        private var ready = false
+        private(set) var hasStarted = false
+
+        // Older installs defaulted completion to true without storing it.
+        // Match handleMainWindowAppear without changing onboarding preferences here.
+        static func isWindowlessLaunch(
+            minimized: Bool, hasWindow: Bool, completed: Bool, pending: Bool, seededModes: Bool
+        ) -> Bool {
+            minimized && !hasWindow && (completed || (!pending && !seededModes))
+        }
+
+        mutating func shouldStart(on event: Event) -> Bool {
+            switch event {
+            case .bootstrap: bootstrapped = true
+            case .firstDraw, .windowlessLaunch, .windowlessFallback: ready = true
+            }
+            guard bootstrapped, ready, !hasStarted else { return false }
+            hasStarted = true
+            return true
+        }
+    }
+
+    private static var deferredServices = DeferredServices()
+
+    private func startDeferredServices(on event: DeferredServices.Event) {
+        guard Self.deferredServices.shouldStart(on: event) else { return }
+
+        appState.restoreLaunchModeIfNeeded()
+
+        // Configuring the library builds its first rows and reads key presence
+        // for every provider. Populate it before the Local API serves /models.
+        localModelManager.refreshCatalog()
+
+        modelLibraryManager.configure(
+            cloudHealth: cloudProviderHealthManager,
+            apiKeys: settingsManager.apiKeys,
+            whisperManager: whisperModelManager,
+            parakeetManager: parakeetModelManager,
+            qwen3AsrManager: qwen3AsrModelManager,
+            nemotronManager: nemotronModelManager,
+            localLLMManager: localModelManager,
+            cohereManager: cohereModelManager
+        )
+
+        cloudProviderHealthManager.refreshAll()
+        cloudProviderHealthManager.refreshAllPostProcessing()
+
+        if UserDefaults.standard.bool(forKey: LocalAPIServerEnabledKey) {
+            LocalAPIServer.shared.start()
+        }
+
+        settingsManager.apiKeys.logConfigurationSummary()
+        appDelegate.initializeUpdater()
+
         // AUTO-DELETE CLEANUP SERVICE:
         // Initialize and start the service that automatically deletes old recordings
         // based on user settings. Runs immediately on launch and at intervals based on time unit.
         if autoDeleteCleanupService == nil {
             autoDeleteCleanupService = AutoDeleteCleanupService(
                 settingsManager: settingsManager.autoDelete,
-                persistenceController: persistenceController
+                persistenceController: persistenceController,
+                appState: appState
             )
             // Set reference so settings UI can access next cleanup date
             settingsManager.autoDelete.cleanupService = autoDeleteCleanupService
             autoDeleteCleanupService?.startPeriodicCleanup()
             AppLogger.ui.debug("🗑️ Auto-delete cleanup service started")
-        }
-
-        // Restore the selected mode. Deferred one turn so this appear pass isn't
-        // mutating AppState from inside it — that hop is all the removed
-        // `bootstrapModelsOnce()` await was buying, since its body was empty and
-        // only flipped a `@State` flag nothing else read.
-        //
-        // This covers the windowless login-item launch. `handleMainWindowAppear()`
-        // re-runs it on every LATER window appearance, because it is also the only
-        // repair for a dangling `currentModeId` — see the note there.
-        Task { @MainActor in
-            initializeSelectedModeLightweight()
-
-            // OPENED FILES (issue #656): files from Finder "Open With" or
-            // `open -a HyperWhisper <file>` queue in OpenedFileRouter until now.
-            // Configured here, after the selected Mode is restored in this same
-            // turn, so a cold-launch file uses the user's Mode and not the
-            // seeded default AppState starts with.
-            OpenedFileRouter.shared.configure(
-                processor: OpenedFileRouter.makeFileImportProcessor(
-                    transcriptionPipeline: transcriptionPipeline,
-                    settingsManager: settingsManager,
-                    appState: appState,
-                    licenseManager: licenseManager
-                )
-            )
         }
     }
 
@@ -952,9 +1031,8 @@ struct MenuBarIconView: View {
     /// `bootstrapAppServices()`, which this calls first so a normal launch keeps
     /// the original ordering.
     private func handleMainWindowAppear() {
-        // Whether the bootstrap had already run before this appear pass. Used at
-        // the end to avoid restoring the selected mode twice on a normal launch.
-        let wasAlreadyBootstrapped = Self.didBootstrapAppServices
+        // The menu bar can bootstrap before this window has drawn or migrated its modes.
+        let isLaterAppearance = Self.deferredServices.hasStarted
         bootstrapAppServices()
 
         // Is this the window appearance that belongs to app launch?
@@ -1053,12 +1131,9 @@ struct MenuBarIconView: View {
         // longer exists — restoring a backup with `.replace` recreates every mode
         // under new UUIDs, after which recording fails with
         // `recording.error.modeMissing`. The `$selectedModeId` sinks in AppState
-        // react to changes but never repair a stale value, so this must not sit
-        // behind the bootstrap once-guard the way it did when it moved out of this
-        // `.onAppear`. `bootstrapAppServices()` runs it for the windowless
-        // login-item launch; this covers every later appearance, as origin/main's
-        // `.onAppear` did.
-        if wasAlreadyBootstrapped {
+        // react to changes but never repair a stale value. The initial restoration
+        // must wait for the migrations, including on a windowless login-item launch.
+        if isLaterAppearance {
             Task { @MainActor in
                 initializeSelectedModeLightweight()
             }
@@ -1149,33 +1224,14 @@ struct MenuBarIconView: View {
             // `initializeSelectedModeLightweight()`, a good deal of main-actor
             // work later.
             //
-            // Nothing orders the two. `preparationGeneration` gates only the
-            // Parakeet readiness-recovery path; every terminal
-            // `modelReadyState = .ready(name:)` write in
-            // `TranscriptionModelManager` is unguarded, so the later-FINISHING
-            // pass wins rather than the later-STARTING one. A slow Parakeet
-            // default landing after a fast `.ready(name: "Cloud")` leaves the
-            // status bar advertising Parakeet for a cloud Mode — #318's own
-            // symptom, reached by a different route.
-            //
-            // So this duplicate is a hazard, not merely wasted work. It predates
-            // the #318 change and is deliberately NOT fixed here: the repair is a
-            // generation check on those terminal writes, which belongs to the
-            // manager that owns them. Read this as a description of a known
-            // hazard, not as a blessing of it.
+            // TranscriptionModelManager checks the preparation generation after
+            // each load so a late default cannot overwrite the saved mode's status.
             Task { @MainActor in
                 await transcriptionPipeline.prepareModel(for: mode)
                 await transcriptionPipeline.prepareLocalRuntime(for: mode)
             }
         }
     }
-
-    /// DEBOUNCE MECHANISM: Track last toggle time to prevent rapid shortcut presses
-    /// Problem: Users pressing shortcuts rapidly (within 300ms) could trigger multiple
-    /// recording sessions before the first one initializes, causing file conflicts
-    /// Solution: Ignore toggle requests that come within 300ms of the previous one
-    private static var lastToggleTime: Date?
-    private static let debounceInterval: TimeInterval = 0.3 // 300ms between toggles
 
     /// DUPLICATE HANDLER PREVENTION:
     /// KeyboardShortcuts library APPENDS handlers instead of replacing them.
@@ -1198,6 +1254,7 @@ struct MenuBarIconView: View {
         // MARK: Toggle Recording Shortcut
         KeyboardShortcuts.onKeyDown(for: .toggleRecordingWithTranscription) { [weak appState, weak transcriptionPipeline] in
             Task { @MainActor in
+                guard !KeyboardShortcuts.Name.toggleUsesRightCommand else { return }
                 appState?.isToggleRecordingShortcutHeld = true
                 transcriptionPipeline?.prewarmCloudConnectionIfActive()
             }
@@ -1207,28 +1264,8 @@ struct MenuBarIconView: View {
             Task { @MainActor in
                 defer { appState?.isToggleRecordingShortcutHeld = false }
 
-                AppLogger.ui.debug("⌨️ Toggle recording shortcut pressed")
-
-                // DEBOUNCE CHECK: Prevent race conditions from rapid key presses
-                // When shortcuts are pressed faster than 300ms apart, subsequent presses
-                // are ignored to allow the first operation to complete properly
-                if let lastTime = Self.lastToggleTime {
-                    let timeSinceLastToggle = Date().timeIntervalSince(lastTime)
-                    if timeSinceLastToggle < Self.debounceInterval {
-                        AppLogger.ui.debug("🚫 Ignoring rapid toggle (pressed \(Int(timeSinceLastToggle * 1000))ms after previous)")
-                        return
-                    }
-                }
-                Self.lastToggleTime = Date()
-
-                guard let audioManager = audioManager else {
-                    AppLogger.ui.error("Error: AudioManager not available")
-                    return
-                }
-
-                // Use the unified method with current mode from settings
-                audioManager.toggleRecordingFromShortcut(trigger: .shortcut)
-                AppLogger.ui.debug("⌨️ Toggled recording via keyboard shortcut")
+                guard !KeyboardShortcuts.Name.toggleUsesRightCommand else { return }
+                audioManager?.toggleRecordingFromShortcut(trigger: .shortcut)
             }
         }
 
@@ -1388,7 +1425,9 @@ struct MainWindowCommands: Commands {
     var body: some Commands {
         CommandGroup(replacing: .appSettings) {
             Button {
-                Self.openSettings(appState: appState, showMainWindow: showMainWindow)
+                Self.openSettings(appState: appState) {
+                    MainWindowStore.show(openWindow: openWindow)
+                }
             } label: {
                 // An icon like the other app-menu items on macOS 26 (#2213)
                 Label("menu.settings".localized, systemImage: "gearshape")
@@ -1398,7 +1437,7 @@ struct MainWindowCommands: Commands {
 
         CommandGroup(replacing: .windowList) {
             Button(windowTitle) {
-                showMainWindow()
+                MainWindowStore.show(openWindow: openWindow)
             }
             .keyboardShortcut("0", modifiers: .command)
         }
@@ -1410,22 +1449,6 @@ struct MainWindowCommands: Commands {
     static func openSettings(appState: AppState, showMainWindow: () -> Void) {
         showMainWindow()
         appState.requestNavigation(to: .settings, trigger: .userChosen)
-    }
-
-    /// Brings the main window forward, or opens it when it was closed: the
-    /// same steps as the menu bar's `MainAppView.openMainWindow()`.
-    @MainActor
-    private func showMainWindow() {
-        // The user asked for this window, so `launchMinimized` must not hide it.
-        HyperWhisperApp.suppressLaunchMinimizedHide()
-        NSApp.activate(ignoringOtherApps: true)
-
-        if let mainWindow = MainWindowStore.window
-            ?? NSApp.windows.first(where: { $0.identifier == .hyperwhisperMainWindow }) {
-            mainWindow.makeKeyAndOrderFront(nil)
-            return
-        }
-        openWindow(id: "mainWindow")
     }
 }
 

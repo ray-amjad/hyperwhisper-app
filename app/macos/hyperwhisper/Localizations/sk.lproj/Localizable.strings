@@ -352,6 +352,8 @@
 "settings.shortcuts.pushToTalk.mode.disabled" = "Zakázané";
 "settings.shortcuts.pushToTalk.mode.fn" = "FN kľúč";
 "settings.shortcuts.pushToTalk.mode.control" = "Control kľúč";
+"settings.shortcuts.pushToTalk.mode.rightCommand" = "Pravý kláves Command";
+"settings.shortcuts.pushToTalk.holdRightCommand" = "Podržte pravý kláves Command";
 "settings.shortcuts.pushToTalk.mode.custom" = "Vlastná skratka";
 
 "settings.shortcuts.pushToTalk.doublePress.title" = "Dvojitá stlač na uzamknutie nahrávania";
@@ -509,7 +511,7 @@
 "onboarding.tryIt.note" = "Zapnite Prístupnosť neskôr a text sa namiesto toho objaví pri kurzore.";
 "onboarding.tryIt.listening" = "Počúvam";
 "onboarding.tryIt.empty" = "Zatiaľ nič. Spustite nahrávanie a text sa objaví tu.";
-"onboarding.tryIt.transcriptMeta" = "%1$d slov · %2$@";
+"onboarding.tryIt.transcriptMeta" = "Slová: %1$d · %2$@";
 "onboarding.tryIt.trySaying" = "Skúste povedať";
 "onboarding.tryIt.sampleLine" = "“HyperWhisper mení to, čo poviem, na text presne tam, kde práve píšem.”";
 "onboarding.tryIt.detail" = "Stlačte skratku, povedzte vetu, stlačte ju znova.";
@@ -902,6 +904,8 @@ Pred odstránením aktualizujte tieto režimy, aby používali iný model.";
 "transcription.error.providerNotAvailable" = "Poskytovateľ prepisu nie je dostupný. Skontrolujte nastavenia a skúste znova.";
 "transcription.error.providerNotAvailable.provider" = "%@ nie je dostupný. Skontrolujte nastavenia a skúste znova.";
 "transcription.error.providerNotAvailable.detail" = "%@ nie je dostupný: %@";
+"transcription.error.speechAsset.unsupported" = "Tento jazyk nie je podporovaný. Vyberte iný jazyk.";
+"transcription.error.speechAsset.installation" = "Nepodarilo sa nainštalovať súbory na rozpoznávanie reči. Skúste to znova.";
 "transcription.error.modelNotDownloaded" = "Najprv si stiahnite model";
 "transcription.error.modelNotDownloaded.modelAndMode" = "Režim %1$@ používa model %2$@, ktorý nie je stiahnutý. Stiahnite si ho v Knižnici modelov.";
 "transcription.error.modelNotDownloaded.model" = "Model %1$@ nie je stiahnutý. Stiahnite si ho v Knižnici modelov.";

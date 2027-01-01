@@ -165,9 +165,7 @@ final class LlamaServerController: ObservableObject {
     /// termination handler and the residency eviction compare against it too.
     private var launchGeneration: UInt64 = 0
     private var missingDependencyHinted = false
-    private var recentRuntimeLines: [String] = []
     private var lastHealthStatusCode: Int?
-    private var lastHealthResponseSnippet: String?
 
     private var currentConfiguration: Configuration = .default
     private var currentModelId: String?
@@ -260,31 +258,19 @@ final class LlamaServerController: ObservableObject {
 
     /// Ensures the llama-server is running with the given model file.
     /// Use this overload when the caller has already resolved the model (e.g. Qwen models).
+    ///
+    /// OWNERSHIP. This start owns the runtime, its state and its residency
+    /// only while `generation` is current. Any stop() — a mode change, a
+    /// newer ensureRunning (which stops first), memory pressure — bumps
+    /// `launchGeneration`, and from then on that call owns them. The value
+    /// is read before the first suspension point and re-checked after every
+    /// await below, so a superseded start never launches, never writes
+    /// `.ready`/`.failed`, and never registers residency.
     func ensureRunning(modelId: String, modelURL: URL, configuration: Configuration = .default) async throws -> String {
         #if DEBUG
         let configuration = configurationOverrideForTesting ?? configuration
         #endif
-        // Runtime gate (not compile-time): on Intel the runtime can never run; under
-        // Rosetta on Apple Silicon the arm64 runtime can't load, so nudge a native
-        // relaunch rather than failing opaquely. `#if arch(arm64)` is kept as a final
-        // belt below — a non-arm64 build must never even attempt the launch.
-        switch SystemCapability.current {
-        case .supported:
-            break
-        case .needsNativeRelaunch:
-            logger.warning("Local runtime needs a native relaunch — running under Rosetta")
-            state = .failed("Relaunch natively")
-            throw Error.needsNativeRelaunch
-        case .unsupported:
-            logger.warning("Local runtime requires Apple Silicon — skipping on Intel")
-            state = .failed("Requires Apple Silicon")
-            throw Error.unsupportedArchitecture
-        }
-        #if !arch(arm64)
-        logger.warning("Local runtime build is not arm64 — skipping launch")
-        state = .failed("Requires Apple Silicon")
-        throw Error.unsupportedArchitecture
-        #endif
+        try checkRuntimeArchitecture()
 
         if currentModelURL == modelURL,
            currentConfiguration == configuration {
@@ -303,13 +289,6 @@ final class LlamaServerController: ObservableObject {
 
         stop(reason: .modeChanged)
 
-        // OWNERSHIP. This start owns the runtime, its state and its residency
-        // only while `generation` is current. Any stop() — a mode change, a
-        // newer ensureRunning (which stops first), memory pressure — bumps
-        // `launchGeneration`, and from then on that call owns them. The value
-        // is read before the first suspension point and re-checked after every
-        // await below, so a superseded start never launches, never writes
-        // `.ready`/`.failed`, and never registers residency.
         let generation = launchGeneration
 
         currentConfiguration = configuration
@@ -318,29 +297,12 @@ final class LlamaServerController: ObservableObject {
 
         state = .starting(modelId: modelId)
         logger.info("🚀 Launching runtime for model \(modelId, privacy: .public)")
-        logger.debug("Resolved runtime model path: \(modelURL.path, privacy: .public)")
 
         let executableURL: URL
         do {
             executableURL = try await runtimeManager.prepareExecutable(override: configuration.executableOverride)
         } catch let runtimeError as LlamaRuntimeManager.Error {
-            let failure: String
-            let error: Error
-            switch runtimeError {
-            case .executableNotFound:
-                logger.error("❌ Unable to locate llama-server executable")
-                failure = runtimeError.localizedDescription
-                error = .executableNotFound
-            case .runtimeMissingDependencies(let missing):
-                let missingFiles = missing.joined(separator: ", ")
-                logger.error("❌ Runtime missing dependencies: \(missingFiles, privacy: .public)")
-                failure = "Runtime missing dependencies: \(missingFiles)"
-                error = .launchFailed(failure)
-            case .copyFailed(let reason):
-                logger.error("❌ Runtime copy failed: \(reason, privacy: .public)")
-                failure = reason
-                error = .launchFailed(reason)
-            }
+            let (failure, error) = startFailure(for: runtimeError)
             if generation == launchGeneration {
                 failStart(failure)
             }
@@ -380,6 +342,17 @@ final class LlamaServerController: ObservableObject {
         }
 
         let ready = await waitForReadiness(host: configuration.host, port: configuration.port)
+        // A dyld failure can exit before the first health probe. Let the
+        // termination handler drain stderr before failStart cancels the readers.
+        if !ready, process === launched, !launched.isRunning {
+            let deadline = Date().addingTimeInterval(1)
+            while process === launched, !Task.isCancelled, Date() < deadline {
+                try? await Task.sleep(nanoseconds: 10_000_000)
+            }
+        }
+        if !ready, process === launched, !launched.isRunning {
+            stderrReader?.deliverPendingLines()
+        }
         // Both branches: a stop() or a newer start that ran during the wait owns
         // the process and the state now. Stopping here would kill the newer
         // launch, and `.ready`/`.failed` would overwrite its state.
@@ -388,18 +361,7 @@ final class LlamaServerController: ObservableObject {
             throw Error.healthCheckFailed
         }
         guard ready else {
-            // Keep the real reason. The termination handler ("Exit code N") or
-            // the stderr reader ("Missing runtime dependency") may have set it
-            // already; if the process has exited but its handler has not run
-            // yet, read the status here. Only a live runtime timed out.
-            let failure: String
-            if case .failed(let reason) = state {
-                failure = reason
-            } else if !launched.isRunning {
-                failure = "Exit code \(launched.terminationStatus)"
-            } else {
-                failure = "Timed out waiting for runtime"
-            }
+            let failure = readinessFailureReason(launched: launched)
             failStart(failure)
             throw Error.healthCheckFailed
         }
@@ -423,6 +385,67 @@ final class LlamaServerController: ObservableObject {
         }
         AppLogger.memory.info("model.load.cold id=\(Self.residencyId, privacy: .public) footprintMB=\(MemoryFootprint.currentMB(), privacy: .public)")
         return modelId
+    }
+
+    private func checkRuntimeArchitecture() throws {
+        // Runtime gate (not compile-time): on Intel the runtime can never run; under
+        // Rosetta on Apple Silicon the arm64 runtime can't load, so nudge a native
+        // relaunch rather than failing opaquely. `#if arch(arm64)` is kept as a final
+        // belt below — a non-arm64 build must never even attempt the launch.
+        switch SystemCapability.current {
+        case .supported:
+            break
+        case .needsNativeRelaunch:
+            logger.warning("Local runtime needs a native relaunch — running under Rosetta")
+            state = .failed("Relaunch natively")
+            throw Error.needsNativeRelaunch
+        case .unsupported:
+            logger.warning("Local runtime requires Apple Silicon — skipping on Intel")
+            state = .failed("Requires Apple Silicon")
+            throw Error.unsupportedArchitecture
+        }
+        #if !arch(arm64)
+        logger.warning("Local runtime build is not arm64 — skipping launch")
+        state = .failed("Requires Apple Silicon")
+        throw Error.unsupportedArchitecture
+        #endif
+    }
+
+    private func startFailure(for runtimeError: LlamaRuntimeManager.Error) -> (reason: String, error: Error) {
+        let failure: String
+        let error: Error
+        switch runtimeError {
+        case .executableNotFound:
+            logger.error("❌ Unable to locate llama-server executable")
+            failure = runtimeError.localizedDescription
+            error = .executableNotFound
+        case .runtimeMissingDependencies(let missing):
+            let missingFiles = missing.joined(separator: ", ")
+            logger.error("❌ Runtime missing dependencies: \(missingFiles, privacy: .public)")
+            failure = "Runtime missing dependencies: \(missingFiles)"
+            error = .launchFailed(failure)
+        case .copyFailed(let reason):
+            logger.error("❌ Runtime copy failed")
+            failure = reason
+            error = .launchFailed(reason)
+        }
+        return (failure, error)
+    }
+
+    private func readinessFailureReason(launched: Process) -> String {
+        // Keep the real reason. The termination handler ("Exit code N") or
+        // the stderr reader ("Missing runtime dependency") may have set it
+        // already; if the process has exited but its handler has not run
+        // yet, read the status here. Only a live runtime timed out.
+        let failure: String
+        if case .failed(let reason) = state {
+            failure = reason
+        } else if !launched.isRunning {
+            failure = "Exit code \(launched.terminationStatus)"
+        } else {
+            failure = "Timed out waiting for runtime"
+        }
+        return failure
     }
 
     /// Ends the current start as failed. stop() tears down whatever the start
@@ -491,9 +514,7 @@ final class LlamaServerController: ObservableObject {
         currentModelId = nil
         currentModelURL = nil
         missingDependencyHinted = false
-        recentRuntimeLines.removeAll()
         lastHealthStatusCode = nil
-        lastHealthResponseSnippet = nil
         state = .stopped
     }
 
@@ -663,9 +684,7 @@ final class LlamaServerController: ObservableObject {
         process.executableURL = executableURL
         process.arguments = arguments
         process.currentDirectoryURL = executableURL.deletingLastPathComponent()
-        recentRuntimeLines.removeAll()
         lastHealthStatusCode = nil
-        lastHealthResponseSnippet = nil
 
         // Runtime artifact validation is handled by runtimeManager.prepareExecutable()
         // which already ran before this point. No duplicate check needed here.
@@ -684,10 +703,6 @@ final class LlamaServerController: ObservableObject {
         environment["DYLD_LIBRARY_PATH"] = searchPaths.joined(separator: ":")
         #endif
         process.environment = environment
-
-        logger.debug("Runtime executable: \(executableURL.path, privacy: .public)")
-        logger.debug("Runtime working directory: \(process.currentDirectoryURL?.path ?? "<nil>", privacy: .public)")
-        logger.debug("Runtime launch arguments: \(arguments.joined(separator: " "), privacy: .public)")
 
         let stdoutPipe = Pipe()
         let stderrPipe = Pipe()
@@ -721,11 +736,11 @@ final class LlamaServerController: ObservableObject {
                 while readers.contains(where: { !$0.isFinished }), Date() < deadline {
                     try? await Task.sleep(nanoseconds: 50_000_000)
                 }
-                // Let the line deliveries the readers queued run first.
-                await Task.yield()
                 // The awaits are suspension points: stop() or a new launch may
                 // have run meanwhile, and then this exit is no longer current.
                 guard self.process === proc else { return }
+                // Consume queued output even if the main-actor delivery task has not run.
+                self.stderrReader?.deliverPendingLines()
                 readers.forEach { $0.cancel() }
                 self.stdoutReader = nil
                 self.stderrReader = nil
@@ -742,11 +757,14 @@ final class LlamaServerController: ObservableObject {
                         )
                         SentryService.capture(
                             error: error,
-                            message: "Local runtime terminated due to missing libmtmd.dylib",
+                            message: "Local runtime terminated due to a missing library",
                             tags: ["component": "LlamaRuntime", "severity": "fatal"]
                         )
                     }
-                    self.state = .failed("Exit code \(proc.terminationStatus)")
+                    // The stderr reader already named the cause; an exit code says less.
+                    self.state = .failed(self.missingDependencyHinted
+                        ? Self.missingDependencyReason
+                        : "Exit code \(proc.terminationStatus)")
                 }
                 self.process = nil
             }
@@ -755,7 +773,7 @@ final class LlamaServerController: ObservableObject {
         do {
             try process.run()
         } catch {
-            logger.error("❌ Failed to launch llama-server: \(error.localizedDescription, privacy: .public)")
+            logger.error("❌ Failed to launch llama-server: \(AppLogger.errorSummary(error), privacy: .public)")
             throw Error.launchFailed(error.localizedDescription)
         }
 
@@ -781,14 +799,10 @@ final class LlamaServerController: ObservableObject {
         savePIDFile()
 
         stdoutReader = RuntimeOutputReader(pipe: stdoutPipe, label: "stdout") { [weak self] lines in
-            Task { @MainActor in
-                self?.handleRuntimeOutput(lines, isStderr: false, generation: generation)
-            }
+            self?.handleRuntimeOutput(lines, isStderr: false, generation: generation)
         }
         stderrReader = RuntimeOutputReader(pipe: stderrPipe, label: "stderr") { [weak self] lines in
-            Task { @MainActor in
-                self?.handleRuntimeOutput(lines, isStderr: true, generation: generation)
-            }
+            self?.handleRuntimeOutput(lines, isStderr: true, generation: generation)
         }
         return process
     }
@@ -879,23 +893,13 @@ final class LlamaServerController: ObservableObject {
                     if let url {
                         var request = URLRequest(url: url)
                         request.httpMethod = "GET"
-                        let (data, response) = try await URLSession.shared.data(for: request)
+                        let (_, response) = try await URLSession.shared.data(for: request)
                         if let http = response as? HTTPURLResponse {
                             if http.statusCode != self.lastHealthStatusCode {
                                 self.lastHealthStatusCode = http.statusCode
-                                let snippet = String(data: data, encoding: .utf8)?
-                                    .trimmingCharacters(in: .whitespacesAndNewlines)
-                                if let snippet, !snippet.isEmpty {
-                                    self.lastHealthResponseSnippet = String(snippet.prefix(240))
-                                } else {
-                                    self.lastHealthResponseSnippet = nil
-                                }
                                 self.logger.debug(
-                                    "Runtime health status changed to \(http.statusCode, privacy: .public) for model \(self.currentModelId ?? "<unknown>", privacy: .public)"
+                                    "Runtime health status changed to \(http.statusCode, privacy: .public)"
                                 )
-                                if let snippet = self.lastHealthResponseSnippet {
-                                    self.logger.debug("Runtime health response: \(snippet, privacy: .public)")
-                                }
                             }
                             if http.statusCode == 200 {
                                 return true
@@ -904,13 +908,12 @@ final class LlamaServerController: ObservableObject {
                     }
                 } catch {
                     if self.process == nil || self.process?.isRunning == false {
-                        self.logger.error("Local runtime became unavailable during readiness polling: \(error.localizedDescription, privacy: .public)")
+                        self.logger.error("Local runtime became unavailable during readiness polling: \(AppLogger.errorSummary(error), privacy: .public)")
                         self.logCapturedRuntimeDiagnostics(reason: "runtime unavailable during readiness polling")
                         return false
                     }
                     if self.lastHealthStatusCode != nil {
                         self.lastHealthStatusCode = nil
-                        self.lastHealthResponseSnippet = nil
                         self.logger.debug("Runtime health probe fell back to connection errors while waiting for readiness")
                     }
                 }
@@ -922,22 +925,24 @@ final class LlamaServerController: ObservableObject {
         return await readinessTask?.value ?? false
     }
 
-    /// Handles lines a `RuntimeOutputReader` read from the launch that owned
-    /// `generation`. A launch that `stop()` has since replaced still has its
-    /// lines logged, but they no longer feed the diagnostics buffer or the
-    /// runtime state.
+    /// The `.failed` reason when dyld could not load one of the runtime's libraries.
+    private static let missingDependencyReason = "Missing runtime dependency"
+
+    /// True for the line dyld prints when it cannot load a library. It names the
+    /// versioned file (`@rpath/libmtmd.0.dylib`), and any of the llama.cpp
+    /// libraries can be the missing one. Keep the older diagnostics too (#1555).
+    nonisolated static func isMissingLibraryLine(_ line: String) -> Bool {
+        line.contains("Library not loaded") || line.contains("libmtmd.dylib") || line.contains("image not found")
+    }
+
+    /// The runtime can echo the full model path. Log only recognized failures.
     private func handleRuntimeOutput(_ lines: [String], isStderr: Bool, generation: UInt64) {
-        let level: OSLogType = isStderr ? .error : .debug
-        let source = isStderr ? "stderr" : "stdout"
+        guard generation == launchGeneration else { return }
         for message in lines {
-            logger.log(level: level, "[llama] \(message, privacy: .public)")
-            guard generation == launchGeneration else { continue }
-            captureRuntimeLine("[\(source)] \(message)")
-            if isStderr,
-               message.contains("libmtmd.dylib") || message.contains("image not found") {
+            if isStderr, Self.isMissingLibraryLine(message) {
                 if !missingDependencyHinted {
                     missingDependencyHinted = true
-                    logger.fault("Detected missing runtime dependency libmtmd.dylib")
+                    logger.fault("Detected missing runtime dependency")
                     let error = NSError(
                         domain: "com.hyperwhisper.app.runtime",
                         code: -1,
@@ -945,25 +950,18 @@ final class LlamaServerController: ObservableObject {
                     )
                     SentryService.capture(
                         error: error,
-                        message: "Local runtime reported missing libmtmd.dylib",
+                        message: "Local runtime reported a missing library",
                         tags: ["component": "LlamaRuntime", "severity": "fatal"]
                     )
-                    state = .failed("Missing runtime dependency")
+                    state = .failed(Self.missingDependencyReason)
                 }
             }
 
             if message.localizedCaseInsensitiveContains("error loading model") ||
                 message.localizedCaseInsensitiveContains("failed to load model") ||
                 message.localizedCaseInsensitiveContains("unknown model architecture") {
-                logger.error("Runtime model load diagnostic: \(message, privacy: .public)")
+                logger.error("Runtime reported a model load failure")
             }
-        }
-    }
-
-    private func captureRuntimeLine(_ line: String) {
-        recentRuntimeLines.append(line)
-        if recentRuntimeLines.count > 40 {
-            recentRuntimeLines.removeFirst(recentRuntimeLines.count - 40)
         }
     }
 
@@ -976,12 +974,6 @@ final class LlamaServerController: ObservableObject {
 
         if let status = lastHealthStatusCode {
             logger.error("Last health status: \(status, privacy: .public)")
-        }
-        if let snippet = lastHealthResponseSnippet {
-            logger.error("Last health response snippet: \(snippet, privacy: .public)")
-        }
-        if !recentRuntimeLines.isEmpty {
-            logger.error("Recent runtime output:\n\(self.recentRuntimeLines.joined(separator: "\n"), privacy: .public)")
         }
     }
 
@@ -1151,7 +1143,7 @@ final class LlamaServerController: ObservableObject {
             try data.write(to: pidFileURL, options: .atomic)
             logger.debug("📝 Saved PID \(pid) to tracking file")
         } catch {
-            logger.warning("Failed to save PID file: \(error.localizedDescription, privacy: .public)")
+            logger.warning("Failed to save PID file: \(AppLogger.errorSummary(error), privacy: .public)")
         }
         #endif
     }
@@ -1166,7 +1158,7 @@ final class LlamaServerController: ObservableObject {
                 logger.debug("🗑️ Removed PID tracking file")
             }
         } catch {
-            logger.warning("Failed to remove PID file: \(error.localizedDescription, privacy: .public)")
+            logger.warning("Failed to remove PID file: \(AppLogger.errorSummary(error), privacy: .public)")
         }
         #endif
     }
@@ -1203,9 +1195,28 @@ private final class RuntimeOutputReader: @unchecked Sendable {
     private var finished = false
     /// Bytes after the last newline. Touched only on the source's queue.
     private var partialLine: [UInt8] = []
-    private let onLines: @Sendable ([String]) -> Void
+    private let onLines: @MainActor @Sendable ([String]) -> Void
+    private var pendingLines: [String] = []
 
-    init(pipe: Pipe, label: String, onLines: @escaping @Sendable ([String]) -> Void) {
+    private func enqueue(_ lines: [String]) {
+        lock.lock()
+        let needsDelivery = pendingLines.isEmpty
+        pendingLines.append(contentsOf: lines)
+        lock.unlock()
+        if needsDelivery {
+            Task { @MainActor [weak self] in self?.deliverPendingLines() }
+        }
+    }
+
+    @MainActor func deliverPendingLines() {
+        lock.lock()
+        let lines = pendingLines
+        pendingLines.removeAll()
+        lock.unlock()
+        if !lines.isEmpty { onLines(lines) }
+    }
+
+    init(pipe: Pipe, label: String, onLines: @escaping @MainActor @Sendable ([String]) -> Void) {
         self.onLines = onLines
         let queue = DispatchQueue(label: "com.hyperwhisper.llama-server.\(label)")
         let descriptor = pipe.fileHandleForReading.fileDescriptor
@@ -1271,7 +1282,7 @@ private final class RuntimeOutputReader: @unchecked Sendable {
         }
         lines.removeAll { $0.isEmpty }
         if !lines.isEmpty {
-            onLines(lines)
+            enqueue(lines)
         }
     }
 
@@ -1280,7 +1291,7 @@ private final class RuntimeOutputReader: @unchecked Sendable {
             let tail = Self.decode(partialLine)
             partialLine.removeAll()
             if !tail.isEmpty {
-                onLines([tail])
+                enqueue([tail])
             }
         }
         cancel()

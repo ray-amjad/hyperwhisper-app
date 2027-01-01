@@ -27,6 +27,7 @@ struct PasteOutcomeReportingTests {
         #expect(AccessibilityHelper.PasteOutcome.noAccessibilityPermission.rawValue == "no_accessibility_permission")
         #expect(AccessibilityHelper.PasteOutcome.targetLost.rawValue == "target_lost")
         #expect(AccessibilityHelper.PasteOutcome.targetUnknown.rawValue == "target_unknown")
+        #expect(AccessibilityHelper.PasteOutcome.targetNotFrontmost.rawValue == "target_not_frontmost")
         #expect(AccessibilityHelper.PasteOutcome.secureField.rawValue == "secure_field")
         #expect(AccessibilityHelper.PasteOutcome.noFocusedField.rawValue == "no_focused_field")
         #expect(AccessibilityHelper.PasteOutcome.cancelled.rawValue == "cancelled")
@@ -151,6 +152,7 @@ struct PasteOutcomeReportingTests {
         #expect(AccessibilityHelper.PasteOutcome.success.isReportable == false)
         #expect(AccessibilityHelper.PasteOutcome.secureField.isReportable == false)
         #expect(AccessibilityHelper.PasteOutcome.noFocusedField.isReportable == false)
+        #expect(AccessibilityHelper.PasteOutcome.targetNotFrontmost.isReportable == false)
         #expect(AccessibilityHelper.PasteOutcome.cancelled.isReportable == false)
         #expect(AccessibilityHelper.PasteOutcome.suppressed.isReportable == false)
     }
@@ -184,6 +186,7 @@ struct PasteOutcomeReportingTests {
         #expect(AccessibilityHelper.PasteOutcome.noAccessibilityPermission.withholdsTextOnPurpose == false)
         #expect(AccessibilityHelper.PasteOutcome.targetLost.withholdsTextOnPurpose == false)
         #expect(AccessibilityHelper.PasteOutcome.targetUnknown.withholdsTextOnPurpose == false)
+        #expect(AccessibilityHelper.PasteOutcome.targetNotFrontmost.withholdsTextOnPurpose == false)
         #expect(AccessibilityHelper.PasteOutcome.noFocusedField.withholdsTextOnPurpose == false)
         #expect(AccessibilityHelper.PasteOutcome.cancelled.withholdsTextOnPurpose == false)
         #expect(AccessibilityHelper.PasteOutcome.commandFailed.withholdsTextOnPurpose == false)
@@ -305,6 +308,106 @@ struct PasteOutcomeReportingTests {
             #expect(helper.activeRestorationWorkItem == nil)
             #expect(NSPasteboard.general.string(forType: .string) == transcript)
             #expect(helper.keptClipboardSnapshotChangeCount == NSPasteboard.general.changeCount)
+        }
+    }
+    #endif
+
+    // MARK: - #2716: a target that did not come forward
+
+    /// A different instance of the same app must also block the paste.
+    @Test func onlyAVerifiedFrontmostPIDAllowsPaste() {
+        func blocks(_ target: (pid_t, String?), front: (pid_t?, String?)) -> Bool {
+            AccessibilityHelper.isAnotherApp(targetPID: target.0, targetBundleID: target.1,
+                                             frontmostPID: front.0, frontmostBundleID: front.1)
+        }
+        #expect(blocks((10, "com.example.notes"), front: (20, "com.example.finder")))
+        #expect(blocks((10, "com.example.notes"), front: (20, "com.example.notes")))
+        #expect(blocks((10, nil), front: (20, "com.example.finder")))
+        #expect(blocks((10, "com.example.notes"), front: (20, nil)))
+        // A frontmost app whose LaunchServices record lost its PID still has a name.
+        #expect(blocks((10, "com.example.notes"), front: (nil, "com.example.finder")))
+
+        #expect(!blocks((10, "com.example.notes"), front: (10, "com.example.notes")))
+        #expect(!blocks((10, nil), front: (10, nil)))
+        #expect(blocks((10, "com.example.notes"), front: (nil, "com.example.notes")))
+        #expect(blocks((10, "com.example.notes"), front: (nil, nil)))
+    }
+
+    #if DEBUG
+    /// #2716: the target runs but another app stays frontmost. The run must stop
+    /// before the focus check (which would read the wrong app), report "not
+    /// pasted" and leave the text on the clipboard with no restore armed. The
+    /// delivery gate is shut, so even the old code sends no keystroke here.
+    @Test(.restoreClipboardIsOn, .sentryIsOff)
+    func targetThatStaysBehindIsRefusedAndKeepsTheTranscript() async throws {
+        let helper = AccessibilityHelper.shared
+        let probe = CanPasteProbe()
+        let transcript = "target stayed behind transcript #2716"
+
+        try await withSavedPasteState(deliverySuppressed: true,
+                                      requireAccessibilityUntrusted: false) {
+            helper.frontmostAppOverrideForTesting = { (pid: 1, bundleID: "com.example.hyperwhisper-tests.third-app") }
+            helper.canPasteOverrideForTesting = {
+                probe.calls += 1
+                return true
+            }
+
+            let result = await pasteIntoThisProcess(transcript)
+
+            let refused: Bool
+            if case .noFocusedField = result { refused = true } else { refused = false }
+            #expect(refused, "expected the refusal (.noFocusedField), got \(result)")
+            #expect(probe.calls == 0, "the run went on to paste into the app in front")
+            #expect(helper.activeRestorationWorkItem == nil)
+            #expect(NSPasteboard.general.string(forType: .string) == transcript)
+            #expect(helper.keptClipboardSnapshotChangeCount == NSPasteboard.general.changeCount)
+        }
+    }
+
+    @Test(.restoreClipboardIsOn, .sentryIsOff)
+    func anotherAppTakingFocusBeforeTheKeystrokeIsRefused() async throws {
+        let helper = AccessibilityHelper.shared
+        try await withSavedPasteState(deliverySuppressed: true, requireAccessibilityUntrusted: false) {
+            helper.canPasteOverrideForTesting = {
+                helper.frontmostAppOverrideForTesting = { (pid: 1, bundleID: "com.example.third-app") }
+                return true
+            }
+            let result = await pasteIntoThisProcess("focus changed")
+            guard case .noFocusedField = result else {
+                Issue.record("Expected refusal after the target lost focus, got \(result)")
+                return
+            }
+            #expect(helper.activeRestorationWorkItem == nil)
+            #expect(NSPasteboard.general.string(forType: .string) == "focus changed")
+        }
+    }
+
+    /// A target that comes forward after its settle still gets the paste: the run
+    /// goes on to the focus check.
+    @Test(.restoreClipboardIsOn, .sentryIsOff)
+    func targetThatComesForwardLateIsNotRefused() async throws {
+        let helper = AccessibilityHelper.shared
+        let probe = CanPasteProbe()
+        let reads = CanPasteProbe()
+
+        try await withSavedPasteState(deliverySuppressed: true,
+                                      requireAccessibilityUntrusted: false) {
+            helper.frontmostAppOverrideForTesting = {
+                reads.calls += 1
+                if reads.calls < 3 {
+                    return (pid: 1, bundleID: "com.example.hyperwhisper-tests.third-app")
+                }
+                return (pid: ProcessInfo.processInfo.processIdentifier, bundleID: NSRunningApplication.current.bundleIdentifier)
+            }
+            helper.canPasteOverrideForTesting = {
+                probe.calls += 1
+                return false
+            }
+
+            _ = await pasteIntoThisProcess("late target transcript #2716")
+
+            #expect(reads.calls == 3)
+            #expect(probe.calls > 0, "a target that came forward was refused")
         }
     }
     #endif
@@ -1032,6 +1135,7 @@ struct PasteOutcomeReportingTests {
         defer {
             helper.pastePermissionOverrideForTesting = nil
             helper.canPasteOverrideForTesting = nil
+            helper.frontmostAppOverrideForTesting = nil
             helper.cancelPendingClipboardRestoration()
             helper.currentPasteTask = nil
             helper.originalClipboardData = savedOriginal
@@ -1056,6 +1160,11 @@ struct PasteOutcomeReportingTests {
         // the drop the tests above expect.
         helper.isInRecordingSession = false
         helper.pastePermissionOverrideForTesting = true
+        // These tests paste into this process, which need not be frontmost on the
+        // Mac that runs them (#2716).
+        helper.frontmostAppOverrideForTesting = {
+            (pid: ProcessInfo.processInfo.processIdentifier, bundleID: NSRunningApplication.current.bundleIdentifier)
+        }
         TextDeliveryGate.setSuppressed(deliverySuppressed)
 
         try await body()

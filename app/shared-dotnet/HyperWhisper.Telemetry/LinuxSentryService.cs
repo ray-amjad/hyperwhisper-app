@@ -484,6 +484,9 @@ internal sealed class SentryTelemetryBackend : ITelemetryBackend
         // half of #932). The IP still goes, so Sentry's per-issue user count holds.
         options.IsEnvironmentUser = false;
 
+        // Transactions skip beforeSend, so prevent the SDK from using the machine name.
+        options.ServerName = "[redacted]";
+
         options.AttachStacktrace = configuration.AttachStacktrace;
         options.MaxBreadcrumbs = configuration.MaxBreadcrumbs;
         options.SetBeforeSend((sentryEvent, _) => LinuxSentryEventSanitizer.SanitizeEvent(sentryEvent));

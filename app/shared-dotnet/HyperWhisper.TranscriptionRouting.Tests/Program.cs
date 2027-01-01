@@ -829,12 +829,12 @@ static void TestDefaultModelVectors()
     Assert(File.Exists(path), $"default-model-vectors.json not found at {path}");
     using var document = JsonDocument.Parse(File.ReadAllText(path));
     var rows = document.RootElement.GetProperty("providers").EnumerateArray().ToArray();
-    Assert(rows.Length >= 12, "default-model vectors look truncated");
+    Assert(rows.Length >= 13, "default-model vectors look truncated");
 
     foreach (var row in rows)
     {
         var identifier = row.GetProperty("providerIdentifier").GetString()!;
-        var entryId = row.GetProperty("catalogEntryId").GetString()!;
+        var entryId = row.GetProperty("catalogEntryId").GetString() ?? identifier;
         var want = row.GetProperty("defaultModelId").GetString()!;
 
         Assert(ModeAwareTranscriptionRouter.TryMapProvider(identifier, out var provider),
@@ -842,18 +842,14 @@ static void TestDefaultModelVectors()
         Assert(ModeAwareTranscriptionRouter.DefaultCloudModelId(provider) == want,
             $"{entryId}: the portable head's default model is not '{want}'");
 
-        // The blank-model mode write path is what actually reaches a user: a
-        // Local API mode write and a backup restore both leave the column empty.
-        //
-        // No `|| provider == HyperWhisperCloud` escape hatch. Every row in the
-        // file is a BYOK entry — HyperWhisper Cloud selects by accuracy tier,
-        // not by a model id, and is excluded from the vectors on purpose (see
-        // the file's `notInCatalog` note and issue #600). An OR arm that is
-        // unreachable today would quietly disarm this assertion for the one row
-        // most likely to be added to the file by someone who did not read that
-        // note, so the exclusion is enforced here instead.
-        Assert(provider != CloudTranscriptionProvider.HyperWhisperCloud,
-            $"{entryId}: HyperWhisper Cloud selects by accuracy tier, not by a default model id — see issue #600");
+        if (provider == CloudTranscriptionProvider.HyperWhisperCloud)
+        {
+            // The stored default and the legacy Windows spelling both dispatch by tier.
+            foreach (var stored in new[] { want, "default" })
+                Assert(ModeAwareTranscriptionRouter.DispatchedCloudModelId(provider, "elevenLabsScribeV2", stored) == "scribe_v2",
+                    "HyperWhisper Cloud must dispatch the tier model");
+            continue;
+        }
         Assert(ModeAwareTranscriptionRouter.DispatchedCloudModelId(provider, null, null) == want,
             $"{entryId}: a blank model column does not dispatch '{want}'");
     }

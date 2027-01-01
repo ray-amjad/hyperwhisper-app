@@ -126,7 +126,8 @@ await Check("files opened before the app is ready wait, then run in order; other
     await queue.DrainTask;
 
     Assert(done.SequenceEqual([InFolder("first.wav"), InFolder("second.m4a")]), $"ran [{string.Join(" | ", done)}]");
-    Assert(LoggingService.Lines.Any(line => line.Contains("readme.txt")), "the dropped file was not logged");
+    Assert(LoggingService.Lines.Any(line => line.Contains("ignored unsupported file")), "the dropped file was not logged");
+    Assert(!LoggingService.Lines.Any(line => line.Contains("readme")), "a log line holds the file name");
     Assert(!LoggingService.Lines.Any(line => line.Contains("hw private folder")), "a log line holds the full path");
 });
 

@@ -352,6 +352,8 @@
 "settings.shortcuts.pushToTalk.mode.disabled" = "Inaktiverad";
 "settings.shortcuts.pushToTalk.mode.fn" = "FN-tangent";
 "settings.shortcuts.pushToTalk.mode.control" = "Ctrl-tangent";
+"settings.shortcuts.pushToTalk.mode.rightCommand" = "Höger kommandotangent";
+"settings.shortcuts.pushToTalk.holdRightCommand" = "Håll ned höger kommandotangent";
 "settings.shortcuts.pushToTalk.mode.custom" = "Anpassad genväg";
 
 "settings.shortcuts.pushToTalk.doublePress.title" = "Dubbelklicka för att låsa inspelning";
@@ -509,7 +511,7 @@
 "onboarding.tryIt.note" = "Slå på Tillgänglighet senare så hamnar texten vid markören istället.";
 "onboarding.tryIt.listening" = "Lyssnar";
 "onboarding.tryIt.empty" = "Inget än. Starta en inspelning för att se texten hamna här.";
-"onboarding.tryIt.transcriptMeta" = "%1$d ord · %2$@";
+"onboarding.tryIt.transcriptMeta" = "Ord: %1$d · %2$@";
 "onboarding.tryIt.trySaying" = "Prova att säga";
 "onboarding.tryIt.sampleLine" = "”HyperWhisper omvandlar det jag säger till text, precis där jag skriver.”";
 "onboarding.tryIt.detail" = "Tryck på genvägen, säg raden, tryck igen.";
@@ -902,6 +904,8 @@ Uppdatera dessa lägen för att använda en annan modell innan du raderar.";
 "transcription.error.providerNotAvailable" = "Transkriptionsleverantören är inte tillgänglig. Kontrollera dina inställningar och försök igen.";
 "transcription.error.providerNotAvailable.provider" = "%@ är inte tillgänglig. Kontrollera dina inställningar och försök igen.";
 "transcription.error.providerNotAvailable.detail" = "%@ är inte tillgänglig: %@";
+"transcription.error.speechAsset.unsupported" = "Det här språket stöds inte. Välj ett annat språk.";
+"transcription.error.speechAsset.installation" = "Det gick inte att installera resurserna för taligenkänning. Försök igen.";
 "transcription.error.modelNotDownloaded" = "Ladda ner en modell först";
 "transcription.error.modelNotDownloaded.modelAndMode" = "%1$@ använder %2$@, som inte är nedladdad. Ladda ner den i Modellbibliotek.";
 "transcription.error.modelNotDownloaded.model" = "%1$@ är inte nedladdad. Ladda ner den i Modellbibliotek.";

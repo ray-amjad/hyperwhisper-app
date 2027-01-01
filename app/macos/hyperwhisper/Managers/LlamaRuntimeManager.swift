@@ -94,7 +94,7 @@ final class LlamaRuntimeManager {
 
         // Step 1: Check override
         if let override, fileManager.isExecutableFile(atPath: override.path) {
-            logger.info("Using override executable at \(override.path, privacy: .public)")
+            logger.info("Using override executable")
             return override
         }
 
@@ -103,7 +103,7 @@ final class LlamaRuntimeManager {
            fileManager.isExecutableFile(atPath: bundled.path) {
             // Validate that the required shared libraries are present alongside
             if validateRuntime(at: bundled) {
-                logger.info("Using bundled llama-server at \(bundled.path, privacy: .public)")
+                logger.info("Using bundled llama-server")
                 return bundled
             } else {
                 // Bundled runtime is incomplete, try to copy to Application Support
@@ -114,7 +114,7 @@ final class LlamaRuntimeManager {
         // Step 3: Check Application Support for existing installation
         if fileManager.isExecutableFile(atPath: executableURL.path) {
             if validateRuntime(at: executableURL) {
-                logger.info("Using cached llama-server at \(self.executableURL.path, privacy: .public)")
+                logger.info("Using cached llama-server")
                 return executableURL
             }
             // Remove invalid installation
@@ -126,7 +126,7 @@ final class LlamaRuntimeManager {
         if let bundled = locateBundledExecutable() {
             try copyBundledRuntime(from: bundled)
             if validateRuntime(at: executableURL) {
-                logger.info("Installed llama-server to \(self.executableURL.path, privacy: .public)")
+                logger.info("Installed llama-server")
                 return executableURL
             }
             let missing = missingArtifacts(at: executableURL)

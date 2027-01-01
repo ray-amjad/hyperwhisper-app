@@ -179,20 +179,10 @@ public sealed class LiveOnboardingSourceCommitter : IOnboardingSourceCommitter
                 // Nothing was flagged default before, so remove what Apply created
                 // rather than leaving a synthetic default behind.
                 //
-                // JUDGED ON THE OUTCOME, not on the return value. DeleteMode
-                // answers false for three unrelated reasons and only one of them
-                // is a failed rollback:
-                //   * the row is already gone      - the goal is met, this is a pass
-                //   * it is the last remaining Mode - a deliberate refusal, but the
-                //     onboarding Mode IS still production state afterwards
-                //   * DbUpdateException            - a genuine failure
-                // So the question asked is "is the row still there?", which
-                // separates the first from the other two without teaching this
-                // method ModeService's reason codes. Dropping the answer
-                // altogether reported a clean deferral over a Mode the flow had
-                // created and could not remove, with the restore point discarded.
+                // An already absent row also counts as a successful rollback.
+                var deletion = _modes.DeleteMode(restore.ModeId);
                 if (!DeleteLeftNothingBehind(
-                        _modes.DeleteMode(restore.ModeId),
+                        deletion.IsSuccess && deletion.Value == ModeDeleteOutcome.Deleted,
                         () => _modes.GetMode(restore.ModeId) is not null))
                 {
                     LoggingService.Error(
@@ -241,15 +231,7 @@ public sealed class LiveOnboardingSourceCommitter : IOnboardingSourceCommitter
     }
 
     /// <summary>
-    /// Did the delete leave the Mode gone? The rollback's question, and NOT
-    /// "did DeleteMode return true".
-    ///
-    /// ModeService.DeleteMode answers false for three unrelated reasons: the row
-    /// was already gone (goal met), it is the last remaining Mode (a deliberate
-    /// refusal, but the onboarding Mode is still production state), and
-    /// DbUpdateException (a real failure). Only the first is a pass, and the row's
-    /// presence is what separates it - so this method needs none of ModeService's
-    /// reason codes.
+    /// Check the final state when the service did not delete the row.
     /// </summary>
     /// <param name="stillPresent">
     /// Deferred: it is a database read, and it is only worth doing on the false

@@ -61,7 +61,7 @@ internal static class ModelDownloader
         }
         catch (Exception ex)
         {
-            LoggingService.Warn($"{ownerName}: Disk space check failed: {ex.Message}");
+            LoggingService.Warn($"{ownerName}: Disk space check failed: {ex.GetType().Name}");
             return Result.Success();
         }
     }
@@ -91,7 +91,7 @@ internal static class ModelDownloader
                 attempt < MoveMaxAttempts &&
                 ex is IOException or UnauthorizedAccessException)
             {
-                LoggingService.Warn($"{ownerName}: Model finalization attempt {attempt} failed: {ex.Message}");
+                LoggingService.Warn($"{ownerName}: Model finalization attempt {attempt} failed: {ex.GetType().Name}");
                 await Task.Delay(TimeSpan.FromMilliseconds(250 * attempt), cancellationToken);
             }
         }

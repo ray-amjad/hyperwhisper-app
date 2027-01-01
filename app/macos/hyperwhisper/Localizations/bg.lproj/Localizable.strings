@@ -352,6 +352,8 @@
 "settings.shortcuts.pushToTalk.mode.disabled" = "Деактивиран";
 "settings.shortcuts.pushToTalk.mode.fn" = "FN Key";
 "settings.shortcuts.pushToTalk.mode.control" = "Control Key";
+"settings.shortcuts.pushToTalk.mode.rightCommand" = "Десен клавиш Command";
+"settings.shortcuts.pushToTalk.holdRightCommand" = "Задръжте десния Command";
 "settings.shortcuts.pushToTalk.mode.custom" = "Потребителска комбинация";
 
 "settings.shortcuts.pushToTalk.doublePress.title" = "Двойно натискане за заключване на записа";
@@ -509,7 +511,7 @@
 "onboarding.tryIt.note" = "Включи Достъпност по-късно и текстът ще се появява направо при курсора ти.";
 "onboarding.tryIt.listening" = "Слуша";
 "onboarding.tryIt.empty" = "Все още нищо. Започни запис, за да видиш текста тук.";
-"onboarding.tryIt.transcriptMeta" = "%1$d думи · %2$@";
+"onboarding.tryIt.transcriptMeta" = "Думи: %1$d · %2$@";
 "onboarding.tryIt.trySaying" = "Опитай да кажеш";
 "onboarding.tryIt.sampleLine" = "„HyperWhisper превръща казаното от мен в текст, точно там, където пиша.“";
 "onboarding.tryIt.detail" = "Натисни клавишната комбинация, кажи реда, натисни отново.";
@@ -902,6 +904,8 @@
 "transcription.error.providerNotAvailable" = "Доставчикът за транскрипция не е наличен. Проверете настройките си и опитайте отново.";
 "transcription.error.providerNotAvailable.provider" = "%@ не е наличен. Проверете настройките си и опитайте отново.";
 "transcription.error.providerNotAvailable.detail" = "%@ не е наличен: %@";
+"transcription.error.speechAsset.unsupported" = "Този език не се поддържа. Изберете друг език.";
+"transcription.error.speechAsset.installation" = "Ресурсите за разпознаване на реч не можаха да се инсталират. Опитайте отново.";
 "transcription.error.modelNotDownloaded" = "Моля, първо изтеглете модел";
 "transcription.error.modelNotDownloaded.modelAndMode" = "Режимът %1$@ използва модела %2$@, който не е изтеглен. Изтеглете го от Библиотека с модели.";
 "transcription.error.modelNotDownloaded.model" = "Моделът %1$@ не е изтеглен. Изтеглете го от Библиотека с модели.";

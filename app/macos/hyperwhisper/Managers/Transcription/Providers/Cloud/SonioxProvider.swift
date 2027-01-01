@@ -244,7 +244,7 @@ class SonioxProvider: TranscriptionProvider {
             } catch is CancellationError {
                 throw CancellationError()
             } catch {
-                AppLogger.network.warning("Soniox poll network error (non-fatal) · attempt=\(attempt + 1, privacy: .public) · error=\(error.localizedDescription, privacy: .public)")
+                AppLogger.network.warning("Soniox poll network error (non-fatal) · attempt=\(attempt + 1, privacy: .public) · error=\(AppLogger.errorSummary(error), privacy: .public)")
             }
 
             try await Task.sleep(nanoseconds: Constants.pollIntervalNanoseconds)
@@ -282,7 +282,7 @@ class SonioxProvider: TranscriptionProvider {
                 AppLogger.network.warning("Soniox cleanup failed · id=\(id, privacy: .private) · status=\(response.status, privacy: .public)")
             }
         } catch {
-            AppLogger.network.warning("Soniox cleanup request failed · id=\(id, privacy: .private) · error=\(error.localizedDescription, privacy: .public)")
+            AppLogger.network.warning("Soniox cleanup request failed · id=\(id, privacy: .private) · error=\(AppLogger.errorSummary(error), privacy: .public)")
         }
     }
 
@@ -294,7 +294,7 @@ class SonioxProvider: TranscriptionProvider {
                 AppLogger.network.warning("Soniox file cleanup failed · id=\(id, privacy: .private) · status=\(response.status, privacy: .public)")
             }
         } catch {
-            AppLogger.network.warning("Soniox file cleanup request failed · id=\(id, privacy: .private) · error=\(error.localizedDescription, privacy: .public)")
+            AppLogger.network.warning("Soniox file cleanup request failed · id=\(id, privacy: .private) · error=\(AppLogger.errorSummary(error), privacy: .public)")
         }
     }
 

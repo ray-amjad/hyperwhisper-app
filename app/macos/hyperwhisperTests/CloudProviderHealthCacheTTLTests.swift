@@ -381,7 +381,7 @@ struct CloudProviderHealthCacheTTLTests {
             TranscriptionError.insufficientCredits(remaining: 0, required: 10),
             TranscriptionError.rateLimited(retryAfter: 5),
             TranscriptionError.transientNetwork(details: "No internet connection"),
-            TranscriptionError.noSpeechDetected,
+            TranscriptionError.noSpeechDetected(),
             TranscriptionError.invalidRequest,
             TranscriptionError.invalidResponse(details: "bad json"),
             TranscriptionError.serverError(statusCode: 404, message: "Not Found"),

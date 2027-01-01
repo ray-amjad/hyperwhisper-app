@@ -36,7 +36,7 @@ extension BackupManager {
                 outcome.failed.append(provider)
                 // PRIVACY: the provider name and the error only. NEVER the key.
                 let providerName = provider.displayName
-                AppLogger.settings.error("Backup import: could not save the \(providerName, privacy: .public) API key to the Keychain: \(error.localizedDescription, privacy: .public)")
+                AppLogger.settings.error("Backup import: could not save the \(providerName, privacy: .public) API key to the Keychain: \(AppLogger.errorSummary(error), privacy: .public)")
             }
         }
         return outcome

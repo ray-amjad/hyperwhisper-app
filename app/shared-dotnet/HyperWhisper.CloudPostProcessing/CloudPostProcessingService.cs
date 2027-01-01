@@ -249,9 +249,6 @@ public sealed class CloudPostProcessingService : IDisposable
         string corrected;
         try
         {
-            // The hosted contract already validates provider termination and
-            // strips the wrapper markers. Do NOT apply the provider-native
-            // wrapper contract a second time on this normalized response.
             corrected = LlmPostProcessing.ParseHyperWhisperCloudResponse(responseJson);
         }
         catch (PortableLlmRequestException)
@@ -259,6 +256,12 @@ public sealed class CloudPostProcessingService : IDisposable
             return CloudPostProcessingResult.Failed(
                 transcript, CloudPostProcessingFailureCode.RejectedResponse,
                 "HyperWhisper Cloud returned an invalid response.");
+        }
+        if (!SharedCoreBridge.AcceptsHostedCorrection(transcript, corrected))
+        {
+            return CloudPostProcessingResult.Failed(
+                transcript, CloudPostProcessingFailureCode.RejectedResponse,
+                "The post-processing provider response was rejected.");
         }
         // `ModelHeader` is the `X-LLM-Model` value actually sent — the same value
         // the macOS and Windows heads now report for this provider (#314). The

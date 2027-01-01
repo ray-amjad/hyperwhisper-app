@@ -3,7 +3,7 @@
 //!
 //! # The closed enum
 //!
-//! `mintlify-help/api-reference/local-api/overview.mdx` documents 14 codes and
+//! The Local API OpenAPI schema lists the allowed codes and
 //! macOS declares them as a Swift `Codable` enum. A `Codable` enum is closed:
 //! **a client that shares the macOS decoder fails to decode the whole envelope**
 //! when it meets a code that is not in the list — it does not get an unknown
@@ -13,7 +13,7 @@
 //!
 //! [`LocalApiErrorCode`] is that closed list, and it is the only way to name a
 //! code in this crate. There is no `Other(String)` variant, on purpose: adding
-//! one would let a head emit a fifteenth code again and the type would stop
+//! one would let a head emit an undocumented code and the type would stop
 //! being the contract.
 //!
 //! # The HTTP-200 rule
@@ -72,14 +72,16 @@ pub enum LocalApiErrorCode {
     RateLimited,
     /// The operation ran out of time, or the caller went away.
     Timeout,
+    /// A mode could not be saved or deleted.
+    WriteFailed,
 }
 
 /// Every code, in the order the docs and the macOS enum list them.
 ///
 /// The array is the enumeration the tests count and the FFI mirrors; keeping it
-/// next to the enum is what makes "the enum is closed at 14" checkable rather
+/// next to the enum is what makes "the enum is closed at 15" checkable rather
 /// than asserted in a comment.
-pub const ALL_ERROR_CODES: [LocalApiErrorCode; 14] = [
+pub const ALL_ERROR_CODES: [LocalApiErrorCode; 15] = [
     LocalApiErrorCode::ModelNotInstalled,
     LocalApiErrorCode::ModelNotFound,
     LocalApiErrorCode::EngineUnavailable,
@@ -94,6 +96,7 @@ pub const ALL_ERROR_CODES: [LocalApiErrorCode; 14] = [
     LocalApiErrorCode::InvalidRequest,
     LocalApiErrorCode::RateLimited,
     LocalApiErrorCode::Timeout,
+    LocalApiErrorCode::WriteFailed,
 ];
 
 impl LocalApiErrorCode {
@@ -115,11 +118,12 @@ impl LocalApiErrorCode {
             LocalApiErrorCode::InvalidRequest => "INVALID_REQUEST",
             LocalApiErrorCode::RateLimited => "RATE_LIMITED",
             LocalApiErrorCode::Timeout => "TIMEOUT",
+            LocalApiErrorCode::WriteFailed => "WRITE_FAILED",
         }
     }
 
     /// Parse a wire value back into the enum, or `None` when it is not one of
-    /// the 14.
+    /// the documented codes.
     ///
     /// This is what a conformance check runs: hand it every code a head emits
     /// and a `None` names a code that would break the macOS decoder.
@@ -166,7 +170,7 @@ impl FailureKind {
 pub struct Failure {
     /// Which HTTP status carries it.
     pub kind: FailureKind,
-    /// The wire code, always one of the 14.
+    /// The wire code, always one of the documented codes.
     pub code: LocalApiErrorCode,
     /// Human-readable, shown to the agent by an MCP wrapper.
     pub message: String,
@@ -308,7 +312,7 @@ mod tests {
 
     /// The wire values, spelled out once more so a rename of a Rust variant
     /// cannot silently rename a wire code.
-    const WIRE_VALUES: [&str; 14] = [
+    const WIRE_VALUES: [&str; 15] = [
         "MODEL_NOT_INSTALLED",
         "MODEL_NOT_FOUND",
         "ENGINE_UNAVAILABLE",
@@ -323,11 +327,12 @@ mod tests {
         "INVALID_REQUEST",
         "RATE_LIMITED",
         "TIMEOUT",
+        "WRITE_FAILED",
     ];
 
     #[test]
-    fn the_enum_is_the_documented_fourteen() {
-        assert_eq!(ALL_ERROR_CODES.len(), 14);
+    fn the_enum_matches_the_documented_codes() {
+        assert_eq!(ALL_ERROR_CODES.len(), 15);
         let wire: Vec<&str> = ALL_ERROR_CODES
             .iter()
             .map(|code| code.wire_value())
@@ -356,7 +361,7 @@ mod tests {
             "UNAUTHORIZED",
             "RECORDING_NOT_FOUND",
             // Declared on the .NET side and never emitted; it is not one of
-            // the 14 either, so it must stay unused.
+            // the documented codes either, so it must stay unused.
             "INTERNAL_ERROR",
             // Shape mistakes a head could make.
             "",

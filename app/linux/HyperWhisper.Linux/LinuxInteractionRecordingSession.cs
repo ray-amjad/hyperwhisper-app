@@ -34,7 +34,7 @@ internal sealed class LinuxInteractionRecordingSession : IInteractionRecordingSe
 
     // The in-progress status line this session writes. It is true only while a recording runs, so
     // ReleaseRecordingStatus puts "Ready" back when it is left after the end (#958).
-    private const string RecordingStatus = "Recording…";
+    internal const string RecordingStatus = "Recording…";
     internal const string BatchInjectionFailedStatus = "Transcription saved, but text injection failed";
 
     public LinuxInteractionRecordingSession(
@@ -89,8 +89,10 @@ internal sealed class LinuxInteractionRecordingSession : IInteractionRecordingSe
 
     /// <summary>PrepareAudio ran and no restore has taken it yet, true even before IsActive (#1038); or a restore that was
     /// taken is still waiting out its delay, which the quit must not outlive.</summary>
-    public bool HasAudioToRestore => Volatile.Read(ref _audioPrepared) != 0
+    public bool HasAudioToRestore => HasPreparedAudio
         || _services.AudioEnvironment is LinuxAudioEnvironmentService { HasPendingRestore: true };
+
+    internal bool HasPreparedAudio => Volatile.Read(ref _audioPrepared) != 0;
 
     public async ValueTask<PlatformResult> StartAsync(
         InteractionRecordingKind kind,
@@ -145,6 +147,7 @@ internal sealed class LinuxInteractionRecordingSession : IInteractionRecordingSe
             await _services.InsertionContext.GetCursorContextAsync(cancellationToken));
 
         var captured = await _contextCapture.CaptureAsync(_mode.EnableScreenOCR, cancellationToken: cancellationToken);
+        cancellationToken.ThrowIfCancellationRequested();
         _context = captured.Snapshot;
         if (captured.OcrFailure is not null)
         {
@@ -187,20 +190,58 @@ internal sealed class LinuxInteractionRecordingSession : IInteractionRecordingSe
         return PlatformResult.Success();
     }
 
-    public async ValueTask<InteractionStopOutcome> StopAsync(CancellationToken cancellationToken = default)
+    public ValueTask<InteractionStopOutcome> StopAsync(CancellationToken cancellationToken = default) =>
+        StopAsync(cancellationToken, null);
+
+    public ValueTask<InteractionStopOutcome> StopDictationAsync(LinuxInteractionCoordinator coordinator,
+        CancellationToken cancellationToken) => StopAsync(cancellationToken, null, coordinator);
+
+    // Keep the workflow's exact failure for the API, including account and cancellation errors.
+    internal Task<PortableTranscriptionResult>? TryStopFromApiAsync(
+        LinuxInteractionCoordinator coordinator, CancellationToken cancellationToken)
+    {
+        PortableTranscriptionResult? result = null;
+        var stop = coordinator.TryStopDictationAsync(
+            token => StopAsync(token, value => result = value, coordinator), cancellationToken);
+        return stop is null ? null : FinishAsync(stop);
+
+        async Task<PortableTranscriptionResult> FinishAsync(Task operation)
+        {
+            await operation.ConfigureAwait(false);
+            return result ?? PortableTranscriptionResult.Failed(PortableTranscriptionErrorCode.InvalidRequest, "No recording is active.");
+        }
+    }
+
+    private async ValueTask<InteractionStopOutcome> StopAsync(CancellationToken cancellationToken,
+        Action<PortableTranscriptionResult>? reportResult, LinuxInteractionCoordinator? coordinator = null)
     {
         // The "No sound from {mic}" clock stops with the capture, open session or not (#2411).
         _micSilence.Stop();
-        if (!IsActive) return new(PlatformResult.Failure("interaction.not_recording", "No transcription is active."), false);
+        if (!IsActive && coordinator?.ApiCancelRequested != true)
+            return new(PlatformResult.Failure("interaction.not_recording", "No transcription is active."), false);
         // The stop is under way from here, and the finally below clears it whatever throws (#2599).
         Volatile.Write(ref _finishing, true);
         Thread.MemoryBarrier();
         try
         {
             await ReportAsync(DiagnosticComponent.Transcription, DiagnosticOutcome.Started);
-            _overlay.Transcribing();
-            if (_viewModel.Settings.EnableSoundEffects) _ = _services.SoundEffects.Play(SoundEffect.RecordingStopped);
-            var result = await _workflow.StopAndTranscribeAsync(BuildRequest(), cancellationToken);
+            // Cancel already stopped capture. Don't stop a new recording or replace Cancelled with an error.
+            PortableTranscriptionResult result;
+            if (coordinator?.ApiCancelRequested == true)
+                result = PortableTranscriptionResult.Failed(PortableTranscriptionErrorCode.Cancelled, "Transcription was cancelled.");
+            else
+            {
+                _overlay.Transcribing();
+                if (_viewModel.Settings.EnableSoundEffects) _ = _services.SoundEffects.Play(SoundEffect.RecordingStopped);
+                result = await _workflow.StopAndTranscribeAsync(BuildRequest(), cancellationToken);
+            }
+            reportResult?.Invoke(result);
+            if (coordinator?.ApiCancelRequested == true && result.Failure?.Code == PortableTranscriptionErrorCode.Cancelled)
+            {
+                await ReportAsync(DiagnosticComponent.Transcription, DiagnosticOutcome.Cancelled);
+                _overlay.Cancelled();
+                return new(PlatformResult.Success(), false);
+            }
             var status = result.IsSuccess ? PlatformResult.Success()
                 : PlatformResult.Failure(FailureCodeFor(result.WorkflowErrorCode), result.Failure?.Message ?? "Transcription failed.");
             var outcome = InteractionStopOutcome.FromInjection(
@@ -222,7 +263,7 @@ internal sealed class LinuxInteractionRecordingSession : IInteractionRecordingSe
             {
                 await ReportAsync(DiagnosticComponent.Transcription, DiagnosticOutcome.Failed);
                 _overlay.Failed(LinuxRecordingOverlayErrorMapper.FromCode(
-                    outcome.Result.Error?.Code, transcription: true));
+                    outcome.Result.Error?.Code, transcription: true), result.CreditsCharged);
             }
             return outcome;
         }
@@ -257,13 +298,14 @@ internal sealed class LinuxInteractionRecordingSession : IInteractionRecordingSe
 
     public async ValueTask CancelAsync(CancellationToken cancellationToken = default)
     {
+        var fileTranscription = _workflow.IsTranscribingFile;
         _micSilence.Stop();
         await ReportAsync(DiagnosticComponent.Audio, DiagnosticOutcome.Cancelled);
-        _overlay.Cancelled();
+        _overlay.Cancelled(fileTranscription);
         try
         {
             await _workflow.CancelAsync();
-            _viewModel.Status.Success("Recording cancelled");
+            _viewModel.ShowCancellationStatus(fileTranscription);
         }
         finally
         {

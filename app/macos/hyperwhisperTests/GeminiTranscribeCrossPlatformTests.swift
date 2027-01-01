@@ -353,12 +353,8 @@ struct LiveOnlyCloudModelTests {
         #expect(!CloudSTTCatalog.isLiveOnlyModel(tier.defaultModelId))
     }
 
-    @Test("The editor's .onAppear clamp agrees with the model dropdown")
-    func theEditorClampMatchesThePickerItOffers() {
-        // The clamp and the picker read the same list. When they disagreed, a
-        // mode carrying the live-only id passed the clamp (it is in
-        // `tier.models`) and then matched no picker tag — a blank menu button on
-        // a mode whose every dictation 400s.
+    @Test("The editor accepts only dictation models from the saved tier")
+    func theEditorClampRespectsTheSavedTier() {
         let tier = CloudAccuracyTier.geminiTranscribe
         #expect(
             ModeEditorView.clampedCloudTranscriptionModel(
@@ -370,18 +366,18 @@ struct LiveOnlyCloudModelTests {
                 tier: tier, storedModelId: "gemini-3.5-transcribe"
             ) == "gemini-3.5-transcribe"
         )
-        // A sibling tier of the same company row is offered by the dropdown, so
-        // the clamp must leave it alone rather than reset it to the tier default.
-        let ownModelIds = Set(tier.dictationModels.map { $0.id })
-        if let sibling = tier.vendorGroupDictationModels.first(where: {
-            !ownModelIds.contains($0.id)
-        }) {
-            #expect(
-                ModeEditorView.clampedCloudTranscriptionModel(
-                    tier: tier, storedModelId: sibling.id
-                ) == sibling.id
-            )
-        }
+        let sibling = "gemini-3.8-flash"
+        #expect(tier.vendorGroupDictationModels.contains { $0.id == sibling })
+        #expect(
+            ModeEditorView.clampedCloudTranscriptionModel(
+                tier: tier, storedModelId: sibling
+            ) == tier.defaultModelId
+        )
+        #expect(
+            ModeEditorView.clampedCloudTranscriptionModel(
+                tier: .deepgramNova3, storedModelId: "nova-3-medical"
+            ) == "nova-3-medical"
+        )
     }
 }
 

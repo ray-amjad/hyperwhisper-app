@@ -335,7 +335,7 @@ struct SingleInstanceLockTests {
         let url = directory.appendingPathComponent("local-api.json")
         try Self.writePortFile(pid: 1, to: url)
 
-        #expect(LocalAPIServer.isProcessAlive(1))
+        #expect(DarwinProcess.isAlive(1))
         #expect(!LocalAPIServer.deletePortFileIfOwned(at: url, ownerPID: 4_242))
         #expect(FileManager.default.fileExists(atPath: url.path))
         let kept = try LocalAPIResponder.decoder.decode(LocalAPIPortFile.self, from: Data(contentsOf: url))
@@ -371,7 +371,7 @@ struct SingleInstanceLockTests {
         defer { try? FileManager.default.removeItem(at: directory) }
         let url = directory.appendingPathComponent("local-api.json")
         let dead = try Self.deadPID()
-        #expect(!LocalAPIServer.isProcessAlive(dead))
+        #expect(!DarwinProcess.isAlive(dead))
         try Self.writePortFile(pid: dead, to: url)
 
         #expect(LocalAPIServer.deletePortFileIfOwned(at: url, ownerPID: ProcessInfo.processInfo.processIdentifier))
@@ -388,12 +388,6 @@ struct SingleInstanceLockTests {
 
         #expect(LocalAPIServer.deletePortFileIfOwned(at: url, ownerPID: 4_242))
         #expect(!FileManager.default.fileExists(atPath: url.path))
-    }
-
-    @Test func aPidOfZeroOrBelowIsNotALiveProcess() {
-        #expect(!LocalAPIServer.isProcessAlive(0))
-        #expect(!LocalAPIServer.isProcessAlive(-1))
-        #expect(LocalAPIServer.isProcessAlive(ProcessInfo.processInfo.processIdentifier))
     }
 
     @MainActor

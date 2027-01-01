@@ -156,7 +156,7 @@ internal static class ApplicationControlDiagnostics
         new(@"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$", RegexOptions.CultureInvariant);
 
     private static readonly Regex QuotedExecutableName =
-        new(@"[\\/]([^\\/']{1,128}\.exe)'", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
+        new(@"'([^\r\n]{1,1024}?[\\/][^\\/']{1,128}\.exe)'", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
 
     private static readonly Regex QuotedLibraryName =
         new(@"'([^']{1,260})'", RegexOptions.CultureInvariant);
@@ -195,12 +195,15 @@ internal static class ApplicationControlDiagnostics
     /// the Windows account name. Returns <see cref="UnknownBlockedFile"/> when no
     /// name passes a strict file-name check.
     /// </summary>
-    internal static string DescribeBlockedAssembly(Exception exception)
+    internal static string DescribeBlockedAssembly(Exception exception) =>
+        SanitizeFileName(BlockedFileReference(exception));
+
+    private static string? BlockedFileReference(Exception exception)
     {
         var blocked = FindApplicationControlBlock(exception) ?? exception;
         try
         {
-            var raw = blocked switch
+            return blocked switch
             {
                 FileLoadException fileLoad => fileLoad.FileName,
                 FileNotFoundException fileNotFound => fileNotFound.FileName,
@@ -210,52 +213,120 @@ internal static class ApplicationControlDiagnostics
                 // after the colon is.
                 DllNotFoundException dllNotFound => ReadQuotedLibraryName(dllNotFound.Message),
                 // "An error occurred trying to start process '<path>' with working
-                // directory '<dir>'. ..." Only the .exe's own name, read back from its
-                // closing quote: a directory can hold an apostrophe (O'Brien).
+                // directory '<dir>'. ..." Match through an apostrophe in the directory.
                 Win32Exception win32 => ReadQuotedExecutableName(win32.Message),
                 _ => null,
             };
-
-            return SanitizeFileName(raw);
         }
         catch
         {
-            return UnknownBlockedFile;
+            return null;
         }
     }
 
-    /// <summary>
-    /// The one Sentry report for a block. Built only from the file name, the fixed
-    /// HRESULT, the stage and exception TYPE names: never a message, never a path,
-    /// so every OS language produces the same event and groups as one issue.
-    /// </summary>
+    // Never open a path from an exception. Resolve a validated leaf only in
+    // the installation, including the two workers' private directories.
+    private static string? InstalledBinary(Exception exception)
+    {
+        var raw = BlockedFileReference(exception);
+        var name = SanitizeFileName(raw);
+        if (name == UnknownBlockedFile || raw == null) return null;
+        try
+        {
+            var root = AppContext.BaseDirectory;
+            var folder = name.ToLowerInvariant() switch
+            {
+                "parakeet-engine.exe" => "parakeet-engine",
+                "hyperwhisper.whisperworker.exe" => "whisper-worker",
+                _ => "",
+            };
+            if (raw.IndexOfAny(['\\', '/']) >= 0)
+            {
+                if (!Path.IsPathFullyQualified(raw)) return null;
+                // The workers can ship their own copy of a DLL also present at the root.
+                var fullPath = Path.GetFullPath(raw);
+                string[] folders = ["", "parakeet-engine", "whisper-worker"];
+                folder = Array.Find(folders, candidate =>
+                    fullPath.Equals(Path.Combine(root, candidate, name), StringComparison.OrdinalIgnoreCase));
+                if (folder == null) return null;
+            }
+            var path = Path.Combine(root, folder, name);
+            if (folder.Length > 0 && File.GetAttributes(Path.GetDirectoryName(path)!).HasFlag(FileAttributes.ReparsePoint))
+                return null;
+            return (File.GetAttributes(path) & (FileAttributes.Directory | FileAttributes.ReparsePoint)) == 0 ? path : null;
+        }
+        catch { return null; }
+    }
+
+    private static string SmartAppControlState()
+    {
+        try
+        {
+            return Microsoft.Win32.Registry.GetValue(
+                @"HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\CI\Policy",
+                "VerifiedAndReputablePolicyState", null) switch
+            {
+                0 => "off", 1 => "enforce", 2 => "evaluation", _ => "unreadable",
+            };
+        }
+        catch { return "unreadable"; }
+    }
+
+    private static (int? Trust, string Zone) InspectBlockedFile(string path)
+    {
+        int? trust = null;
+        // VerifyTrust uses cached revocation data only. Zone.Identifier can
+        // include private URLs, so keep only the validated zone code.
+        try { trust = VerifyTrust(path); }
+        catch { /* The zone may still be readable. */ }
+        try
+        {
+            var (status, id) = ReadZoneId(path, bounded: true);
+            return (trust, id?.ToString(CultureInfo.InvariantCulture) ?? status);
+        }
+        catch { return (trust, "unreadable"); }
+    }
+
     internal static BlockReport BuildBlockReport(Exception exception, string stage)
     {
-        var blocked = FindApplicationControlBlock(exception) ?? exception;
-        var fileName = DescribeBlockedAssembly(exception);
-        var hresult = OptionalAssemblyGuard.DescribeHResult(ApplicationControlBlockedHResult);
-        var matchedBy = blocked is Win32Exception
-            ? "win32_error"
-            : blocked.HResult == ApplicationControlBlockedHResult ? "hresult" : "message_code";
+        var path = InstalledBinary(exception);
+        var fileName = Path.GetFileName(path) ?? UnknownBlockedFile;
+        int? trust = null;
+        var zone = "not_checked";
+        if (path != null)
+        {
+            // A slow trust provider must not hold up the startup error dialog.
+            var probe = Task.Run(() => InspectBlockedFile(path));
+            if (probe.Wait(TimeSpan.FromSeconds(2))) (trust, zone) = probe.Result;
+        }
+        stage = stage switch
+        {
+            "ui_startup" or "ui_running" or "database_init" or "non_ui_unhandled" or
+            "unobserved_task" or "whisper_worker_start" or "parakeet_daemon_start" => stage,
+            _ => "unknown",
+        };
 
         return new(
             "Application Control blocked a required file",
-            ["application-control", "blocked", fileName],
-            $"application-control:blocked:{fileName}",
+            ["application-control", "blocked", stage],
+            $"application-control:blocked:{stage}:{fileName}",
             new Dictionary<string, string>(StringComparer.Ordinal)
             {
                 ["component"] = "application_control",
                 ["diagnostic_name"] = "application_control_blocked",
+                ["blocked_authenticode_status"] = path == null ? "not_checked" : DescribeTrustStatus(trust),
+                ["blocked_winverifytrust_hresult"] = HResult(trust),
+                ["blocked_zone_id"] = zone,
+                ["smart_app_control_state"] = SmartAppControlState(),
+                // Windows ships Inno installers and unpacked builds.
+                ["install_kind"] = File.Exists(Path.Combine(AppContext.BaseDirectory, "unins000.dat")) ? "inno" : "portable",
                 ["blocked_file_name"] = fileName,
                 ["capture_stage"] = stage,
             },
             new Dictionary<string, object>(StringComparer.Ordinal)
             {
                 ["blocked_file_name"] = fileName,
-                ["blocked_hresult"] = hresult,
-                ["blocked_match"] = matchedBy,
-                ["blocked_exception_type"] = ExceptionType(blocked),
-                ["outer_exception_type"] = ExceptionType(exception),
+                ["blocked_hresult"] = BlockedHResultText,
                 ["capture_stage"] = stage,
             });
     }
@@ -287,8 +358,8 @@ internal static class ApplicationControlDiagnostics
 
         LoggingService.Error(
             $"ApplicationControlDiagnostics: Application Control blocked a required file " +
-            $"(file={report.Tags["blocked_file_name"]}, stage={stage}, " +
-            $"hresult={report.Extras["blocked_hresult"]}, match={report.Extras["blocked_match"]})");
+            $"(file={report.Tags["blocked_file_name"]}, stage={report.Tags["capture_stage"]}, " +
+            $"hresult={report.Extras["blocked_hresult"]})");
 
         try
         {
@@ -305,7 +376,7 @@ internal static class ApplicationControlDiagnostics
     }
 
     /// <summary>
-    /// Sends a block report to Sentry once per file per process. No setting is read
+    /// Sends a block report to Sentry once per stage and file per process. No setting is read
     /// here: SentryService is only initialized when the user opted in, and the
     /// opt-out shuts it down.
     /// </summary>
@@ -687,11 +758,12 @@ internal static class ApplicationControlDiagnostics
             dedupeKey: "application-control:classifier-load-failed");
     }
 
-    private static (string Status, int? ZoneId) ReadZoneId(string path)
+    private static (string Status, int? ZoneId) ReadZoneId(string path, bool bounded = false)
     {
         try
         {
             using var reader = new StreamReader(File.OpenRead(path + ":Zone.Identifier"));
+            if (bounded && reader.BaseStream.Length > 4096) return ("invalid", null);
             return ParseZoneId(reader);
         }
         catch (Exception exception) when (exception is FileNotFoundException or DirectoryNotFoundException)

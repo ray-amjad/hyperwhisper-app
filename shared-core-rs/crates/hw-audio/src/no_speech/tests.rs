@@ -139,24 +139,32 @@ fn the_non_silent_ratio_rounds_away_from_zero_at_a_midpoint() {
     assert_eq!(summary.non_silent_ratio, 0.0313);
 }
 
-/// A `NaN` sample poisons `sum_squares`; the summary must still be a reportable
-/// number rather than a `NaN` extra and a `"NaNdbfs"` tag.
+/// A head can still supply an invalid total directly to the summary.
 #[test]
 fn a_poisoned_sum_of_squares_floors_instead_of_propagating() {
-    let acc = accumulate(SignalAccumulation::default(), &[f32::NAN, 0.5]);
-    assert!(acc.sum_squares.is_nan());
-    let summary = summarize(acc);
+    let summary = summarize(SignalAccumulation {
+        sample_count: 2,
+        non_silent_count: 1,
+        sum_squares: f64::NAN,
+        peak: 0.5,
+    });
     assert_eq!(summary.rms_dbfs, MINIMUM_DBFS);
     assert_eq!(summary.peak_dbfs, -6.02);
 }
 
-/// The peak rule the heads must match: a non-finite sample is IGNORED, never
-/// taken as the peak. Written as `amplitude > peak` and not as a max-of-two
-/// helper, because C# `Math.Max` and Swift `max` propagate `NaN` — a head that
-/// reaches for the helper floors the peak to the silent floor and skips an
-/// event arm 4 would otherwise report. Position in the buffer must not matter.
 #[test]
-fn a_non_finite_sample_never_becomes_the_peak() {
+fn infinite_sample_does_not_floor_a_loud_clip() {
+    let mut samples = vec![0.5; 16_000];
+    samples[100] = f32::INFINITY;
+    let acc = accumulate(SignalAccumulation::default(), &samples);
+    assert_eq!(acc.peak, 0.5);
+    let summary = summarize(acc);
+    assert_eq!(summary.peak_dbfs, -6.02);
+    assert_eq!(summary.rms_dbfs, -6.02);
+}
+
+#[test]
+fn accumulate_ignores_non_finite_levels_anywhere_in_the_buffer() {
     for poison in [f32::NAN, f32::INFINITY, f32::NEG_INFINITY] {
         for samples in [
             [poison, 0.5, 0.25],
@@ -164,16 +172,13 @@ fn a_non_finite_sample_never_becomes_the_peak() {
             [0.25, 0.5, poison],
         ] {
             let acc = accumulate(SignalAccumulation::default(), &samples);
-            // An infinity is a real ordering, so it does become the peak; only
-            // `NaN` is unordered and therefore ignored. Either way the reported
-            // dBFS is finite, which is the property the heads must preserve.
-            if poison.is_nan() {
-                assert_eq!(acc.peak, 0.5, "NaN must not displace a real peak");
-                assert_eq!(summarize(acc).peak_dbfs, -6.02);
-            } else {
-                assert_eq!(summarize(acc).peak_dbfs, MINIMUM_DBFS);
-            }
-            assert!(summarize(acc).peak_dbfs.is_finite());
+            assert_eq!(acc.sample_count, 3);
+            assert_eq!(acc.non_silent_count, 2);
+            assert_eq!(acc.peak, 0.5);
+            assert_eq!(acc.sum_squares, 0.3125);
+            let summary = summarize(acc);
+            assert_eq!(summary.peak_dbfs, -6.02);
+            assert_eq!(summary.rms_dbfs, -9.82);
         }
     }
 }

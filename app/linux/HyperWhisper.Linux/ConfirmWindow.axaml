@@ -15,9 +15,9 @@
   <StackPanel Margin="20">
     <TextBlock x:Name="ConfirmMessage" TextWrapping="Wrap" FontSize="13" Margin="0,0,0,20"/>
     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
-      <Button x:Name="ConfirmNoButton" Click="OnNo" MinWidth="88"
+      <Button x:Name="ConfirmNoButton" Click="OnNo" MinWidth="88" HorizontalContentAlignment="Center"
               Content="{ReflectionBinding [common.no], Source={StaticResource Localization}}"/>
-      <Button x:Name="ConfirmYesButton" Classes="accent" Click="OnYes" MinWidth="88"
+      <Button x:Name="ConfirmYesButton" Classes="accent" Click="OnYes" MinWidth="88" HorizontalContentAlignment="Center"
               Content="{ReflectionBinding [common.yes], Source={StaticResource Localization}}"/>
     </StackPanel>
   </StackPanel>

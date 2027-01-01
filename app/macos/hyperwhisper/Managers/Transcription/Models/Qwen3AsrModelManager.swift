@@ -160,7 +160,7 @@ final class Qwen3AsrModelManager: ObservableObject {
         } catch let urlError as URLError where urlError.code == .cancelled {
             logger.info("Qwen3 ASR download cancelled")
         } catch {
-            logger.error("Failed to download Qwen3 ASR: \(error.localizedDescription, privacy: .public)")
+            logger.error("Failed to download Qwen3 ASR: \(AppLogger.errorSummary(error), privacy: .public)")
             errorMessage = error.localizedDescription
         }
 
@@ -173,10 +173,10 @@ final class Qwen3AsrModelManager: ObservableObject {
         // Both folders (`qwen3-asr-0.6b` and `qwen3-asr-0.6b-coreml`), both variants.
         do {
             for directory in try Qwen3AsrModels.removeCachedModels() {
-                logger.info("Removed Qwen3 ASR at \(directory.path, privacy: .public)")
+                logger.info("Removed Qwen3 ASR")
             }
         } catch {
-            logger.error("Failed to delete Qwen3 ASR: \(error.localizedDescription, privacy: .public)")
+            logger.error("Failed to delete Qwen3 ASR: \(AppLogger.errorSummary(error), privacy: .public)")
             errorMessage = error.localizedDescription
         }
         refreshState()

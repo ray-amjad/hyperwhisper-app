@@ -783,7 +783,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            LoggingService.Warn($"Failed to open URL '{url}': {ex.Message}");
+            LoggingService.Warn("Failed to open URL", ex);
             System.Windows.MessageBox.Show(
                 Loc.S("settings.general.support.openFailed", ex.Message),
                 Loc.S("common.error"),

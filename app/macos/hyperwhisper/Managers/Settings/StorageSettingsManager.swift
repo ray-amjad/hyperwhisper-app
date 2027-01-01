@@ -158,9 +158,9 @@ class StorageSettingsManager: ObservableObject {
                     at: url,
                     withIntermediateDirectories: true
                 )
-                logger.info("✅ Created recordings folder at: \(newPath, privacy: .public)")
+                logger.info("✅ Created recordings folder")
             } catch {
-                logger.error("❌ Failed to create recordings folder: \(error.localizedDescription, privacy: .public)")
+                logger.error("❌ Failed to create recordings folder: \(AppLogger.errorSummary(error), privacy: .public)")
                 validationError = Self.folderCreateFailedMessage(
                     systemError: error.localizedDescription
                 )
@@ -168,11 +168,7 @@ class StorageSettingsManager: ObservableObject {
                     SentryService.addBreadcrumb(
                         message: "Recordings folder creation failed",
                         category: "settings.storage",
-                        level: .error,
-                        data: [
-                            "path": newPath,
-                            "errorDescription": error.localizedDescription
-                        ]
+                        level: .error
                     )
                 }
                 return false
@@ -186,8 +182,7 @@ class StorageSettingsManager: ObservableObject {
                 SentryService.addBreadcrumb(
                     message: "Recordings folder not writable",
                     category: "settings.storage",
-                    level: .warning,
-                    data: ["path": newPath]
+                    level: .warning
                 )
             }
             return false
@@ -195,12 +190,11 @@ class StorageSettingsManager: ObservableObject {
 
         validationError = nil
         recordingsFolder = newPath
-        logger.info("✅ Recordings folder changed to: \(newPath, privacy: .public)")
+        logger.info("✅ Recordings folder changed")
         if AppLogger.isErrorLoggingEnabled {
             SentryService.addBreadcrumb(
                 message: "Recordings folder changed",
-                category: "settings.storage",
-                data: ["path": newPath]
+                category: "settings.storage"
             )
         }
         return true
@@ -250,9 +244,9 @@ class StorageSettingsManager: ObservableObject {
                     at: url,
                     withIntermediateDirectories: true
                 )
-                logger.info("✅ Created recordings folder at: \(self.recordingsFolder, privacy: .public)")
+                logger.info("✅ Created recordings folder")
             } catch {
-                logger.error("❌ Failed to create recordings folder: \(error.localizedDescription, privacy: .public)")
+                logger.error("❌ Failed to create recordings folder: \(AppLogger.errorSummary(error), privacy: .public)")
             }
         }
     }
@@ -295,8 +289,7 @@ class StorageSettingsManager: ObservableObject {
             if AppLogger.isErrorLoggingEnabled {
                 SentryService.addBreadcrumb(
                     message: "Documents access explanation shown",
-                    category: "settings.storage",
-                    data: ["path": recordingsURL.path]
+                    category: "settings.storage"
                 )
             }
             return
@@ -430,16 +423,13 @@ class StorageSettingsManager: ObservableObject {
         if fallbackRecordingsLocationToDownloads() { return true }
         if fallbackRecordingsLocationToTemp() { return true }
         lastFallbackChainFailed = true
-        logger.error("❌ No recordings folder fallback could be created; recordings folder is still: \(self.recordingsFolder, privacy: .public)")
+        logger.error("❌ No recordings folder fallback could be created")
         if AppLogger.isErrorLoggingEnabled {
             SentryService.addBreadcrumb(
                 message: "Storage fallback failed",
                 category: "settings.storage",
                 level: .error,
-                data: [
-                    "fallback": "none",
-                    "path": self.recordingsFolder
-                ]
+                data: ["fallback": "none"]
             )
         }
         return false
@@ -561,9 +551,9 @@ class StorageSettingsManager: ObservableObject {
                     at: url,
                     withIntermediateDirectories: true
                 )
-                logger.info("✅ Created app folder at: \(self.appFolderPath, privacy: .public)")
+                logger.info("✅ Created app folder")
             } catch {
-                logger.error("❌ Failed to create app folder: \(error.localizedDescription, privacy: .public)")
+                logger.error("❌ Failed to create app folder: \(AppLogger.errorSummary(error), privacy: .public)")
             }
         }
     }
@@ -580,20 +570,17 @@ class StorageSettingsManager: ObservableObject {
             try fileManager.createDirectory(at: recs, withIntermediateDirectories: true)
             appFolderPath = base.path
             recordingsFolder = recs.path
-            logger.info("↩️ Using Application Support for recordings: \(self.recordingsFolder, privacy: .public)")
+            logger.info("↩️ Using Application Support for recordings")
             if AppLogger.isErrorLoggingEnabled {
                 SentryService.addBreadcrumb(
                     message: "Storage fallback selected",
                     category: "settings.storage",
-                    data: [
-                        "fallback": "application_support",
-                        "path": self.recordingsFolder
-                    ]
+                    data: ["fallback": "application_support"]
                 )
             }
             return true
         } catch {
-            logger.warning("⚠️ Recordings fallback to Application Support failed: \(error.localizedDescription, privacy: .public)")
+            logger.warning("⚠️ Recordings fallback to Application Support failed: \(AppLogger.errorSummary(error), privacy: .public)")
             return false
         }
     }
@@ -608,20 +595,17 @@ class StorageSettingsManager: ObservableObject {
         do {
             try fileManager.createDirectory(at: recs, withIntermediateDirectories: true)
             recordingsFolder = recs.path
-            logger.info("↩️ Using Downloads for recordings: \(self.recordingsFolder, privacy: .public)")
+            logger.info("↩️ Using Downloads for recordings")
             if AppLogger.isErrorLoggingEnabled {
                 SentryService.addBreadcrumb(
                     message: "Storage fallback selected",
                     category: "settings.storage",
-                    data: [
-                        "fallback": "downloads",
-                        "path": self.recordingsFolder
-                    ]
+                    data: ["fallback": "downloads"]
                 )
             }
             return true
         } catch {
-            logger.warning("⚠️ Recordings fallback to Downloads failed: \(error.localizedDescription, privacy: .public)")
+            logger.warning("⚠️ Recordings fallback to Downloads failed: \(AppLogger.errorSummary(error), privacy: .public)")
             return false
         }
     }
@@ -635,20 +619,17 @@ class StorageSettingsManager: ObservableObject {
         do {
             try fileManager.createDirectory(at: tmp, withIntermediateDirectories: true)
             recordingsFolder = tmp.path
-            logger.info("↩️ Using temporary directory for recordings: \(self.recordingsFolder, privacy: .public)")
+            logger.info("↩️ Using temporary directory for recordings")
             if AppLogger.isErrorLoggingEnabled {
                 SentryService.addBreadcrumb(
                     message: "Storage fallback selected",
                     category: "settings.storage",
-                    data: [
-                        "fallback": "temporary",
-                        "path": self.recordingsFolder
-                    ]
+                    data: ["fallback": "temporary"]
                 )
             }
             return true
         } catch {
-            logger.warning("⚠️ Recordings fallback to the temporary directory failed: \(error.localizedDescription, privacy: .public)")
+            logger.warning("⚠️ Recordings fallback to the temporary directory failed: \(AppLogger.errorSummary(error), privacy: .public)")
             return false
         }
     }

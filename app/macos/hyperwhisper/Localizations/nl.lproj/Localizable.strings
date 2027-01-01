@@ -352,6 +352,8 @@
 "settings.shortcuts.pushToTalk.mode.disabled" = "Uitgeschakeld";
 "settings.shortcuts.pushToTalk.mode.fn" = "FN-toets";
 "settings.shortcuts.pushToTalk.mode.control" = "Controletoets";
+"settings.shortcuts.pushToTalk.mode.rightCommand" = "Rechter Command-toets";
+"settings.shortcuts.pushToTalk.holdRightCommand" = "Houd de rechter Command-toets ingedrukt";
 "settings.shortcuts.pushToTalk.mode.custom" = "Aangepaste sneltoets";
 
 "settings.shortcuts.pushToTalk.doublePress.title" = "Dubbel drukken om opnamen vast te zetten";
@@ -509,7 +511,7 @@
 "onboarding.tryIt.note" = "Schakel Toegankelijkheid later in en de tekst verschijnt in plaats daarvan bij je cursor.";
 "onboarding.tryIt.listening" = "Luisteren";
 "onboarding.tryIt.empty" = "Nog niets. Start een opname om de tekst hier te zien verschijnen.";
-"onboarding.tryIt.transcriptMeta" = "%1$d woorden · %2$@";
+"onboarding.tryIt.transcriptMeta" = "Woorden: %1$d · %2$@";
 "onboarding.tryIt.trySaying" = "Probeer te zeggen";
 "onboarding.tryIt.sampleLine" = "“HyperWhisper zet om wat ik zeg in tekst, precies waar ik aan het typen ben.”";
 "onboarding.tryIt.detail" = "Druk op de sneltoets, zeg de zin, druk er nogmaals op.";
@@ -902,6 +904,8 @@ Wijzig deze modi zodat ze een ander model gebruiken voordat je verwijdert.";
 "transcription.error.providerNotAvailable" = "Transcriptieprovider is niet beschikbaar. Controleer je instellingen en probeer het opnieuw.";
 "transcription.error.providerNotAvailable.provider" = "%@ is niet beschikbaar. Controleer je instellingen en probeer het opnieuw.";
 "transcription.error.providerNotAvailable.detail" = "%@ is niet beschikbaar: %@";
+"transcription.error.speechAsset.unsupported" = "Deze taal wordt niet ondersteund. Kies een andere taal.";
+"transcription.error.speechAsset.installation" = "De bestanden voor spraakherkenning konden niet worden geïnstalleerd. Probeer het opnieuw.";
 "transcription.error.modelNotDownloaded" = "Download eerst een model";
 "transcription.error.modelNotDownloaded.modelAndMode" = "De modus %1$@ gebruikt %2$@, dat niet is gedownload. Download het in de Modellenbibliotheek.";
 "transcription.error.modelNotDownloaded.model" = "%1$@ is niet gedownload. Download het in de Modellenbibliotheek.";

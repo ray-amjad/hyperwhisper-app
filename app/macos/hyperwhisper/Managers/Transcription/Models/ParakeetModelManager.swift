@@ -409,7 +409,7 @@ final class ParakeetModelManager: ObservableObject {
                 try FileManager.default.createDirectory(at: marker.deletingLastPathComponent(), withIntermediateDirectories: true)
                 try Data().write(to: marker)
             } catch {
-                logger.error("Could not write the Parakeet \(String(describing: modelVersion)) download marker: \(error.localizedDescription, privacy: .public)")
+                logger.error("Could not write the Parakeet \(String(describing: modelVersion)) download marker: \(AppLogger.errorSummary(error), privacy: .public)")
             }
         }
         let tempFiles = DownloadTempFileTracker()

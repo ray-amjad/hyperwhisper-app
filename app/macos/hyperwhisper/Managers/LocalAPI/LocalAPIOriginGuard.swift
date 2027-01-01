@@ -28,18 +28,6 @@ import FlyingFox
 
 enum LocalAPIOriginGuard {
 
-    /// Returns `true` iff the request is safe to dispatch — i.e. it really came
-    /// from a loopback client and is not a cross-origin browser request that
-    /// reached us via DNS rebinding. Applied to EVERY route before dispatch.
-    ///
-    /// `port` is the port we are actually bound to, not the configured
-    /// preference: a fallback bind lands somewhere else, and the `Host` header
-    /// names where the client really connected. Passing 0 (not bound yet)
-    /// denies, which is the check `LocalAPIServer.guarded` used to make itself.
-    static func isAllowed(_ request: HTTPRequest, port: UInt16) -> Bool {
-        localApiOriginDecisionIsAllowed(decision: decision(request, port: port))
-    }
-
     /// The full decision, including which check rejected the request. Used for
     /// the log line — "someone is probing us" and "the MCP wrapper is sending
     /// the wrong Host" are different problems and read the same as a bare

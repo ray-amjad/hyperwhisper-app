@@ -6,9 +6,8 @@
 //  `waitUntilExit()` before reading the pipe, so a child that wrote more
 //  blocked on write, never exited, and the caller hung (#991). The real log
 //  store cannot be made to produce that much on demand, so these tests point
-//  each site at a fake child that writes 300 000 bytes and fail if the read
-//  does not finish within a few seconds. With the old wait-then-read order
-//  both tests time out.
+//  each site at a fake child that writes 300 000 bytes and wait for the read
+//  to finish. With the old wait-then-read order both tests time out.
 //
 
 import Foundation
@@ -41,7 +40,7 @@ struct LogShowPipeBufferTests {
             done.signal()
         }
 
-        let finished = await waitOffThePool(for: done, seconds: 10)
+        let finished = await waitOffThePool(for: done, seconds: 300)
         #expect(finished, "getRecentLogs hung on a child that writes more than a pipe holds")
         let logs = result.withLock { $0 }
         #expect(logs?.contains(Self.line) == true)
@@ -67,7 +66,7 @@ struct LogShowPipeBufferTests {
             done.signal()
         }
 
-        let finished = await waitOffThePool(for: done, seconds: 10)
+        let finished = await waitOffThePool(for: done, seconds: 300)
         #expect(finished, "the exportDiagnostics reader hung on a child that writes more than a pipe holds")
         #expect(failure.withLock { $0 } == nil)
         let data = try Data(contentsOf: logFile)

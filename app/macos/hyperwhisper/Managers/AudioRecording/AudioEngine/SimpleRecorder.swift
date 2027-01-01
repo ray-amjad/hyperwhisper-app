@@ -9,6 +9,7 @@
 import Foundation
 import AVFoundation
 import CoreAudio
+import Atomics
 
 /// How a `SimpleRecorder.startRecording(to:)` attempt ended.
 ///
@@ -191,6 +192,9 @@ class SimpleRecorder: NSObject, ObservableObject {
     /// The meter read. Test seam: a test swaps in a fake to see which thread it
     /// runs on and how many reads are in flight. Production never changes it.
     var meterReader: MeterReader = SimpleRecorder.defaultMeterReader
+    nonisolated static let defaultMeterDeadline = DeadlineGate.after(.seconds(2))
+    var meterDeadline = SimpleRecorder.defaultMeterDeadline
+    var onMeterStall: @Sendable () -> Void = { SentryService.recordMeterStall() }
 
     /// Reads the peak level in dBFS. Runs on `meterQueue` straight after
     /// `meterReader`, whose `updateMeters()` refreshed it (#2411).
@@ -240,6 +244,62 @@ class SimpleRecorder: NSObject, ObservableObject {
     /// waits behind at most one ~1 ms meter read; the HYPERWHISPER-KB lock stall
     /// ran to 10 s.
     nonisolated static let recorderStopTimeout: DispatchTimeInterval = .seconds(5)
+
+    // A late stop can return on the meter queue before the main actor
+    // resumes from the deadline. The flag covers either ordering.
+    @MainActor
+    final class StopTimeoutHistory {
+        private var pending: [() -> Bool] = []
+        private var lastTimeout: UInt64?
+        private var count = 0
+
+        func record(returned: @escaping () -> Bool, now: UInt64) -> [String: Any] {
+            pending.removeAll { $0() }
+            let previous = pending.count
+            let elapsed = lastTimeout.map { Int((now - $0) / 1_000_000) } ?? -1
+            lastTimeout = now
+            count += 1
+            if !returned() { pending.append(returned) }
+            return [
+                "prior_stop_still_pending": previous > 0,
+                "pending_stops": pending.count,
+                "ms_since_last_stop_timeout": elapsed,
+                "stop_timeouts_this_launch": count
+            ]
+        }
+    }
+
+    private static let stopHistory = StopTimeoutHistory()
+    private var lastMeterReadStart: UInt64?
+    private(set) var stopTimeoutMetadata: [String: Any] = [:]
+    private var inputRoute = InputRoute()
+
+    private struct InputRoute: Sendable {
+        var transport = "unknown"
+        var sampleRate = 0.0
+        var channels: UInt32 = 0
+    }
+
+    /// Never ask a possibly wedged CoreAudio daemon for diagnostics at stop.
+    private func snapshotInputRoute(deviceID: AudioDeviceID?, generation: Int) {
+        inputRoute = InputRoute()
+        guard AppLogger.isErrorLoggingEnabled else { return }
+        Task { [weak self] in
+            let route = await offMainActor {
+                guard let id = deviceID ?? CoreAudioDeviceHelper.getSystemDefaultInputDeviceID() else {
+                    return InputRoute()
+                }
+                let format = CoreAudioDeviceHelper.copyInputStreamFormat(for: id)
+                let transport = CoreAudioDeviceHelper.transportTypeString(for: id) ?? "unknown"
+                return InputRoute(
+                    transport: transport.hasPrefix("unknown") ? "unknown" : transport,
+                    sampleRate: format?.sampleRate ?? 0, channels: format?.channels ?? 0
+                )
+            }
+            guard let self, self.startGeneration == generation else { return }
+            self.inputRoute = route
+        }
+    }
 
     /// The deadline `stopRecording()` uses. Test seam, so a test fires it by hand
     /// instead of racing a wall-clock timer on a loaded CI runner (#1866).
@@ -297,7 +357,7 @@ class SimpleRecorder: NSObject, ObservableObject {
     /// The meter read itself (`updateMeters` + `averagePower`) DID move, to
     /// `meterQueue` — see `requestMeterRead(from:)` (Sentry HYPERWHISPER-KB) —
     /// and so did the live recorder's `stop()`, behind it on the same queue —
-    /// see `stopOnMeterQueue(_:on:deadline:using:)` (#1359). Resuming the
+    /// see `stopOnMeterQueue(_:on:deadline:using:lateReturn:)` (#1359). Resuming the
     /// continuation establishes the happens-before edge for each handoff, which
     /// is why no `@unchecked Sendable` conformance is needed anywhere.
     ///
@@ -316,7 +376,7 @@ class SimpleRecorder: NSObject, ObservableObject {
     /// minimum-size filter, and became a phantom History entry on the next launch.
     ///
     /// **The wait is bounded.** `recorderStartGate` gives up after
-    /// `recorderStartTimeout` and throws `AudioError.audioSystemNotResponding`. A
+    /// `recorderStartTimeout` and throws `RecorderStartGate.Failure`. A
     /// recorder that comes up after that is stopped and deleted on the queue by
     /// `discardSupersededRecorder`, exactly like a superseded one.
     ///
@@ -333,7 +393,10 @@ class SimpleRecorder: NSObject, ObservableObject {
         settings: [String: Any],
         route: MicrophoneCaptureRoute
     ) async throws -> any LiveAudioRecording {
-        try await recorderStartGate.run({ () throws -> any LiveAudioRecording in
+        // Written and read only on the start queue, including on a late throw.
+        enum RecorderKind: String { case device, avaudiorecorder }
+        var kind = RecorderKind.device
+        return try await recorderStartGate.run({ () throws -> any LiveAudioRecording in
             let avoidsVirtualDefault = route.avoidsVirtualDefault
             for inputDeviceID in route.deviceIDs {
                 let deviceRecorder = DeviceAudioRecorder(
@@ -368,11 +431,12 @@ class SimpleRecorder: NSObject, ObservableObject {
                 )
             }
 
+            kind = .avaudiorecorder
             let newRecorder: AVAudioRecorder
             do {
                 newRecorder = try AVAudioRecorder(url: url, settings: settings)
             } catch {
-                AppLogger.audio.error("Failed to create AVAudioRecorder: \(error.localizedDescription)")
+                AppLogger.audio.error("Failed to create AVAudioRecorder, code=\((error as NSError).code)")
                 throw AudioError.recordingFailed(reason: error.localizedDescription)
             }
 
@@ -392,9 +456,10 @@ class SimpleRecorder: NSObject, ObservableObject {
 
             return newRecorder
         }, discardLate: { (lateRecorder: any LiveAudioRecording) in
-            AppLogger.audio.warning("AVAudioRecorder started after its start had timed out - discarding it")
             SimpleRecorder.discardSupersededRecorder(lateRecorder)
-        })
+        }, lateReturn: { blockedMs in
+            AppLogger.audio.notice("recorder_start.late_return blocked_ms=\(blockedMs, privacy: .public) recorder_kind=\(kind.rawValue, privacy: .public)")
+        }, timeoutError: { $0 })
     }
 
     /// Stop and release a recorder that came back from `makeLiveRecorder` after
@@ -485,14 +550,14 @@ class SimpleRecorder: NSObject, ObservableObject {
     ///
     /// **Throws:**
     /// - AudioError.recordingFailed if recorder cannot start
-    /// - AudioError.audioSystemNotResponding if CoreAudio did not start it within
+    /// - RecorderStartGate.Failure if CoreAudio did not start it within
     ///   `recorderStartTimeout`, or an earlier start is still stuck there
     func startRecording(to url: URL, route: MicrophoneCaptureRoute = .systemDefault) async throws -> RecorderStartOutcome {
         // A start that already timed out is still blocked on the serial queue, so
         // this one would only wait behind it. Fail now, with the same message.
-        if SimpleRecorder.recorderStartGate.hasAbandonedWork {
+        if let failure = SimpleRecorder.recorderStartGate.failureIfBlocked() {
             AppLogger.audio.error("Recorder start refused: an earlier start is still blocked in CoreAudio")
-            throw AudioError.audioSystemNotResponding
+            throw failure
         }
 
         // Take a ticket for this attempt before suspending. Any stop, any
@@ -520,8 +585,11 @@ class SimpleRecorder: NSObject, ObservableObject {
             // winner's start down the failure path and delete the file it is
             // recording into.
             guard generation == startGeneration else {
-                AppLogger.audio.warning("Superseded SimpleRecorder start also failed - swallowing its error: \(error.localizedDescription, privacy: .public)")
+                AppLogger.audio.warning("Superseded SimpleRecorder start also failed")
                 return .superseded
+            }
+            if let timeout = error as? RecorderStartGate.Timeout {
+                throw SimpleRecorder.recorderStartGate.propagated(timeout)
             }
             throw error
         }
@@ -554,6 +622,7 @@ class SimpleRecorder: NSObject, ObservableObject {
         }
 
         recorder = startedRecorder
+        snapshotInputRoute(deviceID: (startedRecorder as? DeviceAudioRecorder)?.deviceID, generation: generation)
         isRecording = true
         startMeterUpdates()
         if let deviceRecorder = startedRecorder as? DeviceAudioRecorder {
@@ -643,12 +712,14 @@ class SimpleRecorder: NSObject, ObservableObject {
         _ recorder: any LiveAudioRecording,
         on queue: DispatchQueue,
         deadline: @escaping DeadlineGate.Deadline,
-        using stopper: @escaping RecorderStopper
+        using stopper: @escaping RecorderStopper,
+        lateReturn: @escaping @Sendable () -> Void = {}
     ) async -> RecorderStopOutcome {
         let gate = DeadlineGate(queue: queue, deadline: deadline, queuedPastDeadline: .runAnyway)
         let outcome = await gate.run({
             SimpleRecorder.stopAndReleaseLater(recorder, on: queue, using: stopper)
         }, discardLate: { _ in
+            lateReturn()
             AppLogger.audio.warning("AVAudioRecorder.stop() returned only after its stop had timed out - the microphone is released now")
         })
         switch outcome {
@@ -724,16 +795,33 @@ class SimpleRecorder: NSObject, ObservableObject {
             return .stopped
         }
 
+        let started = DispatchTime.now().uptimeNanoseconds
+        let returned = ManagedAtomic<Bool>(false)
+        let route = inputRoute
+        let meterStart = lastMeterReadStart
         let outcome = await SimpleRecorder.stopOnMeterQueue(
             retired,
             on: meterQueue,
             deadline: stopDeadline,
-            using: recorderStopper
+            using: recorderStopper,
+            lateReturn: {
+                returned.store(true, ordering: .releasing)
+                let elapsed = Int((DispatchTime.now().uptimeNanoseconds - started) / 1_000_000)
+                SentryService.recordLateStop(milliseconds: elapsed)
+            }
         )
         switch outcome {
         case .stopped:
             AppLogger.audio.info("SimpleRecorder stopped recording")
         case .timedOut:
+            let now = DispatchTime.now().uptimeNanoseconds
+            var fields = Self.stopHistory.record(returned: { returned.load(ordering: .acquiring) }, now: now)
+            fields["meter_read_in_flight"] = meterReadInFlight && meterStart == lastMeterReadStart
+            fields["last_meter_read_age_ms"] = meterStart.map { Int((now - $0) / 1_000_000) } ?? -1
+            fields["input_transport"] = route.transport
+            fields["input_sample_rate"] = route.sampleRate
+            fields["input_channels"] = Int(route.channels)
+            stopTimeoutMetadata = fields
             AppLogger.audio.error("SimpleRecorder stop timed out: AVAudioRecorder.stop() did not return in time, likely behind a meter read stuck on the AudioQueue lock")
         }
         return outcome
@@ -773,10 +861,13 @@ class SimpleRecorder: NSObject, ObservableObject {
     func requestMeterRead(from recorder: any LiveAudioRecording) {
         guard !meterReadInFlight else { return }
         meterReadInFlight = true
+        lastMeterReadStart = DispatchTime.now().uptimeNanoseconds
 
         let generation = startGeneration
         let recorderID = ObjectIdentifier(recorder)
         let reader = meterReader
+        let deadline = meterDeadline
+        let onStall = onMeterStall
         let peakRead = self.peakReader
         let queue = meterQueue
         Task { [weak self] in
@@ -784,7 +875,9 @@ class SimpleRecorder: NSObject, ObservableObject {
                 from: recorder,
                 on: queue,
                 using: reader,
-                peakReader: peakRead
+                peakReader: peakRead,
+                deadline: deadline,
+                onStall: onStall
             )
             self?.finishMeterRead(
                 level: reading.level,
@@ -801,12 +894,21 @@ class SimpleRecorder: NSObject, ObservableObject {
         from recorder: any LiveAudioRecording,
         on queue: DispatchQueue,
         using reader: @escaping MeterReader,
-        peakReader: @escaping PeakReader
+        peakReader: @escaping PeakReader,
+        deadline: DeadlineGate.Deadline = SimpleRecorder.defaultMeterDeadline,
+        onStall: @escaping @Sendable () -> Void = { SentryService.recordMeterStall() }
     ) async -> (level: Float, peakDbfs: Float) {
-        await withCheckedContinuation { continuation in
+        // Watch from outside the meter queue. Only the read can resume the
+        // caller, even if stop or a new recording lands during the stall.
+        let pending = ManagedAtomic<Bool>(true)
+        deadline {
+            if pending.exchange(false, ordering: .relaxed) { onStall() }
+        }
+        return await withCheckedContinuation { continuation in
             queue.async {
                 let level = reader(recorder)
                 let peak = peakReader(recorder)
+                pending.store(false, ordering: .relaxed)
                 continuation.resume(returning: (level: level, peakDbfs: peak))
             }
         }
@@ -823,11 +925,8 @@ class SimpleRecorder: NSObject, ObservableObject {
         on queue: DispatchQueue,
         using reader: @escaping MeterReader
     ) async -> Float {
-        await withCheckedContinuation { continuation in
-            queue.async {
-                continuation.resume(returning: reader(recorder))
-            }
-        }
+        // Preview shares the watchdog but does not need a peak measurement.
+        await readLevelAndPeak(from: recorder, on: queue, using: reader, peakReader: { _ in 0 }).level
     }
 
     /// Back on the main actor: clear the in-flight flag, and publish the level only

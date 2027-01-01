@@ -20,13 +20,13 @@ using System.Globalization;
 using System.IO;
 using System.Net;
 using System.Net.Http;
-using System.Net.WebSockets;
 using System.Reflection;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Threading;
 using System.Windows;
 using System.Windows.Input;
+using System.Windows.Threading;
 using HyperWhisper.Data;
 using HyperWhisper.Data.Entities;
 using HyperWhisper.Converters;
@@ -79,6 +79,42 @@ internal static class Program
 {
     private static int _failures;
 
+    [System.Runtime.InteropServices.DllImport("user32.dll", SetLastError = true)]
+    private static extern uint SendInput(uint count, SyntheticKeyboard.INPUT[] inputs, int size);
+
+    private static void TestMouseHook()
+    {
+        Assert(Environment.UserInteractive, "the mouse hook test needs an interactive Windows desktop");
+        EnsureSmokeApplication();
+        var key = SingleInstanceGuard.GlobalInputOverrideEnvironmentVariable;
+        var previous = Environment.GetEnvironmentVariable(key);
+        try
+        {
+            Environment.SetEnvironmentVariable(key, "1");
+            using var shortcuts = new KeyboardShortcutService();
+            var events = new List<string>();
+            shortcuts.ShortcutPressed += (_, e) => events.Add("+" + e.Name);
+            shortcuts.ShortcutReleased += (_, e) => events.Add("-" + e.Name);
+            Assert(shortcuts.RegisterShortcut("toggle", KeyboardShortcut.FromPersistedString("Mouse4")).IsSuccess,
+                "failed to install the mouse hook");
+            static SyntheticKeyboard.INPUT Mouse4(uint flags) => new()
+            {
+                type = 0, // INPUT_MOUSE
+                // SendInput takes XBUTTON1 in the low word. Only the hook receives it in the high word.
+                u = new() { mi = new() { mouseData = 1, dwFlags = flags } }
+            };
+            var sent = SendInput(2, [Mouse4(0x0080), Mouse4(0x0100)], // XDOWN, XUP
+                System.Runtime.InteropServices.Marshal.SizeOf<SyntheticKeyboard.INPUT>());
+            Assert(sent == 2, "SendInput did not deliver the XBUTTON pair");
+            Assert(ScriptGuardPorts.PumpUntil(() => events.Count >= 2, 3000)
+                && events.SequenceEqual(["+toggle", "-toggle"]), "the installed hook missed the mouse shortcut");
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable(key, previous);
+        }
+    }
+
     [STAThread]
     private static int Main()
     {
@@ -101,10 +137,7 @@ internal static class Program
 
         // A scratch profile has no settings.json, so ApplyDefaults seeds
         // OnboardingPending = true — which is exactly how the dev-box end-to-end
-        // test makes the first-run flow appear. Today's suite never constructs
-        // HyperWhisper.App or MainWindow (it builds its own bare Application), so
-        // nothing here can trip the modal; this is set so that a future harness
-        // which DOES boot the real App stays safe.
+        // test makes the first-run flow appear. Keep it out of the smoke suite.
         Environment.SetEnvironmentVariable(OnboardingLaunchPolicy.SkipEnvironmentVariable, "1");
 
         try
@@ -369,6 +402,8 @@ internal static class Program
                 // SwitchToSoftwareRendering, on a real window handle. Sentry is not
                 // initialized here, so the one report is a no-op.
                 var app = (App)EnsureSmokeApplication();
+                Assert(app.TryFindResource("CardStyle") is Style && app.TryFindResource("PagePadding") is Thickness,
+                    "the smoke harness did not load App.xaml resources");
                 var window = new Window();
                 var shutdownMode = app.ShutdownMode;
                 app.ShutdownMode = ShutdownMode.OnExplicitShutdown;
@@ -636,8 +671,7 @@ internal static class Program
             Run("ApplicationControlDiagnostics recognises a block on a mandatory binary", () =>
             {
                 const int blockedHResult = unchecked((int)0x800711C7);
-                const string installedPath =
-                    @"C:\Users\testaccount\AppData\Local\Programs\HyperWhisper\HyperWhisper.SharedCore.dll";
+                var installedPath = Path.Combine(AppContext.BaseDirectory, "HyperWhisper.SharedCore.dll");
                 var managed = new FileLoadException(
                     @"Could not load file or assembly 'C:\Users\testaccount\AppData\Local\Programs\HyperWhisper\HyperWhisper.SharedCore.dll'. " +
                     "Политика управления приложениями заблокировала этот файл. (0x800711C7)",
@@ -737,7 +771,7 @@ internal static class Program
                         new FileLoadException("An Application Control policy has blocked this file. (0x800711C7)", installedPath)
                         { HResult = blockedHResult }),
                     "ui_startup");
-                Assert(russian.Fingerprint.SequenceEqual(new[] { "application-control", "blocked", "HyperWhisper.SharedCore.dll" }),
+                Assert(russian.Fingerprint.SequenceEqual(new[] { "application-control", "blocked", "ui_startup" }),
                     $"the fingerprint is [{string.Join(", ", russian.Fingerprint)}]");
                 Assert(english.Fingerprint.SequenceEqual(russian.Fingerprint) && english.Message == russian.Message,
                     "two OS languages produce two different reports");
@@ -746,9 +780,43 @@ internal static class Program
                     && russian.Tags["blocked_file_name"] == "HyperWhisper.SharedCore.dll",
                     "the report is missing the file name, HRESULT or stage");
                 var nativeReport = ApplicationControlDiagnostics.BuildBlockReport(native, "ui_startup");
-                Assert(nativeReport.Fingerprint.SequenceEqual(new[] { "application-control", "blocked", "hyperwhisper_core.dll" })
-                    && (string)nativeReport.Extras["blocked_match"] == "message_code",
-                    "the native report is not fingerprinted by its file name");
+                Assert(nativeReport.Fingerprint.SequenceEqual(russian.Fingerprint)
+                    && nativeReport.Tags["blocked_file_name"] == "hyperwhisper_core.dll"
+                    && nativeReport.DedupeKey != russian.DedupeKey,
+                    "blocks in one stage should group together without suppressing a different file");
+                var database = ApplicationControlDiagnostics.BuildBlockReport(wrapped, "database_init");
+                Assert(!database.Fingerprint.SequenceEqual(russian.Fingerprint)
+                    && database.DedupeKey != russian.DedupeKey, "distinct stages must remain separate");
+                var foreign = ApplicationControlDiagnostics.BuildBlockReport(
+                    new FileLoadException("private", @"D:\folder\private.dll") { HResult = blockedHResult },
+                    @"D:\folder\private");
+                Assert(foreign.Tags["blocked_file_name"] == "unknown" && foreign.Tags["capture_stage"] == "unknown",
+                    "a user-controlled file name or stage entered the report");
+                var audio = ApplicationControlDiagnostics.BuildBlockReport(
+                    new FileLoadException("blocked", "NAudio, Version=2.2.1.0") { HResult = blockedHResult }, "ui_startup");
+                Assert(audio.Tags["blocked_file_name"] == "NAudio.dll", "a shipped dependency was not identified");
+                // Both x64 and ARM64 ship this DLL in the daemon's private directory.
+                var dependency = Path.Combine(AppContext.BaseDirectory, "parakeet-engine", "onnxruntime.dll");
+                var worker = ApplicationControlDiagnostics.BuildBlockReport(
+                    new FileLoadException("blocked", dependency) { HResult = blockedHResult }, "parakeet_daemon_start");
+                Assert(worker.Tags["blocked_file_name"] == "onnxruntime.dll"
+                    && worker.Tags["blocked_winverifytrust_hresult"] != "not_checked"
+                    && worker.Tags["blocked_zone_id"] != "not_checked", "the worker DLL was not probed");
+                var outside = ApplicationControlDiagnostics.BuildBlockReport(
+                    new FileLoadException("blocked", @"D:\elsewhere\NAudio.dll") { HResult = blockedHResult }, "ui_startup");
+                Assert(outside.Tags["blocked_file_name"] == "unknown"
+                    && outside.Tags["blocked_authenticode_status"] == "not_checked"
+                    && outside.Tags["blocked_zone_id"] == "not_checked", "an outside file was probed or reported");
+                var tags = russian.Tags;
+                var code = tags["blocked_winverifytrust_hresult"];
+                Assert(code.Length == 10 && code.StartsWith("0x", StringComparison.Ordinal)
+                    && int.TryParse(code.AsSpan(2), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out var trust)
+                    && tags["blocked_authenticode_status"] == ApplicationControlDiagnostics.DescribeTrustStatus(trust),
+                    "the verified assembly lacks its Authenticode result");
+                Assert(tags["blocked_zone_id"] is "0" or "1" or "2" or "3" or "4" or "absent" or "invalid" or "unreadable"
+                    && tags["smart_app_control_state"] is "off" or "enforce" or "evaluation" or "unreadable"
+                    && tags["install_kind"] is "inno" or "portable", "unexpected Windows probe value");
+                Assert(russian.Extras.Count == 3 && russian.Tags.Count == 9, "unexpected data in a block report");
                 var reportValues = russian.Tags.Values
                     .Concat(russian.Extras.Values.Select(v => Convert.ToString(v, CultureInfo.InvariantCulture) ?? string.Empty))
                     .Concat(russian.Fingerprint)
@@ -756,11 +824,18 @@ internal static class Program
                     .Append(russian.DedupeKey)
                     .ToList();
                 Assert(!reportValues.Any(v => v.Contains("testaccount", StringComparison.OrdinalIgnoreCase)
-                        || v.Contains(@"C:\Users\", StringComparison.OrdinalIgnoreCase)
+                        || v.Contains('\\') || v.Contains('/')
                         || v.Contains("Политика", StringComparison.Ordinal)
                         || v.Contains("policy has blocked", StringComparison.OrdinalIgnoreCase)),
                     "the report carries a path or the OS's localized sentence");
                 Assert(!russian.Extras.Keys.Any(SentryService.IsRedactedExtraKey), "a report extra is redacted");
+                var blockEvent = new Sentry.SentryEvent
+                {
+                    DebugImages = [new Sentry.Protocol.DebugImage { Type = "pe_dotnet", CodeFile = installedPath }],
+                };
+                blockEvent.SetTag("diagnostic_name", russian.Tags["diagnostic_name"]);
+                Assert(SentryService.SanitizeEvent(blockEvent) != null && blockEvent.DebugImages == null,
+                    "the SDK added an install path to the block report");
 
                 // TryReportBlock reports a block once per call, ignores everything
                 // else, and survives a reporter that throws.
@@ -1248,7 +1323,10 @@ internal static class Program
                         dialog.FileName = emptyPath;
                         return true;
                     };
+                    var offsets = SnapshotLogOffsets();
                     vm.TranscribeFileWithModeAsync(mode).GetAwaiter().GetResult();
+                    Assert(!ReadLogSince(offsets).Contains(Path.GetFileName(emptyPath)),
+                        "a rejected file pick logged its name");
                     Assert(toast == FileTranscriptionService.EmptyFileMessage,
                         $"a 0-byte pick on a cloud Mode toasted '{toast ?? "nothing"}'");
                     Assert(toast != "errors.fileEmpty", "errors.fileEmpty is missing from Strings.resx");
@@ -1617,6 +1695,139 @@ internal static class Program
                 Assert(shortcutHook.PressedKeys.Contains(0x11), "named shortcuts must still track SmartPaste's Ctrl");
             });
 
+            Run("Mouse 4 and 5 record, round-trip and pair only matched presses with releases (#3233)", () =>
+            {
+                var app = EnsureSmokeApplication();
+                using var shortcuts = new KeyboardShortcutService { IsDown = _ => true, CanCancel = () => false };
+                var hook = (LowLevelKeyboardHook)typeof(KeyboardShortcutService)
+                    .GetField("_hook", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(shortcuts)!;
+                bool Down(int button) => hook.HandleMouseEvent(0x020B, button << 16);
+                bool Up(int button) => hook.HandleMouseEvent(0x020C, button << 16);
+                var four = KeyboardShortcut.FromPersistedString("Mouse4");
+                var five = KeyboardShortcut.FromPersistedString("Ctrl+Mouse5");
+                Assert(!four.IsEmpty && !five.IsModifierOnly && four.Clone().ToPersistedString() == "Mouse4"
+                    && five.Clone().ToPersistedString() == "Ctrl+Mouse5", "button lost in settings");
+                Assert(WindowsShortcutMapper.FromPlatform(WindowsShortcutMapper.ToPlatform(five)).Value == five,
+                    "button lost in platform mapping");
+                Assert(!ShortcutValidationService.IsUnsafeStoredActionShortcut(four)
+                    && ShortcutValidationService.ValidateActionShortcut(five) == null, "button refused as a typing key");
+                Assert(ShortcutValidationService.ValidateDuplicate(four, "Cancel", four, new(), new()) != null,
+                    "duplicate mouse shortcut accepted");
+                Assert(shortcuts.RegisterShortcut("toggle", four).IsSuccess
+                    && shortcuts.RegisterShortcut("changeMode", five).IsSuccess, "mouse registration failed");
+
+                var events = new List<string>();
+                shortcuts.ShortcutPressed += (_, e) => events.Add("+" + e.Name);
+                shortcuts.ShortcutReleased += (_, e) => events.Add("-" + e.Name);
+                Assert(!hook.HandleMouseEvent(0x0201, 1 << 16) && !Down(3) && !Up(3), "unrelated click intercepted");
+                Assert(!Down(2) && !Up(2), "missing Ctrl still triggered Mouse 5");
+                Assert(Down(1) && Down(1) && Up(1) && !Up(1), "Mouse 4 did not pair down and up");
+                hook.HandleKeyEvent(LowLevelKeyboardHook.WM_KEYDOWN, VkLControl, 0, IntPtr.Zero);
+                KeyboardShortcut? captured = null;
+                shortcuts.SetMouseRecorder(chord => captured = chord);
+                Assert(Down(2) && Up(2) && captured == five, "capture missed a bound mouse chord");
+                shortcuts.SetMouseRecorder(null);
+                Assert(Down(2), "Ctrl+Mouse 5 missed");
+                hook.HandleKeyEvent(LowLevelKeyboardHook.WM_KEYUP, VkLControl, 0, IntPtr.Zero);
+                shortcuts.ResetKeyboardState();
+                Assert(Up(2), "modifier release or reset lost the paired release");
+                shortcuts.RegisterShortcut("toggle", new KeyboardShortcut { Key = Key.F8 });
+                shortcuts.RegisterShortcut("cancel", four);
+                Assert(!Down(1) && !Up(1), "idle Cancel swallowed navigation");
+                app.Dispatcher.Invoke(() => { }, System.Windows.Threading.DispatcherPriority.Background);
+                Assert(events.SequenceEqual(new[] { "+toggle", "-toggle", "+changeMode", "-changeMode" }),
+                    "duplicate, missing or spurious mouse event");
+
+                using var monitor = new PushToTalkMonitor();
+                monitor.Configure(new PushToTalkSettings { Mode = PushToTalkMode.Custom, CustomShortcut = five });
+                monitor.Hook.HandleKeyEvent(LowLevelKeyboardHook.WM_KEYDOWN, VkLControl, 0, IntPtr.Zero);
+                Assert(monitor.State == HyperWhisper.SharedCore.PortablePttState.Idle, "Ctrl alone started mouse PTT");
+                monitor.HandleMouseButton(true);
+                Assert(monitor.State == HyperWhisper.SharedCore.PortablePttState.WaitingForActivation, "no mouse PTT hold");
+                monitor.HandleMouseButton(false);
+                // The shared machine confirms a release on the 100 ms debounce tick.
+                var frame = new System.Windows.Threading.DispatcherFrame();
+                var bound = new System.Windows.Threading.DispatcherTimer(
+                    TimeSpan.FromMilliseconds(300), System.Windows.Threading.DispatcherPriority.Background,
+                    (_, _) => frame.Continue = false, app.Dispatcher);
+                System.Windows.Threading.Dispatcher.PushFrame(frame);
+                bound.Stop();
+                Assert(monitor.State == HyperWhisper.SharedCore.PortablePttState.Idle, "mouse PTT stuck");
+            });
+
+            // This injects real desktop input. Run on an interactive Windows
+            // desktop with other HyperWhisper instances closed.
+            if (Environment.GetEnvironmentVariable("HW_TEST_MOUSE_HOOK") == "1")
+                Run("Mouse 4 reaches the registered action through WH_MOUSE_LL (#3233)", TestMouseHook);
+
+            Run("bare cancel swallows only an active cancellation, through reset and release (#3247)", () =>
+            {
+                var vm = (MainViewModel)System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(typeof(MainViewModel));
+                using var shortcuts = new KeyboardShortcutService { CanCancel = vm.CanCancelShortcut, IsDown = _ => true };
+                shortcuts.RegisterShortcut("cancel", new KeyboardShortcut { Key = Key.Escape });
+                var hook = (LowLevelKeyboardHook)typeof(KeyboardShortcutService)
+                    .GetField("_hook", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(shortcuts)!;
+                const int esc = 0x1B;
+                bool Down(int vk) => hook.HandleKeyEvent(LowLevelKeyboardHook.WM_KEYDOWN, vk, 0, IntPtr.Zero);
+                bool Up(int vk) => hook.HandleKeyEvent(LowLevelKeyboardHook.WM_KEYUP, vk, 0, IntPtr.Zero);
+                int cancels = 0;
+                shortcuts.ShortcutPressed += (_, e) => { if (e.Name == "cancel") cancels++; };
+
+                Assert(!Down(esc) && !Up(esc), "idle Esc must pass through");
+                ScriptGuardPorts.SetField(vm, "_isRecording", true);
+                Assert(!Down(VkLControl) && !Down(VkLShift) && !Down(esc), "Ctrl+Shift+Esc must pass through");
+                Assert(!Up(VkLShift) && !Up(VkLControl) && !Down(esc) && !Up(esc),
+                    "releasing the modifiers must not turn a held chord into a cancel");
+                Assert(Down(esc) && Down(esc), "cancel and its repeat reached the focused app");
+                ScriptGuardPorts.SetField(vm, "_isRecording", false);
+                shortcuts.ResetKeyboardState();
+                Assert(Down(esc) && Up(esc), "reset leaked a held cancel key to the focused app");
+                Assert(!Down(esc) && !Up(esc), "the next idle press was swallowed");
+                ScriptGuardPorts.SetField(vm, "_isTranscribing", true);
+                Assert(Down(esc) && Up(esc), "Esc during transcription reached the focused app");
+                EnsureSmokeApplication().Dispatcher.Invoke(() => { }, System.Windows.Threading.DispatcherPriority.Background);
+                Assert(cancels == 2, $"expected one event per cancellation, got {cancels}");
+            });
+
+            Run("held Esc blocks Ctrl+Alt while cancel confirmation is open, including after reset", () =>
+            {
+                const int esc = 0x1B;
+                var vm = (MainViewModel)System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(typeof(MainViewModel));
+                ScriptGuardPorts.SetField(vm, "_isRecording", true);
+                vm.RecordingDuration = TimeSpan.FromSeconds(20);
+                using var shortcuts = new KeyboardShortcutService { CanCancel = vm.CanCancelShortcut, IsDown = vk => vk != esc };
+                shortcuts.RegisterShortcut("cancel", new KeyboardShortcut { Key = Key.Escape });
+                shortcuts.RegisterShortcut("toggle", KeyboardShortcut.FromPersistedString("Ctrl+Alt"));
+                var hook = (LowLevelKeyboardHook)typeof(KeyboardShortcutService)
+                    .GetField("_hook", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(shortcuts)!;
+                int toggles = 0;
+                shortcuts.ShortcutPressed += (_, e) =>
+                {
+                    if (e.Name == "cancel") vm.HandleCancelRequest().GetAwaiter().GetResult();
+                    if (e.Name == "toggle") toggles++;
+                };
+                bool Down(int vk) => hook.HandleKeyEvent(LowLevelKeyboardHook.WM_KEYDOWN, vk, 0, IntPtr.Zero);
+                bool Up(int vk) => hook.HandleKeyEvent(LowLevelKeyboardHook.WM_KEYUP, vk, 0, IntPtr.Zero);
+                void Pump() => EnsureSmokeApplication().Dispatcher.Invoke(() => { }, System.Windows.Threading.DispatcherPriority.Background);
+                void Toggle()
+                {
+                    Down(VkLControl);
+                    Down(VkLMenu);
+                    Up(VkLMenu);
+                    Up(VkLControl);
+                    Pump();
+                }
+                Assert(Down(esc), "active Esc was not swallowed");
+                Pump();
+                Assert(vm.ShowingCancelConfirmation, "long recording did not ask for confirmation");
+                Toggle();
+                shortcuts.ResetKeyboardState();
+                Toggle();
+                Assert(toggles == 0 && Up(esc), "Ctrl+Alt escaped a held cancel");
+                Toggle();
+                Assert(toggles == 1, "Esc release left the toggle blocked");
+            });
+
             // Issue #1497: the default toggle Ctrl+Alt fired the moment Ctrl and Alt
             // were both down, so Ctrl+Alt+Left started a hidden recording. A
             // modifier-only chord now triggers on a clean release. The sequences
@@ -1897,6 +2108,24 @@ internal static class Program
                 const string probe = "smoke_test_probe_outcome";
                 Assert(SmartPasteDiagnostics.MarkReportedThisRun(probe), "first report of a slug was suppressed");
                 Assert(!SmartPasteDiagnostics.MarkReportedThisRun(probe), "second report of a slug was not suppressed");
+            });
+
+            Run("Playback and file transcription log only the media format", () =>
+            {
+                var offsets = SnapshotLogOffsets();
+                var name = $"private-{Guid.NewGuid():N}";
+                var missing = Path.Combine(tempRoot, name + ".wav");
+                using var playback = new AudioPlaybackService();
+                Assert(!playback.Load(missing), "a missing recording loaded");
+                FileTranscriptionService.GetAudioDuration(missing);
+                FileTranscriptionService.ConvertToWhisperFormatAsync(missing).GetAwaiter().GetResult();
+                var logged = ReadLogSince(offsets);
+                Assert(logged.Contains("AudioPlaybackService: Cannot load - file not found: *.wav")
+                    && logged.Contains("FileTranscriptionService: Cannot get duration - file not found: *.wav")
+                    && logged.Contains("FileTranscriptionService: File not found - *.wav")
+                    && !logged.Contains(name), "the file name reached a media log");
+                Assert(!LoggingService.DescribePath("." + name).Contains(name),
+                    "a dotfile was exposed as its own extension");
             });
 
             Run("Log path description names the extension and never the file", () =>
@@ -2811,6 +3040,9 @@ internal static class Program
                 var loadedAndStaying = typeof(TranscriptionService).GetMethod("IsLoadedAndStaying", all)
                     ?? throw new InvalidOperationException("TranscriptionService.IsLoadedAndStaying is gone; update this test");
                 var cancelUnload = Vm("CancelWhisperUnloadIfNoLongerWanted");
+                var prewarm = typeof(TranscriptionService).GetMethod("PrewarmSelectedModel", all)!;
+                Assert(AsyncBodyCalls(Vm("AutoLoadModelAsync"), prewarm) && AsyncBodyCalls(Vm("StartRecordingAsync"), prewarm),
+                    "Whisper native loading was deferred to microphone start again (#3127)");
 
                 Assert(AsyncBodyCalls(Vm("OnSelectedModeChanged"), cancelUnload),
                     "a mode switch no longer cancels the Whisper unload it made unnecessary");
@@ -2842,20 +3074,20 @@ internal static class Program
 
                 // Transcribe File's Parakeet unload cannot be cancelled: a Whisper
                 // load that sees it pending must not dispose that job's daemon.
-                Assert(AsyncBodyCalls(Vm("LoadWhisperModelAsync"), Vm("ParakeetFileJobKeepsWhisperOut")),
+                Assert(AsyncBodyCalls(Vm("LoadWhisperModelAsync"), Vm("ParakeetJobKeepsWhisperOut")),
                     "LoadWhisperModelAsync can dispose the daemon a Parakeet file transcription started");
                 Assert(typeof(MainViewModel).GetField("_parakeetFileJobOwnsDaemon", all) != null,
                     "MainViewModel._parakeetFileJobOwnsDaemon is gone; update this test");
                 // A mode switch while that job loads (before IsTranscribing) must not
                 // dispose its daemon either, and the Whisper load it held out runs
                 // once the job ends or its load fails (review R2).
-                Assert(typeof(MainViewModel).GetField("_whisperLoadHeldForParakeetFileJob", all) != null,
-                    "MainViewModel._whisperLoadHeldForParakeetFileJob is gone; update this test");
-                var heldWhisperLoad = Vm("LoadWhisperHeldOutByParakeetFileJob");
+                Assert(typeof(MainViewModel).GetField("_whisperLoadHeldForParakeetJob", all) != null,
+                    "MainViewModel._whisperLoadHeldForParakeetJob is gone; update this test");
+                var heldWhisperLoad = Vm("LoadWhisperHeldOutByParakeetJob");
                 var heldWhisperLoadInBackground = Vm("LoadHeldWhisperModelInBackground");
                 Assert(AsyncBodyCalls(heldWhisperLoad, heldWhisperLoadInBackground)
                        && AsyncBodyCalls(heldWhisperLoadInBackground, Vm("LoadWhisperModelAsync")),
-                    "LoadWhisperHeldOutByParakeetFileJob no longer loads the held-out Whisper model");
+                    "LoadWhisperHeldOutByParakeetJob no longer loads the held-out Whisper model");
                 // #1519: that load runs after the job ended, so it must be able to
                 // leave the job's Failed / cancelled line on the status bar.
                 Assert(heldWhisperLoad.GetParameters().Any(p => p.Name == "keepStatusText")
@@ -4200,6 +4432,7 @@ internal static class Program
                 serviceType.GetField("_settingsFileExists", Private)!.SetValue(service, false);
                 serviceType.GetField("_ioLock", Private)!.SetValue(service, new object());
                 serviceType.GetMethod("ApplyDefaults", Private)!.Invoke(service, null);
+                Assert(!service.UnloadIdleModels, "idle unloading defaulted on");
 
                 // SettingsData properties the contract leaves out, and why.
                 var outsideContract = new Dictionary<string, string>(StringComparer.Ordinal)
@@ -4215,6 +4448,7 @@ internal static class Program
                     ["GettingStartedCompletedSteps"] = "legacy, unused",
                     ["OnboardingPending"] = "onboarding bookkeeping",
                     ["ParakeetEnabled"] = "Windows-only engine flag",
+                    ["UnloadIdleModels"] = "Windows-only speech model idle timeout",
                     ["BackupUnknownSettings"] = "backup bookkeeping",
                     ["BackupForeignPlatformExtensions"] = "backup bookkeeping",
                     ["BackupUnknownRootKeys"] = "backup bookkeeping",
@@ -4981,12 +5215,12 @@ internal static class Program
 
                 using var vectors = JsonDocument.Parse(File.ReadAllText(vectorsPath));
                 var rows = vectors.RootElement.GetProperty("providers");
-                Assert(rows.GetArrayLength() >= 12, "default-model-vectors.json looks truncated");
+                Assert(rows.GetArrayLength() >= 13, "default-model-vectors.json looks truncated");
 
                 foreach (var row in rows.EnumerateArray())
                 {
-                    var entryId = row.GetProperty("catalogEntryId").GetString()!;
                     var identifier = row.GetProperty("providerIdentifier").GetString()!;
+                    var entryId = row.GetProperty("catalogEntryId").GetString() ?? identifier;
                     var want = row.GetProperty("defaultModelId").GetString()!;
 
                     var provider = CloudTranscriptionProviderExtensions.FromIdentifier(identifier);
@@ -5054,6 +5288,22 @@ internal static class Program
                     new uniffi.hyperwhisper_core.HttpResponse(400, new List<Header>(), Array.Empty<byte>()));
                 Assert(CloudProviderHealthService.MapHealthVerdict(geminiTranscribe) == ProviderHealth.Unauthorized,
                     "a Gemini 3.5 Transcribe key rejected with HTTP 400 must read as Unauthorized");
+
+                foreach (var (provider, status, expected) in new[]
+                {
+                    (PostProcessingProvider.Gemini, HttpStatusCode.BadRequest, ProviderHealth.Unauthorized),
+                    (PostProcessingProvider.Grok, HttpStatusCode.BadRequest, ProviderHealth.Unauthorized),
+                    (PostProcessingProvider.Groq, HttpStatusCode.BadRequest, ProviderHealth.Unreachable),
+                    (PostProcessingProvider.Anthropic, HttpStatusCode.BadRequest, ProviderHealth.Unreachable),
+                    (PostProcessingProvider.Anthropic, HttpStatusCode.Unauthorized, ProviderHealth.Unauthorized),
+                    (PostProcessingProvider.Cerebras, HttpStatusCode.Forbidden, ProviderHealth.Unauthorized),
+                    (PostProcessingProvider.OpenAI, HttpStatusCode.OK, ProviderHealth.Healthy),
+                    (PostProcessingProvider.Gemini, HttpStatusCode.NoContent, ProviderHealth.Unreachable),
+                })
+                {
+                    var actual = CloudProviderHealthService.MapPostProcessingHealthStatus(provider, status);
+                    Assert(actual == expected, $"post-processing {provider} {status}: got {actual}, expected {expected}");
+                }
             });
 
             // NATIVE CAPTURE (issue #277, phase 1a). Drives every
@@ -5486,8 +5736,11 @@ internal static class Program
 
                         var windowsSlice = JsonNode.Parse(extensions["windows"].GetRawText())!.AsObject();
                         var extensionSettings = windowsSlice["settings"];
-                        AssertVectorJson(label, "platformExtensions.windows.settings",
-                            WithoutRetiredStreaming(row["expectedPlatformExtensions"]), extensionSettings);
+                        // These vectors predate the Windows push-to-talk extension.
+                        var expected = WithoutRetiredStreaming(row["expectedPlatformExtensions"])!.AsObject();
+                        expected["pushToTalk"] = JsonNode.Parse(
+                            """{"mode":"Disabled","modifier":"LeftAlt","doublePressLock":false}""");
+                        AssertVectorJson(label, "platformExtensions.windows.settings", expected, extensionSettings);
 
                         foreach (var forbidden in row["forbiddenPlatformExtensionKeys"]!.AsArray())
                             Assert(extensionSettings![forbidden!.GetValue<string>()] is null,
@@ -5743,6 +5996,111 @@ internal static class Program
                     $"platformExtensions.windows.settings still writes streaming keys: {windowsSlice.ToJsonString()}");
             });
 
+            Run("backup: idle unloading round-trips and an older Windows slice leaves it alone (#3234)", () =>
+            {
+                var settings = SettingsService.Instance;
+                try
+                {
+                    settings.UnloadIdleModels = true;
+                    var slices = UniversalBackupMapper.BuildPlatformExtensions(settings);
+                    settings.UnloadIdleModels = false;
+                    UniversalBackupMapper.ApplyWindowsPlatformSettings(slices, settings);
+                    Assert(settings.UnloadIdleModels, "idle preference lost on restore");
+                    slices["windows"] = JsonSerializer.SerializeToElement(new { settings = new { } });
+                    UniversalBackupMapper.ApplyWindowsPlatformSettings(slices, settings);
+                    Assert(settings.UnloadIdleModels, "legacy backup overwrote the preference");
+                }
+                finally
+                {
+                    settings.UnloadIdleModels = false;
+                }
+            });
+
+            Run("backup: duplicate mouse chords fail registration for the later action (#3233)", () =>
+            {
+                var settings = SettingsService.Instance;
+                var toggle = settings.ToggleShortcut;
+                var cancel = settings.CancelShortcut;
+                var changeMode = settings.ChangeModeShortcut;
+                try
+                {
+                    var slice = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(
+                        """{"windows":{"settings":{"toggleShortcut":"Mouse4","cancelShortcut":"Ctrl+Mouse4","changeModeShortcut":"Mouse4"}}}""")!;
+                    UniversalBackupMapper.ApplyWindowsPlatformSettings(slice, settings);
+                    Assert(settings.ToggleShortcut.ToPersistedString() == "Mouse4"
+                        && settings.ChangeModeShortcut == settings.ToggleShortcut
+                        && settings.CancelShortcut.ToPersistedString() == "Ctrl+Mouse4", "mouse bindings lost on import");
+
+                    using var shortcuts = new KeyboardShortcutService();
+                    // The previous owner must not take precedence over the new registration order.
+                    Assert(shortcuts.RegisterShortcut("changeMode", settings.ChangeModeShortcut).IsSuccess,
+                        "initial mouse registration failed");
+                    var results = shortcuts.RegisterShortcuts(new Dictionary<string, KeyboardShortcut>
+                    {
+                        ["toggle"] = settings.ToggleShortcut,
+                        ["cancel"] = settings.CancelShortcut,
+                        ["changeMode"] = settings.ChangeModeShortcut
+                    });
+                    Assert(results["toggle"].IsSuccess && results["cancel"].IsSuccess,
+                        "Mouse4 and Ctrl+Mouse4 should both register");
+                    Assert(results["changeMode"].IsFailure
+                        && shortcuts.GetLastRegistrationResult("changeMode") is { IsFailure: true },
+                        "the duplicate Mouse4 registration reported success");
+                }
+                finally
+                {
+                    settings.ToggleShortcut = toggle;
+                    settings.CancelShortcut = cancel;
+                    settings.ChangeModeShortcut = changeMode;
+                }
+            });
+
+            Run("backup: Windows push-to-talk round-trips and validates the custom key (#2935)", () =>
+            {
+                var settings = SettingsService.Instance;
+                var original = settings.PushToTalk;
+                try
+                {
+                    settings.PushToTalk = new PushToTalkSettings
+                    {
+                        Mode = PushToTalkMode.Custom, Modifier = "RightAlt", DoublePressLock = true,
+                        CustomShortcut = KeyboardShortcut.FromPersistedString("F8")
+                    };
+                    var slices = UniversalBackupMapper.BuildPlatformExtensions(settings);
+                    var ptt = slices["windows"].GetProperty("settings").GetProperty("pushToTalk");
+                    Assert(ptt.GetProperty("customShortcut").GetString() == "F8", "custom key missing from backup");
+                    settings.PushToTalk = new();
+                    UniversalBackupMapper.ApplyWindowsPlatformSettings(slices, settings);
+                    Assert(settings.PushToTalk is { Mode: PushToTalkMode.Custom, Modifier: "RightAlt",
+                        DoublePressLock: true, CustomShortcut.Key: Key.F8 }, "push-to-talk did not round-trip");
+
+                    settings.PushToTalk = new PushToTalkSettings
+                    {
+                        Mode = PushToTalkMode.Custom, CustomShortcut = new KeyboardShortcut { Control = true, Key = Key.D1 }
+                    };
+                    slices = UniversalBackupMapper.BuildPlatformExtensions(settings);
+                    settings.PushToTalk = new();
+                    UniversalBackupMapper.ApplyWindowsPlatformSettings(slices, settings);
+                    Assert(settings.PushToTalk.CustomShortcut is { Control: true, Key: Key.D1 },
+                        "the persisted digit was read as an enum number");
+
+                    slices["windows"] = JsonSerializer.SerializeToElement(new { settings = new { } });
+                    UniversalBackupMapper.ApplyWindowsPlatformSettings(slices, settings);
+                    Assert(settings.PushToTalk.Mode == PushToTalkMode.Custom, "an older backup reset push-to-talk");
+
+                    slices["windows"] = JsonSerializer.SerializeToElement(new
+                    {
+                        settings = new { pushToTalk = new { mode = "Custom", modifier = "LeftAlt", customShortcut = "Tab", doublePressLock = false } }
+                    });
+                    UniversalBackupMapper.ApplyWindowsPlatformSettings(slices, settings);
+                    Assert(settings.PushToTalk.Mode == PushToTalkMode.Disabled, "an unsafe key reached the hook");
+                }
+                finally
+                {
+                    settings.PushToTalk = original;
+                }
+            });
+
             // PHASE 2b — the deep-merge on the Windows import half.
             //
             // ApplySettings now converts in the shared core and deep-merges the core's
@@ -5920,6 +6278,18 @@ internal static class Program
                 Assert(run.Toasts.Count == 1 && run.Toasts[0].Message == HyperWhisper.Localization.Loc.S("postprocessing.error.failed")
                         && !run.Toasts[0].ShowSettingsButton,
                     $"a rejected completion must raise the plain failure toast once, saw {run.Toasts.Count}");
+            });
+
+            RunAsync("post-processing: a normal stop with a missing sentence keeps the transcript", async () =>
+            {
+                const string Raw = "Open the calendar. Do not book the tickets until we confirm the dates. Send the itinerary.";
+                var run = await ProcessThroughScriptedEndpointAsync(Raw,
+                    () => Respond(HttpStatusCode.OK,
+                        """{"choices":[{"message":{"content":"Open the calendar. Send the itinerary."},"finish_reason":"stop"}]}"""));
+
+                Assert(run.Handler.Sends == 1, "the endpoint must have answered");
+                Assert(!run.Result.WasApplied && run.Result.Text == Raw, "a missing sentence must keep the original");
+                Assert(run.Toasts.Count == 1, "a rejected cleanup should raise one warning");
             });
 
             RunAsync("post-processing: a cancelled request keeps the text and raises no toast", async () =>
@@ -6351,7 +6721,14 @@ internal static class Program
                     Assert(window.IsIndeterminate, "an instant ramp to its target did not go indeterminate");
                     window.Dismiss();
                     Assert(!window.IsIndeterminate, "Dismiss left the bar indeterminate for the next file");
-                    window.ShowProgress("next.mp3", () => { });
+                    var offsets = SnapshotLogOffsets();
+                    var name = $"private-{Guid.NewGuid():N}";
+                    window.ShowProgress(name + ".mp3", () => { });
+                    var logged = ReadLogSince(offsets);
+                    Assert(((System.Windows.Controls.TextBlock)window.FindName("FileNameText")!).Text == name + ".mp3",
+                        "the progress window lost the media name");
+                    Assert(logged.Contains("FileTranscriptionProgressWindow: Shown - *.mp3") && !logged.Contains(name),
+                        "the progress log should show only the media format");
                     Assert(!window.IsIndeterminate && percent.Text == "0%",
                         $"the next file did not start at 0% ({percent.Text})");
                 }
@@ -6616,11 +6993,49 @@ internal static class Program
                     "trailing stop string is dropped");
             });
 
-            Run("Local LLM punctuation-only or cut-off output keeps the raw transcript (issue #2559)", () =>
+            RunAsync("Local API post-processing keeps the inference service across request disposal (#3201)", async () =>
+            {
+                using var dictation = new PostProcessingService();
+                using var cache = new LocalApiLlmCache(TimeSpan.FromMilliseconds(250));
+                LocalLlmService inference;
+                using (var first = PostProcessingService.ForLocalApi(cache))
+                {
+                    inference = first.LocalLlm;
+                }
+
+                Assert(!ReferenceEquals(inference, dictation.LocalLlm), "API model changes would evict dictation");
+                using (var second = PostProcessingService.ForLocalApi(cache))
+                {
+                    Assert(ReferenceEquals(inference, second.LocalLlm), "the second request lost the model cache");
+                    using (var overlapping = PostProcessingService.ForLocalApi(cache))
+                        Assert(ReferenceEquals(inference, overlapping.LocalLlm), "overlapping API requests lost the cache");
+                    await Task.Delay(500).ConfigureAwait(false);
+                    Assert(!await DisposedAsync(inference), "idle unload interrupted an active request");
+                }
+
+                var clock = Stopwatch.StartNew();
+                while (!await DisposedAsync(inference) && clock.Elapsed < TimeSpan.FromSeconds(5))
+                    await Task.Delay(20).ConfigureAwait(false);
+                Assert(await DisposedAsync(inference), "the idle API model was never released");
+                using var next = PostProcessingService.ForLocalApi(cache);
+                Assert(!ReferenceEquals(inference, next.LocalLlm) && !await DisposedAsync(dictation.LocalLlm),
+                    "idle unload did not isolate the API model");
+
+                async Task<bool> DisposedAsync(LocalLlmService service)
+                {
+                    // Check liveness without loading native libraries or downloading a model.
+                    try { await service.LoadModelAsync(Path.Combine(tempRoot, "missing.gguf")); }
+                    catch (FileNotFoundException) { return false; }
+                    catch (ObjectDisposedException) { return true; }
+                    throw new InvalidOperationException("a missing model loaded");
+                }
+            });
+
+            Run("Local LLM marker debris or cut-off output keeps the raw transcript (issue #2559)", () =>
             {
                 const string raw = "um so the quick brown fox uh jumps over the the lazy dog and then we we go home";
                 var garbage = PostProcessingService.EvaluateLocalCompletion(raw, new LocalLlmCompletion("<<", CompletionState.Complete));
-                Assert(!garbage.accepted && garbage.text == raw, "'<<' must not replace the transcript");
+                Assert(!garbage.accepted && garbage.failure == CompletionFailure.MalformedResponse && garbage.text == raw, "'<<' must not replace the transcript");
 
                 var cutOff = PostProcessingService.EvaluateLocalCompletion(raw, new LocalLlmCompletion("<<CLEANED>>So the quick", CompletionState.OutputLimit));
                 Assert(!cutOff.accepted && cutOff.text == raw, "an output-limited answer must not replace the transcript");
@@ -6632,9 +7047,9 @@ internal static class Program
                 var shortButReal = PostProcessingService.EvaluateLocalCompletion("um uh okay", new LocalLlmCompletion("<<CLEANED>>Okay.<<END>>", CompletionState.Complete));
                 Assert(shortButReal.accepted && shortButReal.text == "Okay.", "a much shorter real answer is still accepted");
 
-                Assert(!PostProcessingService.IsDegenerateLocalOutput("question mark", "?"), "spoken punctuation is an answer");
-                Assert(!PostProcessingService.IsDegenerateLocalOutput("thumbs up", "\U0001F44D"), "an emoji-only answer is content");
-                Assert(PostProcessingService.IsDegenerateLocalOutput("thumbs up", "<< </>"), "marker debris only is degenerate");
+                Assert(HyperwhisperCoreMethods.EvaluateCompletion("question mark", "?", CompletionState.Complete).accepted, "spoken punctuation is an answer");
+                Assert(HyperwhisperCoreMethods.EvaluateCompletion("thumbs up", "\U0001F44D", CompletionState.Complete).accepted, "an emoji-only answer is content");
+                Assert(!HyperwhisperCoreMethods.EvaluateCompletion("thumbs up", "<< </>", CompletionState.Complete).accepted, "marker debris only is degenerate");
             });
 
             Run("Local LLM uses every core on ARM64 and the default elsewhere (#2559)", () =>
@@ -7871,6 +8286,68 @@ internal static class Program
                     "the local empty-capture diagnostic must stay separable from the provider one in Sentry");
             });
 
+            Run("modes: deleting a mode already removed elsewhere closes the editor without success", () =>
+            {
+                var missing = ModeEditorWindow.DeleteResponse(Result<ModeDeleteOutcome>.Success(ModeDeleteOutcome.NotFound));
+                var deleted = ModeEditorWindow.DeleteResponse(Result<ModeDeleteOutcome>.Success(ModeDeleteOutcome.Deleted));
+                Assert(!missing.Deleted && missing.MessageKey == null, "the editor claimed a change or offered a retry for a missing mode");
+                Assert(deleted.Deleted && deleted.MessageKey == null, "a real deletion did not signal a change");
+            });
+
+            Run("modes: the last mode keeps its editor and Local API refusals", () =>
+            {
+                SuiteDatabasePath();
+                var modes = ModeService.Instance;
+                var last = modes.GetAllModes().Single();
+                Assert(ModeEditorWindow.DeleteResponse(modes.DeleteMode(last.Id)).MessageKey == "mode.editor.delete.cannotDelete.message",
+                    "the last mode lost its explanation");
+                var backend = new WindowsLocalApiBackend(LocalApiServer.Instance);
+                AssertModeFailure(() => backend.DeleteModeAsync(last.Id.ToString(), default).GetAwaiter().GetResult(),
+                    "INVALID_REQUEST", "Cannot delete the last remaining mode");
+            });
+
+            Run("modes: a refused delete keeps the row and offers a retry in the editor (#1453)", () =>
+                WithRefusedModeWrite("DELETE", (_, mode) =>
+                {
+                    var result = ModeService.Instance.DeleteMode(mode.Id);
+                    Assert(result.IsFailure && ModeEditorWindow.DeleteResponse(result).MessageKey == "mode.editor.delete.failed.message",
+                        "the editor attributed a refused write to the last-mode rule");
+                }));
+
+            Run("Local API: a refused DELETE /modes returns a write failure (#1369)", () =>
+                WithRefusedModeWrite("DELETE", (backend, mode) =>
+                    AssertModeFailure(() => backend.DeleteModeAsync(mode.Id.ToString(), default).GetAwaiter().GetResult(),
+                        "WRITE_FAILED", "Could not delete the mode.")));
+
+            Run("modes: a refused replacement default rolls back the delete (#1369)", () =>
+                WithRefusedModeWrite("UPDATE", (backend, mode) =>
+                {
+                    AssertModeFailure(() => backend.DeleteModeAsync(mode.Id.ToString(), default).GetAwaiter().GetResult(),
+                        "WRITE_FAILED", "Could not delete the mode.");
+                    Assert(ModeService.Instance.GetMode(mode.Id)?.IsDefault == true, "the default mode was lost");
+                }, makeDefault: true));
+
+            Run("Local API: a refused POST /modes returns an error envelope (#2806)", () =>
+                WithRefusedModeWrite("INSERT", (backend, _) =>
+                {
+                    var body = JsonSerializer.SerializeToElement(new
+                    {
+                        name = "Refused create", preset = "hyper", language = "en", model = "base",
+                        punctuation = true, capitalization = true, profanityFilter = false,
+                    });
+                    AssertModeFailure(() => backend.CreateModeAsync(body, default).GetAwaiter().GetResult(),
+                        "WRITE_FAILED", "Could not save the mode.");
+                    Assert(!ModeService.Instance.GetAllModes().Any(m => m.Name == "Refused create"), "the insert persisted");
+                }));
+
+            Run("Local API: a refused PATCH /modes returns an error envelope (#2806)", () =>
+                WithRefusedModeWrite("UPDATE", (backend, mode) =>
+                {
+                    var body = JsonSerializer.SerializeToElement(new { language = "fr" });
+                    AssertModeFailure(() => backend.PatchModeAsync(mode.Id.ToString(), body, default).GetAwaiter().GetResult(),
+                        "WRITE_FAILED", "Could not save the mode.");
+                }));
+
             RunAsync("LiveOnboardingAudioGateway: a Try It recording with no frames never reaches transcription (#750)", async () =>
             {
                 var dir = Path.Combine(Path.GetTempPath(), "HyperWhisper.SmokeTests", "empty-capture-onboarding-" + Guid.NewGuid().ToString("N"));
@@ -7882,8 +8359,10 @@ internal static class Program
                     await DatabaseInitializer.InitializeAsync();
 
                     var recorder = PrimeRecorderForTest(wav, bytes: 0);
+                    // The gateway does not own it, and Windows calls into a collected one.
+                    using var devices = new AudioDeviceService();
                     using var gateway = new LiveOnboardingAudioGateway(
-                        new AudioDeviceService(),
+                        devices,
                         recorder,
                         SettingsService.Instance,
                         ModeService.Instance,
@@ -8846,6 +9325,7 @@ internal static class Program
                     null,
                     30,
                     1234,
+                    "directml_attempt",
                     2,
                     new[] { @"[INFO] Model directory: C:\Users\percy.tester\Models\parakeet-tdt-0.6b-v2", "[ERROR] boom" },
                     Redact);
@@ -8854,7 +9334,7 @@ internal static class Program
                 {
                     "parakeet_failure", "parakeet_exit_code", "parakeet_engine", "parakeet_model_id",
                     "parakeet_language_hint", "parakeet_ready_timeout_s", "parakeet_elapsed_ms",
-                    "parakeet_stderr_line_count", "parakeet_stderr_tail",
+                    "parakeet_start_stage", "parakeet_stderr_line_count", "parakeet_stderr_tail",
                 };
                 Assert(fields.Select(f => f.Key).SequenceEqual(expectedKeys),
                     $"the field names must be the issue's, got {string.Join(",", fields.Select(f => f.Key))}");
@@ -8874,13 +9354,14 @@ internal static class Program
                 Assert(byKey["parakeet_language_hint"] is "none", "no language hint reads as none");
                 Assert(byKey["parakeet_ready_timeout_s"] is 30, "the ready timeout");
                 Assert(byKey["parakeet_elapsed_ms"] is 1234L, "elapsed ms");
+                Assert(byKey["parakeet_start_stage"] is "directml_attempt", "the start stage");
                 Assert(byKey["parakeet_stderr_line_count"] is 2, "the stderr line count");
                 Assert(byKey["parakeet_stderr_tail"] is string t && !t.Contains("percy.tester", StringComparison.OrdinalIgnoreCase)
                         && t.Contains("%USERPROFILE%", StringComparison.Ordinal),
                     "the tail field must already be scrubbed");
 
                 var stillRunning = ParakeetTranscriptionService.BuildStartFailureFields(
-                    ParakeetTranscriptionService.StartFailureReadyTimeout, null, "qwen3", "qwen3-asr", "en", 90, 90500, 0,
+                    ParakeetTranscriptionService.StartFailureReadyTimeout, null, "qwen3", "qwen3-asr", "en", 90, 90500, ParakeetTranscriptionService.StartStageNoOutput, 0,
                     Array.Empty<string>(), Redact).ToDictionary(f => f.Key, f => f.Value);
                 Assert(stillRunning["parakeet_exit_code"] is -1, "a daemon that had not exited reports -1");
                 Assert(stillRunning["parakeet_language_hint"] is "en", "a language hint is kept");
@@ -9675,7 +10156,7 @@ internal static class Program
                 var sentryEvent = new Sentry.SentryEvent
                 {
                     Message = message,
-                    ServerName = "TESTACCOUNT-PC",
+                    ServerName = "unrelated-host",
                     SentryExceptions = new[]
                     {
                         new Sentry.Protocol.SentryException { Type = "System.IO.FileLoadException", Value = message }
@@ -9754,8 +10235,8 @@ internal static class Program
                     "a tag is not redacted - selected_input_device_name is a tag as well as an extra");
                 Assert(sentryEvent.Tags["component"] == "transcription",
                     "an ordinary tag was rewritten");
-                Assert(sentryEvent.ServerName == "%USER%-PC",
-                    "the machine name keeps the account name Windows built it out of");
+                Assert(sentryEvent.ServerName == null,
+                    "the machine name survived beforeSend");
             });
 
             Run("SentryService.SanitizeEvent keeps Sentry's grouping directive, adds no key the event lacked, and drops an event it cannot sanitize", () =>
@@ -9849,6 +10330,8 @@ internal static class Program
                         "smoketest",
                         "hyperwhisper@0.0.0");
 
+                    Assert(options.ServerName == "[redacted]", "transactions can inherit the machine name");
+
                     // The only three departures from production, and none of them
                     // touches privacy: nothing leaves the machine, no profiler is
                     // loaded, and a session envelope is not mixed into the capture.
@@ -9885,6 +10368,7 @@ internal static class Program
                             scope,
                             new[] { "{{ default }}", raw, "FileLoadException" }));
                     Sentry.SentrySdk.CaptureMessage(raw);
+                    Sentry.SentrySdk.StartTransaction("no speech", "diagnostic.no_speech").Finish(Sentry.SpanStatus.Ok);
                     await Sentry.SentrySdk.FlushAsync(TimeSpan.FromSeconds(10));
                 }
 
@@ -9903,14 +10387,11 @@ internal static class Program
                 Assert(username == null,
                     $"the SDK stamped a username into the event: {username}");
 
-                // The machine name rides along on SendDefaultPii. It is kept - a
-                // machine name is not an account name, and it is the only thing that
-                // tells two devices apart inside one issue - but it goes through the
-                // same redactor, because Windows offers to build a computer name out
-                // of the account name.
-                var serverName = errorEvent["server_name"]?.GetValue<string>();
-                Assert(serverName == SentryService.RedactUserIdentifiers(Environment.MachineName),
-                    $"the server name is not the redacted machine name: {serverName}");
+                Assert(errorEvent["server_name"] == null, "the envelope contains the machine name");
+                var transaction = transport.FindPayload(p => p["transaction"]?.GetValue<string>() == "no speech");
+                Assert(transaction != null, "the SDK sent no transaction");
+                Assert(transaction!["server_name"]?.GetValue<string>() is null or "[redacted]",
+                    "the transaction contains an unexpected server name");
 
                 // ROUND 2, FINDING 1, at the envelope. The round-1 case read four
                 // named keys and could not see debug_meta at all. Every code_file in
@@ -11104,6 +11585,20 @@ internal static class Program
                 Assert(TranscriptionTextProcessing.ApplyAutocapitalize("Hello", TextFieldContext.StartOfSentence)
                         == "Hello",
                     "start-of-sentence must be a pass-through");
+
+                // #3118: a line break is whitespace, so it used to be skipped and the
+                // last character of the previous line decided.
+                foreach (var newLine in new[] { "Hi Sam,\n", "Hi Sam,\r\n\r\n", "Groceries\r", "Groceries\v", "Groceries\u2028", "- milk\r\n  " })
+                {
+                    Assert(TextFieldContextHelper.ClassifyPreceding(newLine) == TextFieldContext.StartOfSentence,
+                        $"a caret on a new line must be a sentence start ({newLine.Length} characters before it)");
+                }
+                Assert(TextFieldContextHelper.ClassifyPreceding("hello ") == TextFieldContext.MidSentence
+                        && TextFieldContextHelper.ClassifyPreceding("Hi Sam,\r\nthanks for ") == TextFieldContext.MidSentence,
+                    "a caret after a word on the same line must stay mid-sentence");
+                Assert(TextFieldContextHelper.ClassifyPreceding("Done. ") == TextFieldContext.StartOfSentence
+                        && TextFieldContextHelper.ClassifyPreceding("") == TextFieldContext.StartOfSentence,
+                    "a sentence end and an empty field must stay sentence starts");
 
                 // Drift 3: the language table is case-insensitive, and a missing
                 // language means auto-detect. Both are hw-text fixes this change
@@ -12919,7 +13414,7 @@ internal static class Program
                 // stays stable for a persisted mode.
                 var sentinel = CloudTranscriptionModels.GetById(
                     "default", CloudTranscriptionProvider.HyperWhisperCloud);
-                Assert(sentinel?.DisplayName == "Default",
+                Assert(sentinel?.DisplayName == "Default" && sentinel.Id == string.Empty,
                     $"the HyperWhisper Cloud sentinel is named '{sentinel?.DisplayName}'");
                 Assert(!CloudTranscriptionModels.All.Any(m => m.DisplayNameOverride != null),
                     "a real model set DisplayNameOverride - names belong in the catalog");
@@ -12978,6 +13473,30 @@ internal static class Program
                 Assert(HyperWhisperCloudService.ResolveDictationModelId("assemblyAI", null) == "universal-3-5-pro", "AssemblyAI default changed");
                 Assert(CloudTranscriptionModels.AssemblyAI.Any(model => model.Id == "dictation"), "BYOK Dictation is missing");
                 Assert(!CloudTranscriptionModels.AssemblyAI.Any(model => model.Id == "dictation-medical"), "Dictation gained Medical Mode");
+            });
+
+            Run("mode editor: a sibling model cannot change the saved Cloud tier (#3218)", () =>
+            {
+                EnsureSmokeApplication();
+                var editor = new ModeEditorWindow(new Mode
+                {
+                    Name = "Google", ProviderType = "cloud", CloudProvider = "hyperwhisper",
+                    CloudAccuracyTier = "geminiTranscribe", CloudTranscriptionModel = "gemini-3.8-flash"
+                });
+                try
+                {
+                    typeof(ModeEditorWindow).GetMethod("OnLoaded",
+                        BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.DeclaredOnly)!
+                        .Invoke(editor, [editor, new RoutedEventArgs()]);
+                    var selected = (System.Windows.Controls.ComboBoxItem)editor.CloudTierModelCombo.SelectedItem;
+                    Assert(selected.DataContext as string == "geminiTranscribe"
+                        && selected.Tag as string == CloudSttCatalog.Shared.DefaultModelIdForId("geminiTranscribe"),
+                        "the editor switched tiers instead of selecting the saved tier's default");
+                }
+                finally
+                {
+                    editor.Close();
+                }
             });
 
             Run("the HyperWhisper Cloud dictation model picker never offers a streaming-only model", () =>
@@ -13142,6 +13661,22 @@ internal static class Program
                 Assert(ex.Message.Contains("remaining: 3", StringComparison.Ordinal)
                         && ex.Message.Contains("required: 12", StringComparison.Ordinal),
                     $"the credit numbers were lost: '{ex.Message}'");
+            });
+
+            RunAsync("routed: a duration 413 takes precedence over compatibility sizes", async () =>
+            {
+                var (handler, error) = await RunRoutedAsync("google-chirp", null,
+                    HttpStatusCode.RequestEntityTooLarge,
+                    """{"actual_seconds":63,"max_seconds":55,"actual_size_mb":1.91,"max_size_mb":9}""");
+                Assert(handler.Sends == 1, "a duration refusal was retried");
+                Assert(error is TranscriptionException { HttpStatusCode: 413 }, $"unexpected refusal: {error}");
+                var ex = (TranscriptionException)error!;
+                var expected = HyperWhisper.Localization.Loc.S("errors.audioTooLong", 63, 55, "Routed test");
+                Assert(expected.Contains("63") && expected.Contains("55") && expected.Contains("Routed test")
+                    && !expected.Contains("MB"), $"missing duration details: {expected}");
+                Assert(ex.Message == expected && MainViewModel.TranscriptionFailureToast(ex).Message == expected
+                    && MainViewModel.TranscriptionFailureStatusText(ex).Contains(expected),
+                    $"dictation or file import lost the duration: {ex.Message}");
             });
 
             RunAsync("routed: a 413 with max_size_mb/actual_size_mb carries the size context", async () =>
@@ -13960,6 +14495,44 @@ internal static class Program
                 }
             });
 
+            Run("backup: full import splits words and assigns consecutive positions in file order (#1784)", () =>
+            {
+                DatabaseInitializer.InitializeAsync().GetAwaiter().GetResult();
+                var token = Guid.NewGuid().ToString("N");
+                var path = Path.Combine(tempRoot, $"{token}.hwbackup.json");
+                var first = Guid.NewGuid();
+                File.WriteAllText(path, JsonSerializer.Serialize(new UniversalBackup
+                {
+                    SchemaVersion = 2, ExportDate = DateTime.UtcNow, AppVersion = "1.0", Platform = "windows",
+                    Vocabulary =
+                    [
+                        new UniversalVocabularyItem
+                        {
+                            Id = first, Word = $" z{token} \r\n\nx{token}\ny{token}", Replacement = "a\nb",
+                            Source = "manual", SortOrder = 8
+                        },
+                        new UniversalVocabularyItem { Id = Guid.NewGuid(), Word = $"y{token}", SortOrder = 2 }
+                    ]
+                }, UniversalCaptureOptions));
+                var vocabulary = VocabularyService.Instance;
+                try
+                {
+                    var result = BackupService.Instance.Import(path, replaceExisting: false);
+                    Assert(result.IsSuccess, $"import failed: {result.Error}");
+                    var rows = vocabulary.GetAll().Where(v => v.Word.Contains(token)).OrderBy(v => v.SortOrder).ToList();
+                    Assert(rows.Select(v => (v.Word, v.SortOrder)).SequenceEqual(
+                        [($"z{token}", 0), ($"x{token}", 1), ($"y{token}", 2)]), "wrong split or backup order");
+                    Assert(rows[0].Id == first && rows[1].Id != first && rows[1].Source == "manual"
+                        && rows[1].Replacement == "a\nb" && rows[2].Replacement == null, "split lost row metadata");
+                }
+                finally
+                {
+                    foreach (var row in vocabulary.GetAll().Where(v => v.Word.Contains(token)))
+                        vocabulary.Delete(row.Id);
+                    File.Delete(path);
+                }
+            });
+
             Run("backup: a vocabulary word with line breaks imports one word per line — issue #1777", () =>
             {
                 // A backup made before #1475 can carry "x\ny" as ONE word. The import
@@ -13987,6 +14560,8 @@ internal static class Program
                 }, UniversalCaptureOptions));
                 try
                 {
+                    Assert(vocabulary.TryAdd($"existing-{token}-row", null, out var error), $"seed failed: {error}");
+                    var next = vocabulary.GetAll().Max(v => v.SortOrder) + 1;
                     var preview = BackupService.Instance.PreviewVocabularyMerge(backupPath);
                     Assert(preview.IsSuccess && preview.Value!.NewCount == 2 && preview.Value.ConflictCount == 0,
                         $"the preview counted {preview.Value?.NewCount} new words, not one per line");
@@ -14001,6 +14576,20 @@ internal static class Program
                     var rows = vocabulary.GetAll().Where(v => v.Word.EndsWith(token, StringComparison.Ordinal)).ToList();
                     Assert(rows.Select(v => v.Word).OrderBy(w => w, StringComparer.Ordinal).SequenceEqual([$"x{token}", $"y{token}"]),
                         $"the import saved [{string.Join(" | ", rows.Select(v => v.Word))}], not one word per line");
+                    Assert(rows.Select(v => v.SortOrder).SequenceEqual([next, next + 1]),
+                        "the selective import did not number split words in backup order");
+                    // Re-import x as a new word before the existing y. Replace must move y after x.
+                    Assert(vocabulary.Delete(rows.Single(v => v.Word == $"x{token}").Id), "could not reset x");
+                    var existingY = rows.Single(v => v.Word == $"y{token}");
+                    var replaced = BackupService.Instance.ImportSelective(backupPath, new ImportSelection
+                    {
+                        IncludeVocabulary = true, VocabularyConflict = VocabConflict.Replace
+                    });
+                    var merged = vocabulary.GetAll().Where(v => v.Word.EndsWith(token, StringComparison.Ordinal))
+                        .OrderBy(v => v.SortOrder).ToList();
+                    Assert(replaced.IsSuccess && merged.Select(v => (v.Word, v.SortOrder)).SequenceEqual(
+                        [($"x{token}", next + 2), ($"y{token}", next + 3)]) && merged[1].Id == existingY.Id,
+                        "Replace must keep the matched row and append both words in backup order");
                     Assert(rows.All(v => v.Replacement == "Best,\nRay"),
                         "a split word lost the snippet replacement and its line break");
                 }
@@ -14219,6 +14808,29 @@ internal static class Program
                     // A spelling-hint row (no replacement), so the phonetic pass
                     // really runs and really rewrites a token in the case below.
                     Seed("Whisper", null);
+
+                    // #1634: switch the shared service between decode and step 2b, in both directions.
+                    var audio = WriteSilentParakeetWav(Path.Combine(tempRoot, "parakeet-1634"), seconds: 1);
+                    using var service = new ParakeetTranscriptionService();
+                    using var daemon = AttachFakeParakeetDaemon(service, "fake-parakeet", out var stdout);
+                    try
+                    {
+                        foreach (var qwen in new[] { false, true })
+                        {
+                            ScriptGuardPorts.SetField(service, "_isQwen3", qwen);
+                            stdout.WriteLine("""{"text":"hyper wisper","duration_ms":1}""");
+                            var decoded = Task.Run(() => service.TranscribeWithCorrectionAsync(audio, null, null, CancellationToken.None))
+                                .WaitAsync(TimeSpan.FromSeconds(10)).GetAwaiter().GetResult();
+                            ScriptGuardPorts.SetField(service, "_isQwen3", !qwen);
+                            var corrected = decoded.CorrectVocabulary?.Invoke(decoded.RawText) ?? decoded.RawText;
+                            Assert(corrected == (qwen ? "hyper wisper" : "hyper Whisper"),
+                                "the correction followed the current engine instead of the producing engine");
+                        }
+                    }
+                    finally
+                    {
+                        StopFakeParakeetDaemon(service, daemon);
+                    }
 
                     // The Done-when, verbatim: the replacement lands once.
                     const string foxRaw = "the quick brown fox jumps";
@@ -14517,27 +15129,27 @@ internal static class Program
                 Assert(rounded.LoadMs == 500 && rounded.DecodeMs == 0, "a load over the latency went negative");
             });
 
-            RunAsync("WhisperLoadTiming adds only to the scope on its own async flow — issue #1932", async () =>
+            RunAsync("LocalModelLoadTiming adds only to the scope on its own async flow — issue #1932", async () =>
             {
-                WhisperLoadTiming.Add(TimeSpan.FromMilliseconds(5)); // no scope open: dropped
+                LocalModelLoadTiming.Add(TimeSpan.FromMilliseconds(5)); // no scope open: dropped
 
-                using var outer = WhisperLoadTiming.Begin();
-                await Task.Run(() => WhisperLoadTiming.Add(TimeSpan.FromMilliseconds(400)));
+                using var outer = LocalModelLoadTiming.Begin();
+                await Task.Run(() => LocalModelLoadTiming.Add(TimeSpan.FromMilliseconds(400)));
 
                 // A concurrent caller with its own scope (the API) and one with none
                 // (a GUI dictation) do not add to this one.
                 var other = Task.Run(async () =>
                 {
-                    using var own = WhisperLoadTiming.Begin();
+                    using var own = LocalModelLoadTiming.Begin();
                     await Task.Yield();
-                    WhisperLoadTiming.Add(TimeSpan.FromMilliseconds(70));
+                    LocalModelLoadTiming.Add(TimeSpan.FromMilliseconds(70));
                     return own.Elapsed;
                 });
                 var none = Task.Run(() =>
                 {
                     using (ExecutionContext.SuppressFlow())
                     {
-                        return Task.Run(() => WhisperLoadTiming.Add(TimeSpan.FromMilliseconds(900)));
+                        return Task.Run(() => LocalModelLoadTiming.Add(TimeSpan.FromMilliseconds(900)));
                     }
                 });
                 var otherElapsed = await other;
@@ -14595,11 +15207,13 @@ internal static class Program
 
                 foreach (var alias in new[] { "cloud", "hyperwhisper" })
                 {
-                    var label = LabelFor(alias, model: null);
+                    var transient = WindowsLocalApiBackend.BuildTransientMode(null, alias, model: null, language: null);
+                    Assert(transient.CloudTranscriptionModel == "", $"engine='{alias}' did not store the empty Cloud default");
+                    var label = WindowsLocalApiBackend.ModelLabel(transient);
                     Assert(!string.IsNullOrEmpty(label),
                         $"engine='{alias}' reported an empty model (issue #500)");
                     // HyperWhisper Cloud routes on the TIER, so the tier's model
-                    // is what runs. `GetDefault` would answer the "default"
+                    // is what runs. `GetDefault` would answer the empty
                     // routing sentinel, which is not a model id.
                     Assert(label == tierDefault,
                         $"engine='{alias}' did not report the tier's model");
@@ -14635,6 +15249,16 @@ internal static class Program
                 };
                 Assert(WindowsLocalApiBackend.ModelLabel(staleInTier) == tierDefault,
                     "an out-of-tier model was reported instead of the model that runs");
+                var same = WindowsLocalApiBackend.BuildTransientMode(staleInTier, "hyperwhisper", null, null);
+                Assert(same.CloudTranscriptionModel == "nova-3-general", "reasserting Cloud rewrote its stored id");
+                staleInTier.CloudProvider = "deepgram";
+                var switched = WindowsLocalApiBackend.BuildTransientMode(staleInTier, "hyperwhisper", null, null);
+                Assert(switched.CloudTranscriptionModel == "" && WindowsLocalApiBackend.ModelLabel(switched) == tierDefault,
+                    "switching from Deepgram kept a foreign model or changed the tier's wire model");
+                staleInTier.CloudAccuracyTier = "deepgramNova3";
+                staleInTier.CloudTranscriptionModel = "nova-3-medical";
+                Assert(LabelFor("hyperwhisper", null, staleInTier) == "nova-3-medical",
+                    "switching to Cloud dropped a model served by the tier");
                 Assert(WindowsLocalApiBackend.ModelLabel(new Mode
                 {
                     ProviderType = "cloud",
@@ -14745,15 +15369,14 @@ internal static class Program
                     "an empty stored credential must authorize nothing");
             });
 
-            Run("the error-code constants are the shared closed set of 14", () =>
+            Run("the error-code constants are the shared closed set of 15", () =>
             {
                 // A Swift `Codable` enum is closed, so a client sharing the
-                // macOS decoder fails to decode the ENTIRE envelope on a
-                // fifteenth code. These constants must not grow one.
+                // macOS decoder cannot decode an undocumented code.
                 var shared = HyperwhisperCoreMethods.LocalApiAllErrorCodes()
                     .Select(HyperwhisperCoreMethods.LocalApiErrorCodeWireValue)
                     .ToHashSet(StringComparer.Ordinal);
-                Assert(shared.Count == 14, $"expected 14 shared codes, got {shared.Count}");
+                Assert(shared.Count == 15, $"expected 15 shared codes, got {shared.Count}");
 
                 var windows = typeof(LocalApiErrorCode)
                     .GetFields(BindingFlags.Public | BindingFlags.Static)
@@ -14936,7 +15559,7 @@ internal static class Program
                 // body is invalid." (this head used to answer 200 with the
                 // request-limit envelope). /transcribe checks a declared
                 // Content-Length first and keeps that 200 envelope. Never 413:
-                // it wants a PAYLOAD_TOO_LARGE code outside the closed 14.
+                // it wants a PAYLOAD_TOO_LARGE code outside the closed set.
                 var tooLarge = HyperwhisperCoreMethods.LocalApiRequestTooLargeFailure();
                 var cap = LocalApiLimits.MaxRequestBytes;
                 var (app, port, token) = await StartRealLocalApiAsync();
@@ -15156,7 +15779,7 @@ internal static class Program
                 Assert(overflow != null
                         && overflow.httpStatus == 200
                         && HyperwhisperCoreMethods.LocalApiErrorCodeWireValue(overflow.code) == LocalApiErrorCode.InvalidRequest,
-                    "an out-of-Int16 sortOrder was accepted, or refused outside the closed fourteen");
+                    "an out-of-Int16 sortOrder was accepted, or refused outside the closed set");
                 Assert(HyperwhisperCoreMethods.LocalApiValidateMode(new HwLocalApiModeValidationInput(
                         HwLocalApiModeOperation.Patch, [], null, null, null, null, 32767L, null, null, null)) == null,
                     "sortOrder 32767 was refused; the bound is inclusive on every head");
@@ -15251,6 +15874,20 @@ internal static class Program
                 }
             });
 
+            Run("an unknown engine alias is INVALID_REQUEST (#3052)", () =>
+            {
+                try
+                {
+                    WindowsLocalApiBackend.ApplyEngineModel(new Mode(), "unknown-engine", model: null);
+                    throw new InvalidOperationException("an unknown engine was accepted");
+                }
+                catch (HyperWhisper.LocalApi.LocalApiFailureException ex)
+                {
+                    Assert(ex.Code == LocalApiErrorCode.InvalidRequest,
+                        $"an unknown engine answered {ex.Code}, expected INVALID_REQUEST");
+                }
+            });
+
             Run("engine whisper with no model is INVALID_REQUEST with a send-model hint (#1493)", () =>
             {
                 // ISSUE #1493 (Ray, inbox #295). A missing or blank Whisper
@@ -15327,6 +15964,36 @@ internal static class Program
                     new TranscriptionException(TranscriptionErrorCode.Unknown, "something specific went wrong"));
                 Assert(generic.message.Contains("something specific went wrong", StringComparison.Ordinal),
                     $"the generic row lost this head's own detail text: \"{generic.message}\"");
+            });
+
+            Run("silent Cloud charges reach the no-speech toast and History message", () =>
+            {
+                var error = RustCoreMapping.MapTranscriptionError(
+                    new HwTranscriptionException.ChargedNoSpeech(9.1), "HyperWhisper Cloud", 200);
+                Assert(error.Code == TranscriptionErrorCode.NoSpeechDetected && error.CreditsCharged == 9.1,
+                    "the charged response lost its no-speech classification or fractional cost");
+                var message = MainViewModel.TranscriptionFailureToast(error).Message;
+                Assert(message.Contains(9.1.ToString()), "the no-speech toast lost the charge");
+
+                DatabaseInitializer.InitializeAsync().GetAwaiter().GetResult();
+                var history = HistoryService.Instance;
+                var row = history.CreateProcessingTranscript(1, "Cloud", audioFilePath: null);
+                try
+                {
+                    MainViewModel.MarkTranscriptAsNoSpeechFailure(row, error);
+                    using var db = new HyperWhisperDbContext();
+                    var saved = db.Transcripts.AsNoTracking().Single(t => t.Id == row.Id);
+                    Assert(saved.Status == TranscriptStatus.Failed && saved.FailedReason == message,
+                        "the saved no-speech failure lost the charge");
+                }
+                finally
+                {
+                    history.DeleteTranscript(row.Id);
+                }
+
+                var free = RustCoreMapping.MapTranscriptionError(
+                    new HwTranscriptionException.NoSpeech(), "HyperWhisper Cloud", 200);
+                Assert(free.GetUserMessage() == HyperWhisper.Localization.Loc.S("errors.noSpeechDetected"), "free silence changed");
             });
 
             Run("a Cloud 402 reaches the Local API as out of credits, not a provider billing page", () =>
@@ -15425,6 +16092,7 @@ internal static class Program
                 Directory.CreateDirectory(root);
                 var oversizedPath = Path.Combine(root, $"oversized-{Guid.NewGuid():N}.wav");
                 var atCapPath = Path.Combine(root, $"at-cap-{Guid.NewGuid():N}.wav");
+                Assert(LocalApiServer.Instance.TranscriptionOrchestrator == null, "desktop startup configured the smoke API");
                 var (app, port, token) = await StartRealLocalApiAsync();
                 using var client = new HttpClient
                 {
@@ -15682,6 +16350,48 @@ internal static class Program
                 Assert(handler.LastRequestUri?.Query == "?key=gemini%20key",
                     $"Gemini query {handler.LastRequestUri?.Query}");
                 Assert(handler.LastAuthorizationScheme is null, "Gemini sent an authorization header");
+            });
+
+            RunAsync("credential health: repeated verdicts notify and success or a key edit retires older probes (#2556)", async () =>
+            {
+                const CloudTranscriptionProvider provider = CloudTranscriptionProvider.Groq;
+                var vault = new InMemoryCredentialBackend();
+                vault.Write("groq", "groq", "placeholder");
+                var handler = new CapturingHandler { Next = () => Respond(HttpStatusCode.Unauthorized, "{}") };
+                using var health = new CloudProviderHealthService(() => DateTime.UtcNow, new HttpClient(handler), new ApiKeyService(vault));
+                health.SetCachedTranscriptionStatusForTests(provider, ProviderHealth.Unauthorized);
+                var events = new List<ProviderHealth>();
+                health.TranscriptionProviderStatusChanged += (_, p) => events.Add(health.GetStatus(p));
+
+                await health.RefreshAsync(provider, force: true);
+                Assert(events.SequenceEqual(new[] { ProviderHealth.Checking, ProviderHealth.Unauthorized }),
+                    "an unchanged rejection did not notify after Checking");
+
+                var generation = health.CaptureTranscriptionCredentialGeneration(provider);
+                handler.Next = () =>
+                {
+                    health.RecordTranscriptionOutcome(provider, generation, null);
+                    return Respond(HttpStatusCode.Unauthorized, "{}");
+                };
+                await health.RefreshAsync(provider, force: true);
+                Assert(events.Last() == ProviderHealth.Healthy && health.GetStatus(provider) == ProviderHealth.Healthy
+                       && health.GetLastCredentialVerdict(provider) == ProviderHealth.Healthy,
+                    "an earlier probe overruled a successful transcription");
+
+                handler.Next = () => Respond(HttpStatusCode.Unauthorized, "{}");
+                await health.RefreshAsync(provider, force: true);
+                Assert(health.GetLastCredentialVerdict(provider) == ProviderHealth.Unauthorized,
+                    "a probe started after success must still be able to reject the key");
+
+                handler.Next = () =>
+                {
+                    health.RegisterApiKeyChange(provider, "replacement");
+                    return Respond(HttpStatusCode.Unauthorized, "{}");
+                };
+                await health.RefreshAsync(provider, force: true);
+                Assert(events.Last() == ProviderHealth.Unknown && health.GetStatus(provider) == ProviderHealth.Unknown
+                       && health.GetLastCredentialVerdict(provider) == ProviderHealth.Unknown,
+                    "the replacement key inherited the retired key's rejection");
             });
 
             const CloudTranscriptionProvider healthProvider = CloudTranscriptionProvider.GoogleSpeech;
@@ -16240,7 +16950,7 @@ internal static class Program
                     "status.model.keyInvalid is missing from Strings.resx or lost its {0}");
 
                 // Then the real status bar on a Groq mode, with the key saved and a
-                // private health cache on a frozen clock (no network, no 60 s expiry).
+                // private health cache on a clock we can advance past expiry.
                 var vm = (MainViewModel)System.Runtime.CompilerServices.RuntimeHelpers
                     .GetUninitializedObject(typeof(MainViewModel));
                 foreach (var (name, value) in new (string, object)[]
@@ -16261,8 +16971,8 @@ internal static class Program
                 var updateModelStatus = typeof(MainViewModel).GetMethod("UpdateModelStatus", all, Type.EmptyTypes)
                     ?? throw new InvalidOperationException("MainViewModel.UpdateModelStatus() is gone; update this test");
 
-                var frozen = DateTime.UtcNow;
-                var health = new CloudProviderHealthService(() => frozen);
+                var now = DateTime.UtcNow;
+                using var health = new CloudProviderHealthService(() => now);
                 // The key goes straight into the fake vault: a SetApiKey would start a
                 // debounced re-probe that could overwrite the health this test sets.
                 var vault = new InMemoryCredentialBackend();
@@ -16297,9 +17007,14 @@ internal static class Program
                            && !vm.ModelStatus.Contains(L("status.model.ready", "").Trim(), StringComparison.Ordinal),
                         $"the provider rejected the key, yet the status bar says '{vm.ModelStatus}'");
 
-                    // A re-probe's interim Checking keeps the verdict on screen, and another
-                    // provider's verdict does not touch a Groq mode's bar.
+                    // Unrelated status refreshes must survive both expiry and re-probing (#2556).
+                    now = now.AddSeconds(61);
+                    Assert(health.GetStatus(groq) == ProviderHealth.Unknown, "the raw cache should expire");
+                    updateModelStatus.Invoke(vm, null);
+                    Assert(vm.ModelStatus.EndsWith(L("status.model.keyInvalid", "").Trim(), StringComparison.Ordinal),
+                        $"cache expiry lost the rejection: '{vm.ModelStatus}'");
                     Probe(ProviderHealth.Checking);
+                    updateModelStatus.Invoke(vm, null);
                     Assert(vm.ModelStatus.EndsWith(L("status.model.keyInvalid", "").Trim(), StringComparison.Ordinal),
                         $"a re-probe flashed the rejected key back to '{vm.ModelStatus}'");
                     health.SetCachedTranscriptionStatusForTests(groq, ProviderHealth.Unauthorized);
@@ -16308,6 +17023,13 @@ internal static class Program
                     Assert(vm.ModelStatus.EndsWith(L("status.model.keyInvalid", "").Trim(), StringComparison.Ordinal),
                         $"a Deepgram verdict changed a Groq mode's bar to '{vm.ModelStatus}'");
 
+                    health.RecordTranscriptionOutcome(groq, health.CaptureTranscriptionCredentialGeneration(groq), null);
+                    Assert(vm.ModelStatus.EndsWith(L("status.model.ready", "").Trim(), StringComparison.Ordinal),
+                        $"a successful transcription did not clear the rejection: '{vm.ModelStatus}'");
+
+                    Probe(ProviderHealth.Unauthorized);
+                    Assert(vm.ModelStatus.EndsWith(L("status.model.keyInvalid", "").Trim(), StringComparison.Ordinal),
+                        $"a new rejection after success did not update the status bar: '{vm.ModelStatus}'");
                     Probe(ProviderHealth.Healthy);
                     Assert(vm.ModelStatus.EndsWith(L("status.model.ready", "").Trim(), StringComparison.Ordinal),
                         $"a healthy probe did not bring the status bar back to Ready: '{vm.ModelStatus}'");
@@ -18607,8 +19329,7 @@ internal static class Program
 
             Run("onboarding: a Mode rollback is judged on the row, not on DeleteMode's answer", () =>
             {
-                // Codex P1. DeleteMode returns false for three unrelated reasons and
-                // only one of them is a successful rollback.
+                // An absent row is a successful rollback even if we did not delete it.
                 Assert(LiveOnboardingSourceCommitter.DeleteLeftNothingBehind(true, () => false),
                     "a clean delete is a restored rollback");
 
@@ -19560,10 +20281,14 @@ internal static class Program
                         $"POST Parakeet stored Model {parakeet.Model ?? "<null>"}, CloudProvider {parakeet.CloudProvider ?? "<null>"}");
 
                     // A CLOUD mode keeps its provider: the rule is for local modes only.
-                    var (cloudId, cloudWire) = await Create("cloud", """ "model":"cloud","cloudProvider":"deepgram" """);
+                    var (cloudId, cloudWire) = await Create("cloud", """ "model":"cloud","cloudProvider":"deepgram","customInstructions":"brief" """);
                     Assert(Row(cloudId).ProviderType == "cloud" && Row(cloudId).Model == "cloud" && Row(cloudId).CloudProvider == "deepgram",
                         $"a cloud mode lost its fields: {Row(cloudId).ProviderType} {Row(cloudId).Model} {Row(cloudId).CloudProvider}");
                     Assert(Str(cloudWire, "cloudProvider") == "deepgram", "a cloud mode must still answer its cloudProvider");
+
+                    var unchanged = await Send(System.Net.Http.HttpMethod.Patch, $"/modes/{cloudId}", """{"customInstructions":null}""");
+                    Assert(Str(unchanged.GetProperty("mode"), "customInstructions") == "brief" && Row(cloudId).CustomInstructions == "brief",
+                        "Windows must treat a null prompt as omitted");
 
                     // PATCH providerType:"local" alone on a Model = "cloud" mode: refused,
                     // asking for model, and the row is untouched.
@@ -20296,8 +21021,8 @@ internal static class Program
                         $"'{method}' is not a read and must be refused while onboarding is open");
                 }
 
-                // ENGINE_UNAVAILABLE, not a fifteenth code: hw-localapi's wire codes
-                // are a closed fourteen shared with macOS, and its conformance test
+                // ENGINE_UNAVAILABLE is already in the contract: hw-localapi's wire codes
+                // are a closed set shared with macOS, and its conformance test
                 // fails on anything else.
                 Assert(HyperwhisperCoreMethods.LocalApiErrorCodeFromWireValue(
                            LocalApiErrorCode.EngineUnavailable) is not null,
@@ -20698,6 +21423,24 @@ internal static class Program
                 // No fit yet (NaN) means the design.
                 Assert(WindowWorkAreaFit.WantedLength(760, 600, double.NaN, userCanResize: true) == 760,
                     "before the first fit a refit must start from the design");
+            });
+
+            Run("overlay: default and saved positions use the work area origin (#2362)", () =>
+            {
+                var area = new Rect(200, 60, 1720, 1000);
+                Assert(RecordingOverlayWindow.OverlayTopLeft(area, 200, 40, -1, -1) == new Point(960, 1000),
+                    "the overlay must be centered and sit 20 DIP above the bottom");
+                // Earlier versions divided the absolute position by the work area size.
+                Assert(RecordingOverlayWindow.OverlayTopLeft(area, 200, 40, 960d / 1720, 300d / 1000)
+                       == new Point(960, 300), "a legacy position gained the taskbar offsets a second time");
+                var nearEdge = new Point(217, 70);
+                var ratios = RecordingOverlayWindow.OverlayRatios(area, nearEdge);
+                Assert(RecordingOverlayWindow.OverlayTopLeft(area, 200, 40, ratios.X, ratios.Y) == nearEdge,
+                    "a saved position near the top left did not round-trip");
+                Assert(RecordingOverlayWindow.OverlayTopLeft(area, 200, 40, 0, 0) == area.TopLeft,
+                    "zero ratios should restore to the work area's top left");
+                Assert(RecordingOverlayWindow.OverlayTopLeft(new Rect(0, 0, 1920, 1040), 200, 40, .25, .75)
+                       == new Point(480, 780), "a bottom taskbar must preserve existing saved positions");
             });
 
             Run("per-monitor DPI: work areas convert per monitor, and the overlay lands on screen at 150% (#1501)", () =>
@@ -21544,6 +22287,37 @@ internal static class Program
                     $"at {gearX:F1} - the badge is rendering underneath the gear button");
                 Assert(gearX + offlineGear.ActualWidth <= offlineContainer.ActualWidth + 0.5,
                     "the now-visible offline badge has pushed the gear button off the card");
+
+                // A detached card never receives Loaded automatically. Exercise the
+                // disk check with a catalog model absent from this scratch profile.
+                var models = new WhisperModelService();
+                var download = WhisperModelInfo.AllModels.OrderBy(m => m.SizeInBytes)
+                    .First(m => !File.Exists(models.GetModelPath(m)) && !LocalModelHealth.IsBroken(models.GetModelPath(m)));
+                rows[0].Mode.ModelType = download.Type;
+                var card = DescendantsOf<System.Windows.Controls.Border>(offlineContainer)
+                    .Single(b => b.Name == "ModeCard");
+                card.RaiseEvent(new RoutedEventArgs(FrameworkElement.LoadedEvent));
+                page.UpdateLayout();
+                var missing = DescendantsOf<System.Windows.Controls.Border>(card).Single(b => b.Name == "ModelMissingBadge");
+                Assert(offlineBadge.Visibility == Visibility.Collapsed && missing.Visibility == Visibility.Visible
+                    && missing.Child is System.Windows.Controls.TextBlock { Text.Length: > 0 },
+                    "a missing transcription model must replace the Offline badge with a warning (#2303)");
+
+                var path = models.GetModelPath(download);
+                try
+                {
+                    WriteGgmlFile(path, download.SizeInBytes);
+                    var notify = typeof(ModelDownloadService).GetMethod("RaiseChanged", BindingFlags.NonPublic | BindingFlags.Instance)!;
+                    Task.Run(() => notify.Invoke(ModelDownloadService.Instance,
+                        [$"whisper-{download.Type}", 100d, true, true, false, null, null])).GetAwaiter().GetResult();
+                    Assert(ScriptGuardPorts.PumpUntil(() => missing.Visibility == Visibility.Collapsed, 2000),
+                        "the visible card still says Not Downloaded after completion");
+                }
+                finally
+                {
+                    card.RaiseEvent(new RoutedEventArgs(FrameworkElement.UnloadedEvent));
+                    File.Delete(path);
+                }
             });
 
             Run("modes: 10,000 modes build only the cards on screen, in two columns — issue #1593", () =>
@@ -21900,6 +22674,35 @@ internal static class Program
                 var boundedEmoji = MenuItemText.Bound(emoji);
                 Assert(!char.IsSurrogate(boundedEmoji[^2]),
                     "Bound() cut a surrogate pair in half");
+            });
+
+            Run("history: both retry menu actions follow the selected row's running retry", () =>
+            {
+                EnsureSmokeApplication();
+                var page = new HyperWhisper.Views.Pages.HistoryPage();
+                var menu = page.TranscriptList.ContextMenu;
+                var row = new TranscriptViewModel(new Transcript { Status = TranscriptStatus.Failed }) { IsRetrying = true };
+                menu.DataContext = new { SelectedTranscript = row };
+                var items = menu.Items.OfType<System.Windows.Controls.MenuItem>().ToList();
+                var retry = items.Single(i => Equals(i.Header, HyperWhisper.Localization.Loc.S("common.retry")));
+                var retryWith = items.Single(i => Equals(i.Header, HyperWhisper.Localization.Loc.S("history.context.retryWith")));
+                // Detached menu items have no inherited DataContext until WPF
+                // generates their containers. Open the popup as a right-click does.
+                menu.PlacementTarget = page.TranscriptList;
+                try
+                {
+                    menu.IsOpen = true;
+                    menu.UpdateLayout();
+                    Assert(ScriptGuardPorts.PumpUntil(() => !retry.IsEnabled && !retryWith.IsEnabled, 2000),
+                        "a running retry still has an enabled retry action");
+                    row.IsRetrying = false;
+                    Assert(ScriptGuardPorts.PumpUntil(() => retry.IsEnabled && retryWith.IsEnabled, 2000),
+                        "retry actions stayed disabled after the retry finished");
+                }
+                finally
+                {
+                    menu.IsOpen = false;
+                }
             });
 
             Run("history: a 300-character mode name stays inside the transcript detail pane — issue #525", () =>
@@ -22533,6 +23336,48 @@ internal static class Program
                     "ComboBox.OnMouseWheel will move the selection back up the list");
                 Assert(combo.SelectedIndex == 2,
                     $"a plain ComboBox moved to index {combo.SelectedIndex} on one wheel turn upward");
+            });
+
+            Run("Model Library recycles off-screen rows and the wheel reaches the last model (#2503)", () =>
+            {
+                EnsureSmokeApplication();
+                var page = new ModelsSettingsPage();
+                for (var i = 0; i < 79; i++)
+                {
+                    page.LibraryRows.Add(new LibraryModelViewModel(new LibraryModel
+                    {
+                        Id = $"model-{i}", DisplayName = $"Model {i}", ProviderName = "Provider",
+                        ProviderAssetName = "", Kind = LibraryModelKind.Voice, Source = LibraryModelSource.Whisper,
+                        LocationKind = LibraryModelLocationKind.Offline, StatusKind = LibraryModelStatusKind.Downloadable,
+                        SupportsCustomVocabulary = false, AvailableViaHyperWhisperCloud = false
+                    }));
+                }
+
+                void Layout()
+                {
+                    page.Measure(new Size(768, 636));
+                    page.Arrange(new Rect(0, 0, 768, 636));
+                    page.UpdateLayout();
+                }
+
+                Layout();
+                var rows = page.LibraryRowsControl;
+                var generator = rows.ItemContainerGenerator;
+                Assert(generator.ContainerFromIndex(0) != null && generator.ContainerFromIndex(78) == null,
+                    "the list did not restrict layout to the visible rows");
+                var viewer = FindDescendant<System.Windows.Controls.ScrollViewer>(rows)
+                    ?? throw new InvalidOperationException("the rows need their own scroll viewer");
+                Assert(viewer.CanContentScroll && viewer.Focusable && viewer.IsTabStop,
+                    "the row viewport must accept keyboard scrolling");
+                Assert(System.Windows.Controls.VirtualizingPanel.GetVirtualizationMode(rows)
+                       == System.Windows.Controls.VirtualizationMode.Recycling, "row containers are not recycled");
+                for (var i = 0; i < 79 && viewer.VerticalOffset < viewer.ScrollableHeight; i++)
+                {
+                    RaiseWheelPair(viewer, -120);
+                    Layout();
+                }
+                Assert(generator.ContainerFromIndex(78) != null && generator.ContainerFromIndex(0) == null,
+                    "wheel scrolling did not reach the last model and release the first");
             });
 
             Run("onboarding: a region with nothing to scroll hands the wheel back to the stage", () =>
@@ -26704,7 +27549,7 @@ internal static class Program
                     Assert(ptt.CustomShortcut == null, $"the stale unsafe custom key must be cleared, got '{ptt.CustomShortcut}'");
 
                     // A legal custom key loads as it is and still drives the hook.
-                    foreach (var legalValue in new[] { "F13", "Ctrl+Shift+K", "Ctrl+Alt" })
+                    foreach (var legalValue in new[] { "F13", "Ctrl+Shift+K", "Ctrl+Alt", "Mouse4", "Ctrl+Mouse5" })
                     {
                         SeedAndReload(PushToTalkMode.Custom, legalValue);
                         Assert(settings.PushToTalk.Mode == PushToTalkMode.Custom
@@ -27294,6 +28139,54 @@ internal static class Program
             SynchronizationContext.SetSynchronizationContext(assemblyAiPreviousContext);
             ScriptGuardPorts.RunAll(Run);
             OutputMuteOwnershipChecks.RunAll(Run);
+            Run("Logging and diagnostics scrub accounts and paths, including pre-upgrade logs", () =>
+            {
+                var offsets = SnapshotLogOffsets();
+                var marker = Guid.NewGuid().ToString("N");
+                var leaf = $"{marker}-private.wav";
+                LoggingService.Info($"{marker} account=[{Environment.UserName}]");
+                LoggingService.Warn($"Failed to open URL 'https://example.test/{leaf}?q=1': IOException 0x80070002");
+                LoggingService.Warn($"{marker} url=https://example.test/a'b?token={leaf} TimeoutException");
+                LoggingService.Warn($"{marker} quoted='https://example.test/a'b?token={leaf}': IOException");
+                LoggingService.Debug($"{marker} share2=//server/share/{leaf}");
+                LoggingService.Debug($@"{marker} drive=D:\other folder\{leaf}");
+                LoggingService.Warn($@"{marker} share=\\server\share\{leaf}", new IOException(leaf));
+                LoggingService.Error($"{marker} failure", new IOException(leaf, new IOException(leaf)));
+                var logged = ReadLogSince(offsets);
+                Assert(logged.Contains("Failed to open URL '[url]': IOException 0x80070002")
+                    && logged.Contains($"{marker} share2=[path]"), "URL swallowed the failure or broke share redaction");
+                Assert(logged.Contains($"{marker} url=[url] TimeoutException")
+                    && logged.Contains($"{marker} quoted='[url]': IOException"),
+                    "an apostrophe exposed a URL suffix or hid the exception");
+                Assert(logged.Contains($"{marker} account=[%USER%]")
+                    && logged.Contains($"{marker} drive=[path]") && logged.Contains($"{marker} share=[path]")
+                    && logged.Contains($"{marker} failure") && !logged.Contains(leaf),
+                    "a queued log line or exception leaked an identifier");
+
+                var backup = BackupService.Instance.Export(Path.Combine(tempRoot, $"{marker}-private.hwbackup.json"),
+                    new HyperWhisper.Services.BackupExportSelection { IncludeModes = false, IncludeVocabulary = false });
+                var backupLog = ReadLogSince(offsets);
+                Assert(backup.IsSuccess && backupLog.Contains("Exported backup to *.json")
+                    && !backupLog.Contains($"{marker}-private"), "the backup log exposed the target name");
+
+                var previous = Path.Combine(LoggingService.LogDirectory, $"hyperwhisper-{marker}.log");
+                File.WriteAllText(previous, $@"{marker} legacy D:\old folder\{leaf}");
+                var zip = Path.Combine(tempRoot, $"{marker}.zip");
+                LoggingService.ExportDiagnostics(zip);
+                using var archive = System.IO.Compression.ZipFile.OpenRead(zip);
+                var sawLegacy = false;
+                foreach (var entry in archive.Entries)
+                {
+                    using var reader = new StreamReader(entry.Open());
+                    var text = reader.ReadToEnd();
+                    sawLegacy |= text.Contains($"{marker} legacy [path]");
+                    Assert(!text.Contains(leaf) && !text.Contains($"{marker} account=[{Environment.UserName}]"),
+                        "the support archive contains an account or file name");
+                }
+                Assert(sawLegacy && File.ReadAllText(previous).Contains(leaf),
+                    "export must sanitize the copy without rewriting the source log");
+            });
+
             LoggingServiceFlushChecks.RunAll(Run);
             CloudCreditsWarningChecks.RunAll(Run);
             CloudLicenseRecoveryChecks.RunAll(Run);
@@ -27303,6 +28196,22 @@ internal static class Program
             PendingHistoryUnreadableChecks.RunAll(Run);
             MonoFoldMidFrameChecks.RunAll(Run);
             ParakeetGuiLoadReloadChecks.RunAll(Run);
+            // Opt in with an installed Parakeet model directory. Use the shipped daemon and Silero.
+            if (Environment.GetEnvironmentVariable("HW_PARAKEET_TEST_MODEL") is { Length: > 0 } modelDirectory)
+            {
+                RunAsync("Parakeet: the bundled sample passes Silero and produces text (#2859)", async () =>
+                {
+                    var offsets = SnapshotLogOffsets();
+                    using var service = new ParakeetTranscriptionService();
+                    Assert(await service.TryLoadIfIdleAsync(modelDirectory, null).ConfigureAwait(false)
+                           && service.LastWarmUpDecoded, "the sample did not reach a successful decode");
+                    Assert(ReadLogSince(offsets).Contains("VAD model loaded successfully", StringComparison.Ordinal),
+                        "the daemon ran without Silero");
+                });
+            }
+            RecordingModelLoadChecks.RunAll(Run);
+            ParakeetStartStageChecks.RunAll(Run);
+            ImportedAudioTypeChecks.RunAll(Run);
             ParakeetQuietInputChecks.RunAll(Run);
             TranscriptionRetryHandlerChecks.RunAll(Run);
             RecordingIdChecks.RunAll(Run);
@@ -27646,6 +28555,47 @@ internal static class Program
         Assert(dbPath.StartsWith(Path.GetTempPath(), StringComparison.OrdinalIgnoreCase),
             $"the database {dbPath} is not under the suite's temp profile; refusing to lock or change it");
         return dbPath;
+    }
+
+    private static void WithRefusedModeWrite(
+        string operation, Action<WindowsLocalApiBackend, Mode> check, bool makeDefault = false)
+    {
+        var path = SuiteDatabasePath();
+        var modes = ModeService.Instance;
+        var mode = new Mode
+        {
+            Name = "Mode write fixture", Language = "en", Model = "base", ModelType = "base", IsDefault = makeDefault
+        };
+        modes.SaveMode(mode);
+        try
+        {
+            ExecSql(path, $"CREATE TRIGGER refuse_mode_write BEFORE {operation} ON Modes " +
+                "BEGIN SELECT RAISE(ABORT, 'refused test write'); END;");
+            check(new WindowsLocalApiBackend(LocalApiServer.Instance), mode);
+            Assert(modes.GetMode(mode.Id)?.Language == "en", "a refused write changed or deleted the mode");
+        }
+        finally
+        {
+            ExecSql(path, "DROP TRIGGER IF EXISTS refuse_mode_write;");
+            modes.DeleteMode(mode.Id);
+        }
+    }
+
+    private static void AssertModeFailure(Action write, string code, string message)
+    {
+        try { write(); }
+        catch (HyperWhisper.LocalApi.LocalApiFailureException failure)
+        {
+            using var response = JsonDocument.Parse(failure.Json);
+            var root = response.RootElement;
+            var error = root.GetProperty("error");
+            Assert(failure.HttpStatus == 200 && !root.GetProperty("ok").GetBoolean()
+                && error.GetProperty("code").GetString() == code && error.GetProperty("message").GetString() == message,
+                $"unexpected mode failure: {failure.Json}");
+            Assert(!failure.Json.Contains("refused test write"), "the response exposed the SQLite error");
+            return;
+        }
+        throw new InvalidOperationException("the refused mode write succeeded");
     }
 
     /// <summary>Runs one SQL statement on its own unpooled connection.</summary>
@@ -28218,7 +29168,7 @@ internal static class Program
     /// <paramref name="length"/> bytes (#1598). SetLength extends without writing,
     /// so a catalog-size file costs no real I/O.
     /// </summary>
-    private static void WriteGgmlFile(string path, long length)
+    internal static void WriteGgmlFile(string path, long length)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         using var stream = new FileStream(path, FileMode.Create, FileAccess.Write);
@@ -28852,6 +29802,7 @@ internal static class Program
                 case "AutoDeleteEnabled": settings.AutoDeleteEnabled = value.GetValue<bool>(); break;
                 case "AutoDeleteDaysOld": settings.AutoDeleteDaysOld = value.GetValue<int>(); break;
                 case "ParakeetEnabled": settings.ParakeetEnabled = value.GetValue<bool>(); break;
+                case "UnloadIdleModels": settings.UnloadIdleModels = value.GetValue<bool>(); break;
                 case "KeepMicrophoneWarm": settings.KeepMicrophoneWarm = value.GetValue<bool>(); break;
                 case "MediaControlMode": settings.MediaControlMode = value.GetValue<string>(); break;
                 case "ToggleShortcut": settings.ToggleShortcut = KeyboardShortcut.FromPersistedString(value.GetValue<string>()); break;
@@ -29006,6 +29957,7 @@ internal static class Program
         ["AutoDeleteEnabled"] = settings.AutoDeleteEnabled,
         ["AutoDeleteDaysOld"] = settings.AutoDeleteDaysOld,
         ["ParakeetEnabled"] = settings.ParakeetEnabled,
+        ["UnloadIdleModels"] = settings.UnloadIdleModels,
         ["KeepMicrophoneWarm"] = settings.KeepMicrophoneWarm,
         ["MediaControlMode"] = settings.MediaControlMode,
         ["ToggleShortcut"] = settings.ToggleShortcut.ToPersistedString(),
@@ -29258,7 +30210,7 @@ internal static class Program
     /// item. Every line is parsed and the caller picks the one it wants, because the
     /// item order is the SDK's business and not something worth pinning.
     /// </remarks>
-    private sealed class CapturingSentryTransport : Sentry.Extensibility.ITransport
+    internal sealed class CapturingSentryTransport(bool delayDelivery = false) : Sentry.Extensibility.ITransport
     {
         private readonly List<string> _envelopes = new();
 
@@ -29268,6 +30220,7 @@ internal static class Program
         {
             using var stream = new MemoryStream();
             await envelope.SerializeAsync(stream, null, cancellationToken);
+            if (delayDelivery) await Task.Delay(100, cancellationToken);
             lock (_envelopes)
             {
                 _envelopes.Add(System.Text.Encoding.UTF8.GetString(stream.ToArray()));
@@ -29283,8 +30236,11 @@ internal static class Program
             }
         }
 
-        public JsonObject? FindPayload(Func<JsonObject, bool> predicate)
+        public JsonObject? FindPayload(Func<JsonObject, bool> predicate) => Payloads().FirstOrDefault(predicate);
+
+        public List<JsonObject> Payloads()
         {
+            var results = new List<JsonObject>();
             lock (_envelopes)
             {
                 foreach (var envelope in _envelopes)
@@ -29304,13 +30260,13 @@ internal static class Program
                             continue;
                         }
 
-                        if (node is JsonObject payload && predicate(payload))
-                            return payload;
+                        if (node is JsonObject payload)
+                            results.Add(payload);
                     }
                 }
             }
 
-            return null;
+            return results;
         }
     }
 
@@ -29592,7 +30548,7 @@ internal static class Program
     /// run crossing local midnight produces (LoggingService derives its path
     /// from <c>DateTime.Now</c> on every single write).
     /// </summary>
-    private static Dictionary<string, long> SnapshotLogOffsets()
+    internal static Dictionary<string, long> SnapshotLogOffsets()
     {
         // The log writer is buffered (#985): write out queued lines first, so
         // they count as before the act step and not inside its window.
@@ -29620,7 +30576,7 @@ internal static class Program
     /// caller's assertion — which prints what WAS captured — reports the
     /// problem instead of this helper.
     /// </summary>
-    private static string ReadLogSince(Dictionary<string, long> offsets)
+    internal static string ReadLogSince(Dictionary<string, long> offsets)
     {
         // The log writer is buffered (#985): write out the act step's queued
         // lines before reading them back.
@@ -29714,7 +30670,11 @@ internal static class Program
             IReadOnlyList<string>? vocabulary = null,
             CancellationToken cancellationToken = default) => Task.FromResult(text);
 
-        public string ApplyLocalVocabularyCorrection(string rawText)
+        public Task<LocalEngineResult> TranscribeWithCorrectionAsync(
+            string audioPath, string? language, IReadOnlyList<string>? vocabulary, CancellationToken cancellationToken)
+            => Task.FromResult(new LocalEngineResult(text, ApplyLocalVocabularyCorrection));
+
+        private string ApplyLocalVocabularyCorrection(string rawText)
         {
             CorrectionCalls++;
             return ParakeetTranscriptionService.ApplyLocalVocabularyCorrection(
@@ -30618,9 +31578,9 @@ internal static class Program
     /// XamlParseException in whichever case first touches the new key. Loading
     /// App.xaml means the harness cannot drift from the app.
     ///
-    /// Only InitializeComponent runs. OnStartup, StartupUri and therefore
-    /// SingleInstanceGuard and MainWindow are all Run()'s doing, and this process
-    /// never calls Run().
+    /// Application queues startup in its constructor. Pumping a dispatcher frame
+    /// can run it even without Run(). Keep the real resources, but never start
+    /// the desktop services or configure the Local API in this process.
     /// </summary>
     private static System.Windows.Application EnsureSmokeApplication()
     {
@@ -30628,7 +31588,21 @@ internal static class Program
         if (System.Windows.Application.Current is { } existing)
             return existing;
 
-        var application = new App();
+        // WPF posts startup at Send priority in the Application constructor.
+        // Cancel that operation before pumping, leaving DoStartup for the abort test.
+        var dispatcher = Dispatcher.CurrentDispatcher;
+        var startup = new List<DispatcherOperation>();
+        void CaptureStartup(object? sender, DispatcherHookEventArgs args)
+        {
+            if (dispatcher.CheckAccess() && args.Operation.Priority == DispatcherPriority.Send)
+                startup.Add(args.Operation);
+        }
+
+        App application;
+        dispatcher.Hooks.OperationPosted += CaptureStartup;
+        try { application = new App(); }
+        finally { dispatcher.Hooks.OperationPosted -= CaptureStartup; }
+        Assert(startup.Count == 1 && startup[0].Abort(), "could not isolate WPF startup");
         application.InitializeComponent();
         return application;
     }

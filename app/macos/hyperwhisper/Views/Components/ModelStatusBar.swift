@@ -108,6 +108,12 @@ struct ModelStatusBar: View {
                         .foregroundStyle(.secondary)
                 }
 
+            case .needsNativeRelaunch:
+                Text(SystemCapability.nativeSpeechRelaunchReason)
+                    .font(.system(size: 11))
+                    .foregroundStyle(.secondary)
+                    .help(SystemCapability.nativeSpeechRelaunchReason)
+
             case .unavailable(let name):
                 Circle()
                     .fill(Color.orange)

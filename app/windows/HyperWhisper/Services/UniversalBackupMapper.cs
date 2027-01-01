@@ -510,6 +510,7 @@ public static class UniversalBackupMapper
         }
 
         // Build Windows-specific settings
+        var ptt = settings.PushToTalk;
         var winSettings = new WindowsSettingsExtensions
         {
             MinimizeToTray = settings.MinimizeToTray,
@@ -518,11 +519,14 @@ public static class UniversalBackupMapper
             AutoDeleteEnabled = settings.AutoDeleteEnabled,
             AutoDeleteDaysOld = settings.AutoDeleteDaysOld,
             ParakeetEnabled = settings.ParakeetEnabled,
+            UnloadIdleModels = settings.UnloadIdleModels,
             KeepMicrophoneWarm = settings.KeepMicrophoneWarm,
             MediaControlMode = settings.MediaControlMode,
             ToggleShortcut = settings.ToggleShortcut.ToPersistedString(),
             CancelShortcut = settings.CancelShortcut.ToPersistedString(),
             ChangeModeShortcut = settings.ChangeModeShortcut.ToPersistedString(),
+            PushToTalk = new WindowsPushToTalkSettings(
+                ptt.Mode.ToString(), ptt.Modifier, ptt.CustomShortcut?.ToPersistedString(), ptt.DoublePressLock),
             AutoIncreaseMicVolume = settings.AutoIncreaseMicVolume,
             AutocapitalizeInsert = settings.AutocapitalizeInsert,
             CustomEndpoints = settings.CustomEndpoints
@@ -804,6 +808,7 @@ public static class UniversalBackupMapper
                 if (winSettings.AutoDeleteEnabled.HasValue) settings.AutoDeleteEnabled = winSettings.AutoDeleteEnabled.Value;
                 if (winSettings.AutoDeleteDaysOld.HasValue) settings.AutoDeleteDaysOld = winSettings.AutoDeleteDaysOld.Value;
                 if (winSettings.ParakeetEnabled.HasValue) settings.ParakeetEnabled = winSettings.ParakeetEnabled.Value;
+                if (winSettings.UnloadIdleModels.HasValue) settings.UnloadIdleModels = winSettings.UnloadIdleModels.Value;
                 if (winSettings.KeepMicrophoneWarm.HasValue) settings.KeepMicrophoneWarm = winSettings.KeepMicrophoneWarm.Value;
                 if (!string.IsNullOrEmpty(winSettings.MediaControlMode)) settings.MediaControlMode = winSettings.MediaControlMode;
 
@@ -818,6 +823,16 @@ public static class UniversalBackupMapper
                 if (!string.IsNullOrEmpty(winSettings.ChangeModeShortcut))
                     settings.ChangeModeShortcut = SettingsService.SafeActionShortcut(
                         "ChangeMode", KeyboardShortcut.FromPersistedString(winSettings.ChangeModeShortcut), "backup");
+                if (winSettings.PushToTalk is { } ptt
+                    && Enum.TryParse<PushToTalkMode>(ptt.Mode, ignoreCase: true, out var mode)
+                    && Enum.IsDefined(mode))
+                    settings.PushToTalk = SettingsService.NormalizeStoredPushToTalk(new PushToTalkSettings
+                    {
+                        Mode = mode,
+                        Modifier = ptt.Modifier ?? "LeftAlt",
+                        CustomShortcut = ptt.CustomShortcut == null ? null : KeyboardShortcut.FromPersistedString(ptt.CustomShortcut),
+                        DoublePressLock = ptt.DoublePressLock
+                    });
                 // The six Streaming* keys of an older backup are ignored: streaming
                 // mode was removed.
 

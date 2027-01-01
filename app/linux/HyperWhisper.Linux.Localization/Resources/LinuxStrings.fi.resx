@@ -60,4 +60,304 @@
   <data name="linux.modes.provider.needsKey" xml:space="preserve">
     <value>{0} tarvitsee toimivan avaimen.</value>
   </data>
+  <data name="linux.window.caption.maximize" xml:space="preserve">
+    <value>Suurenna</value>
+  </data>
+  <data name="linux.window.caption.restore" xml:space="preserve">
+    <value>Palauta</value>
+  </data>
+  <data name="linux.uiStatus.backup.read_failed" xml:space="preserve">
+    <value>Varmuuskopiotiedostoa ei voitu lukea.</value>
+  </data>
+  <data name="linux.uiStatus.backup.read_denied" xml:space="preserve">
+    <value>Salli HyperWhisperin lukea varmuuskopio.</value>
+  </data>
+  <data name="linux.uiStatus.backup.cancelled" xml:space="preserve">
+    <value>Varmuuskopiointitoiminto peruttiin.</value>
+  </data>
+  <data name="linux.uiStatus.backup.inspect_failed" xml:space="preserve">
+    <value>Varmuuskopion tarkistus epäonnistui.</value>
+  </data>
+  <data name="linux.uiStatus.backup.inspect_required" xml:space="preserve">
+    <value>Tarkista varmuuskopio ennen tuonnin esikatselua.</value>
+  </data>
+  <data name="linux.uiStatus.backup.preview_failed" xml:space="preserve">
+    <value>Tuonnin esikatselu epäonnistui.</value>
+  </data>
+  <data name="linux.uiStatus.backup.plaintext_acknowledgement_required" xml:space="preserve">
+    <value>Kuittaa salaamattomia API-avaimia koskeva varoitus ennen vientiä.</value>
+  </data>
+  <data name="linux.uiStatus.backup.export_failed" xml:space="preserve">
+    <value>Varmuuskopion vienti epäonnistui.</value>
+  </data>
+  <data name="linux.uiStatus.backup.export_denied" xml:space="preserve">
+    <value>Valitse kansio, johon voit tallentaa varmuuskopion.</value>
+  </data>
+  <data name="linux.uiStatus.backup.export_invalid" xml:space="preserve">
+    <value>Viety varmuuskopio ei läpäissyt tarkistusta.</value>
+  </data>
+  <data name="linux.uiStatus.backup.confirmation_required" xml:space="preserve">
+    <value>Esikatsele tuonti ennen vahvistamista.</value>
+  </data>
+  <data name="linux.uiStatus.backup.custom_endpoints_not_applied" xml:space="preserve">
+    <value>Varmuuskopio tuotiin. Joitakin mukautettuja päätepisteitä ei voitu päivittää. Tarkista asetukset ja syötä puuttuvat API-avaimet uudelleen.</value>
+  </data>
+  <data name="linux.uiStatus.backup.import_failed" xml:space="preserve">
+    <value>Tuonti epäonnistui</value>
+  </data>
+  <data name="linux.uiStatus.backup.path_required" xml:space="preserve">
+    <value>Valitse varmuuskopiotiedosto.</value>
+  </data>
+  <data name="linux.uiStatus.backup.invalid_settings" xml:space="preserve">
+    <value>Varmuuskopiossa on virheellisiä Linux-asetuksia.</value>
+  </data>
+  <data name="linux.uiStatus.backup.settings_write_failed" xml:space="preserve">
+    <value>HyperWhisper ei voi kirjoittaa asetuskansioon. Tarkista käyttöoikeudet ja yritä uudelleen.</value>
+  </data>
+  <data name="linux.uiStatus.backup.invalid_selection" xml:space="preserve">
+    <value>Valitse yhdistettävät tilat.</value>
+  </data>
+  <data name="linux.uiStatus.backup.no_modes" xml:space="preserve">
+    <value>Korvaa kaikki tilat valitsemalla varmuuskopio, jossa on vähintään yksi tila.</value>
+  </data>
+  <data name="linux.uiStatus.backup.selected_modes_missing" xml:space="preserve">
+    <value>Osa valituista tiloista puuttuu varmuuskopiosta.</value>
+  </data>
+  <data name="linux.uiStatus.backup.mode_name_conflict" xml:space="preserve">
+    <value>Valitulla tilalla on sama nimi kuin nykyisellä tilalla.</value>
+  </data>
+  <data name="linux.uiStatus.backup.invalid_json" xml:space="preserve">
+    <value>Varmuuskopio ei ole kelvollinen JSON-tiedosto.</value>
+  </data>
+  <data name="linux.uiStatus.backup.unsupported_version" xml:space="preserve">
+    <value>Varmuuskopion versiota ei tueta.</value>
+  </data>
+  <data name="linux.uiStatus.backup.invalid" xml:space="preserve">
+    <value>Varmuuskopio on virheellinen.</value>
+  </data>
+  <data name="linux.uiStatus.backup.invalid_records" xml:space="preserve">
+    <value>Varmuuskopiossa on virheellisiä tai päällekkäisiä tietueita.</value>
+  </data>
+  <data name="linux.uiStatus.backup.invalid_credentials" xml:space="preserve">
+    <value>Tarkista varmuuskopion API-avaimet ja palveluntarjoajien nimet.</value>
+  </data>
+  <data name="linux.uiStatus.backup.credential_store_unavailable" xml:space="preserve">
+    <value>Tunnusten suojattu tallennus ei ole käytettävissä.</value>
+  </data>
+  <data name="linux.uiStatus.backup.credential_store_failed" xml:space="preserve">
+    <value>API-avainten turvallinen palautus epäonnistui.</value>
+  </data>
+  <data name="linux.uiStatus.backup.inspecting" xml:space="preserve">
+    <value>Tarkistetaan varmuuskopiota…</value>
+  </data>
+  <data name="linux.uiStatus.backup.inspected" xml:space="preserve">
+    <value>Varmuuskopio tarkistettu.</value>
+  </data>
+  <data name="linux.uiStatus.backup.previewing" xml:space="preserve">
+    <value>Valmistellaan tuonnin esikatselua…</value>
+  </data>
+  <data name="linux.uiStatus.backup.preview_ready" xml:space="preserve">
+    <value>Tuonnin esikatselu on valmis.</value>
+  </data>
+  <data name="linux.uiStatus.backup.exporting" xml:space="preserve">
+    <value>Viedään...</value>
+  </data>
+  <data name="linux.uiStatus.backup.exported" xml:space="preserve">
+    <value>Varmuuskopio viety onnistuneesti.</value>
+  </data>
+  <data name="linux.uiStatus.backup.importing" xml:space="preserve">
+    <value>Tuodaan...</value>
+  </data>
+  <data name="linux.uiStatus.backup.imported" xml:space="preserve">
+    <value>Varmuuskopio tuotu onnistuneesti.</value>
+  </data>
+  <data name="linux.uiStatus.credentials.value_required" xml:space="preserve">
+    <value>Valitse palveluntarjoaja ja anna sen API-avain.</value>
+  </data>
+  <data name="linux.uiStatus.credentials.selection_required" xml:space="preserve">
+    <value>Valitse palveluntarjoaja.</value>
+  </data>
+  <data name="linux.uiStatus.credentials.saved" xml:space="preserve">
+    <value>Avain tallennettu turvallisesti</value>
+  </data>
+  <data name="linux.uiStatus.credentials.deleted" xml:space="preserve">
+    <value>Avain poistettu</value>
+  </data>
+  <data name="linux.uiStatus.credential.write_failed" xml:space="preserve">
+    <value>API-avaimen turvallinen tallennus epäonnistui.</value>
+  </data>
+  <data name="linux.uiStatus.credential.delete_failed" xml:space="preserve">
+    <value>API-avaimen poisto epäonnistui.</value>
+  </data>
+  <data name="linux.uiStatus.modes.load_failed" xml:space="preserve">
+    <value>Tilojen lataus epäonnistui.</value>
+  </data>
+  <data name="linux.uiStatus.modes.save_failed" xml:space="preserve">
+    <value>Tilan tai päätepisteen suojattujen asetusten tallennus epäonnistui.</value>
+  </data>
+  <data name="linux.uiStatus.modes.dictation_selection" xml:space="preserve">
+    <value>Valitse tuettu sanelukieli ja poista lääketieteen ala käytöstä.</value>
+  </data>
+  <data name="linux.uiStatus.modes.name_required" xml:space="preserve">
+    <value>Anna tilalle nimi.</value>
+  </data>
+  <data name="linux.uiStatus.modes.local_llm_model_required" xml:space="preserve">
+    <value>Anna GGUF-tiedoston nimi paikallisten LLM-mallien kansiosta.</value>
+  </data>
+  <data name="linux.uiStatus.modes.prompt_too_long" xml:space="preserve">
+    <value>Järjestelmäkehote saa olla enintään 8000 merkkiä.</value>
+  </data>
+  <data name="linux.uiStatus.modes.instructions_too_long" xml:space="preserve">
+    <value>Mukautettujen ohjeiden enimmäispituus on 4000 merkkiä.</value>
+  </data>
+  <data name="linux.uiStatus.modes.postprocessing_provider_invalid" xml:space="preserve">
+    <value>Valitse tuettu jälkikäsittelypalvelu.</value>
+  </data>
+  <data name="linux.uiStatus.modes.gemini_prompt_too_long" xml:space="preserve">
+    <value>Gemini-kehote saa olla enintään 2000 merkkiä.</value>
+  </data>
+  <data name="linux.uiStatus.modes.cloud_provider_required" xml:space="preserve">
+    <value>Valitse tuettu pilvipalvelu.</value>
+  </data>
+  <data name="linux.uiStatus.modes.local_model_invalid" xml:space="preserve">
+    <value>Valitse malli paikallisesta luettelosta.</value>
+  </data>
+  <data name="linux.uiStatus.modes.no_selection" xml:space="preserve">
+    <value>Valitse poistettava tila.</value>
+  </data>
+  <data name="linux.uiStatus.modes.delete_failed" xml:space="preserve">
+    <value>Tilan poisto epäonnistui.</value>
+  </data>
+  <data name="linux.uiStatus.modes.not_found" xml:space="preserve">
+    <value>Tilaa ei enää ole.</value>
+  </data>
+  <data name="linux.uiStatus.modes.last_mode" xml:space="preserve">
+    <value>Säilytä vähintään yksi tila.</value>
+  </data>
+  <data name="linux.uiStatus.modes.name_taken" xml:space="preserve">
+    <value>Tämän niminen tila on jo olemassa.</value>
+  </data>
+  <data name="linux.uiStatus.modes.default_name_fixed" xml:space="preserve">
+    <value>Tämä on oletustila, joten sen nimeä ei voi muuttaa. Voit nimetä minkä tahansa muun tilan uudelleen.</value>
+  </data>
+  <data name="linux.uiStatus.modes.last_default" xml:space="preserve">
+    <value>Säilytä vähintään yksi oletustila.</value>
+  </data>
+  <data name="linux.uiStatus.modes.custom_endpoint_invalid" xml:space="preserve">
+    <value>Anna nimi, HTTP(S)-osoite ilman upotettuja tunnuksia ja malli.</value>
+  </data>
+  <data name="linux.uiStatus.modes.custom_endpoint_unavailable" xml:space="preserve">
+    <value>Päätepisteiden suojattu tallennus ei ole käytettävissä.</value>
+  </data>
+  <data name="linux.uiStatus.modes.saved" xml:space="preserve">
+    <value>Tila tallennettu</value>
+  </data>
+  <data name="linux.uiStatus.modes.deleted" xml:space="preserve">
+    <value>Tila poistettu</value>
+  </data>
+  <data name="linux.uiStatus.settings.loaded" xml:space="preserve">
+    <value>Asetukset ladattu</value>
+  </data>
+  <data name="linux.uiStatus.settings.saved" xml:space="preserve">
+    <value>Asetukset tallennettu</value>
+  </data>
+  <data name="linux.uiStatus.settings.shortcuts_reset" xml:space="preserve">
+    <value>Ota oletuspikanäppäimet käyttöön tallentamalla asetukset.</value>
+  </data>
+  <data name="linux.uiStatus.settings.recordings_directory_relative" xml:space="preserve">
+    <value>Valitse tallenteille absoluuttinen polku.</value>
+  </data>
+  <data name="linux.uiStatus.settings.push_to_talk_mode_invalid" xml:space="preserve">
+    <value>Valitse puhu painamalla -tila.</value>
+  </data>
+  <data name="linux.uiStatus.settings.push_to_talk_modifier_invalid" xml:space="preserve">
+    <value>Valitse puhu painamalla -toiminnon muuntonäppäin.</value>
+  </data>
+  <data name="linux.uiStatus.settings.shortcut_invalid" xml:space="preserve">
+    <value>Anna kelvollinen pikanäppäin puhu painamalla -toiminnolle.</value>
+  </data>
+  <data name="linux.uiStatus.settings.shortcut_conflict" xml:space="preserve">
+    <value>Valitse kullekin toiminnolle eri pikanäppäin.</value>
+  </data>
+  <data name="linux.uiStatus.settings.shortcut_modifiers_invalid" xml:space="preserve">
+    <value>Käytä muuntonäppäiminä vain näppäimiä Control, Alt, Shift tai Meta.</value>
+  </data>
+  <data name="linux.uiStatus.settings.shortcut_bare_modifier" xml:space="preserve">
+    <value>Jos käytät vain muuntonäppäimiä, valitse vähintään kaksi.</value>
+  </data>
+  <data name="linux.uiStatus.settings.shortcut_typing_key" xml:space="preserve">
+    <value>Käytä ilman muuntonäppäimiä näppäintä F1–F24 tai Escape.</value>
+  </data>
+  <data name="linux.uiStatus.settings.cancel_key_required" xml:space="preserve">
+    <value>Lisää peruutuksen pikanäppäimeen muu kuin muuntonäppäin.</value>
+  </data>
+  <data name="linux.uiStatus.settings.invalid_json" xml:space="preserve">
+    <value>Asetustiedosto on virheellinen.</value>
+  </data>
+  <data name="linux.uiStatus.private_file_write_failed" xml:space="preserve">
+    <value>Tallennus epäonnistui. Tarkista kansion käyttöoikeudet.</value>
+  </data>
+  <data name="linux.uiStatus.private_file_read_failed" xml:space="preserve">
+    <value>Tiedoston lukeminen epäonnistui.</value>
+  </data>
+  <data name="linux.uiStatus.private_file_delete_failed" xml:space="preserve">
+    <value>Tiedoston poisto epäonnistui.</value>
+  </data>
+  <data name="linux.uiStatus.private_file_permissions" xml:space="preserve">
+    <value>Rajaa tiedoston käyttö vain tilillesi ja yritä uudelleen.</value>
+  </data>
+  <data name="linux.uiStatus.invalid_path" xml:space="preserve">
+    <value>Valitse kelvollinen tiedostopolku.</value>
+  </data>
+  <data name="linux.uiStatus.desktop_settings.apply_failed" xml:space="preserve">
+    <value>Työpöytäasetusten käyttöönotto epäonnistui.</value>
+  </data>
+  <data name="linux.uiStatus.local_api.apply_failed" xml:space="preserve">
+    <value>Paikallisen API:n asetusten käyttöönotto epäonnistui.</value>
+  </data>
+  <data name="linux.uiStatus.local_api.start_failed" xml:space="preserve">
+    <value>Paikallisen API:n käynnistys epäonnistui.</value>
+  </data>
+  <data name="linux.uiStatus.local_api.cancelled" xml:space="preserve">
+    <value>Paikallisen API:n toiminto peruttiin.</value>
+  </data>
+  <data name="linux.uiStatus.local_api.token" xml:space="preserve">
+    <value>Paikallisen API-avaimen suojattu käyttö epäonnistui.</value>
+  </data>
+  <data name="linux.uiStatus.local_api.cleanup" xml:space="preserve">
+    <value>Paikallisen API:n etsintätiedoston poiston vahvistus epäonnistui.</value>
+  </data>
+  <data name="linux.uiStatus.local_api.discovery" xml:space="preserve">
+    <value>Paikallisen API:n etsintätiedoston yksityinen tallennus epäonnistui.</value>
+  </data>
+  <data name="linux.uiStatus.local_api.shutdown" xml:space="preserve">
+    <value>Paikallisen API:n pysäytys epäonnistui.</value>
+  </data>
+  <data name="linux.uiStatus.storage.folder_picker_failed" xml:space="preserve">
+    <value>Kansiovalitsimen avaaminen epäonnistui.</value>
+  </data>
+  <data name="linux.uiStatus.storage.path_invalid" xml:space="preserve">
+    <value>Valitse kelvollinen tallennuskansio.</value>
+  </data>
+  <data name="linux.uiStatus.storage.path_root" xml:space="preserve">
+    <value>Valitse muu tallennuskansio kuin tiedostojärjestelmän juuri.</value>
+  </data>
+  <data name="linux.uiStatus.storage.path_symlink" xml:space="preserve">
+    <value>Valitse tallennuskansio, joka ei ole symbolinen linkki.</value>
+  </data>
+  <data name="linux.uiStatus.storage.path_unwritable" xml:space="preserve">
+    <value>Valitse yksityinen tallennuskansio, johon voit kirjoittaa.</value>
+  </data>
+  <data name="linux.uiStatus.autostart.executable_missing" xml:space="preserve">
+    <value>HyperWhisperiä ei löytynyt käynnistettäväksi kirjautumisen yhteydessä.</value>
+  </data>
+  <data name="linux.uiStatus.sound_effects.disposed" xml:space="preserve">
+    <value>Äänitehosteet eivät ole käytettävissä.</value>
+  </data>
+  <data name="linux.uiStatus.sound_effects.invalid_volume" xml:space="preserve">
+    <value>Valitse tehosteiden äänenvoimakkuudeksi 0–100 prosenttia.</value>
+  </data>
+  <data name="linux.uiStatus.clipboard.copy_failed" xml:space="preserve">
+    <value>Kopiointi leikepöydälle epäonnistui.</value>
+  </data>
 </root>

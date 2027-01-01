@@ -257,6 +257,7 @@ var tests = new (string Name, Func<Task> Run)[]
     ("clipboard restore delay applies when a new configuration is rejected", RestoreDelayAfterRejectedConfiguration),
     ("bare Escape is armed only for an active recording", SessionCancelLifecycle),
     ("cancel confirmation preserves the active desktop session", SessionCancelConfirmationPreservesSession),
+    ("queued API cancel survives caller cancellation", QueuedApiCancelSurvivesCallerCancellation),
     ("a late second Stop leaves the import that started after the dictation", LateInteractionTests.LateStopLeavesTheNextJob),
     ("a second Escape leaves the import that started after the dictation", LateInteractionTests.SecondEscapeLeavesTheNextJob),
     ("a second cancel shortcut leaves the import that started after the dictation", LateInteractionTests.SecondCancelShortcutLeavesTheNextJob),
@@ -316,6 +317,13 @@ var tests = new (string Name, Func<Task> Run)[]
     ("muffle parses pactl JSON and parent pids", MuffleTests.ParsesPactlJson),
     ("UI dispatcher posts and invokes through context", UiDispatcherContext),
     ("UI dispatcher cancellation skips queued work", UiDispatcherCancellation),
+    ("window chrome overrides force app or native chrome (#3236)", WindowChromePolicyTests.OverridesForceTheMode),
+    ("window chrome treats unknown override values as automatic (#3236)", WindowChromePolicyTests.UnknownOverridesMeanAutomatic),
+    ("window chrome follows the window manager's frame extents (#3236)", WindowChromePolicyTests.FrameExtentsDecideAutomaticMode),
+    ("window chrome keeps the app chrome on malformed frame extents (#3236)", WindowChromePolicyTests.MalformedFrameExtentsKeepTheAppChrome),
+    ("window chrome measures the frame when the window manager reports no extents (twm, #3236)", WindowChromePolicyTests.MeasuredFrameDecidesWhenNoExtentsAreReported),
+    ("window chrome trusts reported frame extents over the measured frame (#3236)", WindowChromePolicyTests.ReportedExtentsOutrankTheMeasuredFrame),
+    ("window frame extents reader never throws without a window or display (#3236)", WindowChromePolicyTests.FrameExtentsReaderNeverThrows),
 };
 
 var failed = 0;
@@ -4881,14 +4889,19 @@ static async Task RestoreDelayWithoutPushToTalk()
     {
         StartResult = PlatformResult.Failure("push_to_talk.failed", "failed"),
     };
+    var shortcuts = new FakeInteractionShortcutService();
     var injection = new FakeInteractionTextInjection();
     using var coordinator = new LinuxInteractionCoordinator(
-        new FakeInteractionShortcutService(), pushToTalk, injection,
+        shortcuts, pushToTalk, injection,
         new FakeInteractionRecordingSession(), new ImmediateUiDispatcher());
     Assert.True(coordinator.ConfigureAndStart(InteractionConfiguration() with
     {
+        PushToTalk = new(PushToTalkMode.CustomShortcut, CustomShortcut: new(ShortcutModifiers.Control | ShortcutModifiers.Alt)),
         ClipboardRestoreDelay = TimeSpan.FromSeconds(15),
     }).IsFailure);
+    Assert.Equal(PushToTalkMode.Disabled, pushToTalk.Configuration.Mode);
+    Assert.True(shortcuts.Current.Any(item => item.Name == LinuxInteractionCoordinator.ToggleActionName));
+    Assert.True(shortcuts.Current.Any(item => item.Name == LinuxInteractionCoordinator.ChangeModeActionName));
     Assert.Equal(TimeSpan.FromSeconds(15), await RestoreDelayOfNextStop(coordinator, injection));
 }
 
@@ -4976,6 +4989,28 @@ static async Task SessionCancelConfirmationPreservesSession()
     Assert.True(!recording.IsActive);
     Assert.Equal(1, injection.EndSessionCalls);
     Assert.True(shortcuts.Current.All(item => item.Name != LinuxInteractionCoordinator.SessionCancelActionName));
+}
+
+static async Task QueuedApiCancelSurvivesCallerCancellation()
+{
+    var context = new PumpSynchronizationContext();
+    var recording = new FakeInteractionRecordingSession();
+    var injection = new FakeInteractionTextInjection();
+    using var coordinator = new LinuxInteractionCoordinator(
+        new FakeInteractionShortcutService(), new FakeInteractionPushToTalk(), injection, recording,
+        new SynchronizationContextUiDispatcher(context));
+    await coordinator.StartRecordingAsync();
+
+    using var caller = new CancellationTokenSource();
+    var cancel = coordinator.TryCancelDictationAsync(caller.Token)!;
+    Assert.True(!cancel.IsCompleted && recording.IsActive && coordinator.ApiCancelRequested);
+    caller.Cancel();
+    context.RunOne();
+    await cancel;
+
+    Assert.Equal(1, recording.CancelCalls);
+    Assert.True(!recording.IsActive && !coordinator.ApiCancelRequested);
+    Assert.Equal(1, injection.EndSessionCalls);
 }
 
 static async Task SessionCancelRegistrationRollback()

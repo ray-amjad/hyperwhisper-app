@@ -92,10 +92,10 @@ fn auth(params: &TranscribeParams) -> Header {
 
 fn resolve_model(model: &str) -> String {
     let t = model.trim();
-    if t.is_empty() || t == "stt-async-v4" || t == "stt-async-v5" {
+    if t.is_empty() {
         default_model().to_string()
     } else {
-        t.to_string()
+        hw_catalog::resolve_soniox_model_alias(t)
     }
 }
 
@@ -559,6 +559,20 @@ mod tests {
             p.model = legacy.to_string();
             let req = build_create_request(&p, "file-1").unwrap();
             assert_eq!(body_json(&req)["model"], "stt-async-v6", "{legacy}");
+        }
+    }
+
+    #[test]
+    fn create_resolves_mixed_case_aliases_but_preserves_custom_ids() {
+        for (stored, expected) in [
+            (" StT-Async-V4 ", "stt-async-v6"),
+            ("STT-ASYNC-V5", "stt-async-v6"),
+            (" Custom-ID ", "Custom-ID"),
+        ] {
+            let mut p = params();
+            p.model = stored.to_string();
+            let req = build_create_request(&p, "file-1").unwrap();
+            assert_eq!(body_json(&req)["model"], expected, "{stored}");
         }
     }
 

@@ -352,6 +352,8 @@
 "settings.shortcuts.pushToTalk.mode.disabled" = "معطّل";
 "settings.shortcuts.pushToTalk.mode.fn" = "مفتاح FN";
 "settings.shortcuts.pushToTalk.mode.control" = "مفتاح Control";
+"settings.shortcuts.pushToTalk.mode.rightCommand" = "مفتاح Command الأيمن";
+"settings.shortcuts.pushToTalk.holdRightCommand" = "اضغط مطولًا على Command الأيمن";
 "settings.shortcuts.pushToTalk.mode.custom" = "اختصار مخصص";
 
 "settings.shortcuts.pushToTalk.doublePress.title" = "اضغط مرتين لقفل التسجيل";
@@ -509,7 +511,7 @@
 "onboarding.tryIt.note" = "فعّل إمكانية الوصول لاحقًا وسيظهر النص عند مؤشرك بدلاً من ذلك.";
 "onboarding.tryIt.listening" = "يستمع";
 "onboarding.tryIt.empty" = "لا شيء بعد. ابدأ تسجيلاً لترى النص يظهر هنا.";
-"onboarding.tryIt.transcriptMeta" = "%1$d كلمة · %2$@";
+"onboarding.tryIt.transcriptMeta" = "الكلمات: %1$d · %2$@";
 "onboarding.tryIt.trySaying" = "جرّب أن تقول";
 "onboarding.tryIt.sampleLine" = "“يحوّل HyperWhisper ما أقوله إلى نص، تمامًا في المكان الذي أكتب فيه.”";
 "onboarding.tryIt.detail" = "اضغط الاختصار، قل الجملة، ثم اضغطه مرة أخرى.";
@@ -902,6 +904,8 @@
 "transcription.error.providerNotAvailable" = "مزود النسخ غير متاح. تحقق من إعداداتك وحاول مرة أخرى.";
 "transcription.error.providerNotAvailable.provider" = "%@ غير متاح. تحقق من إعداداتك وحاول مرة أخرى.";
 "transcription.error.providerNotAvailable.detail" = "%@ غير متاح: %@";
+"transcription.error.speechAsset.unsupported" = "هذه اللغة غير مدعومة. اختر لغة أخرى.";
+"transcription.error.speechAsset.installation" = "تعذّر تثبيت موارد التعرّف على الكلام. حاول مرة أخرى.";
 "transcription.error.modelNotDownloaded" = "يرجى تحميل نموذج أولاً";
 "transcription.error.modelNotDownloaded.modelAndMode" = "يستخدم الوضع %1$@ النموذج %2$@، وهو غير محمّل. حمّله من مكتبة النماذج.";
 "transcription.error.modelNotDownloaded.model" = "النموذج %1$@ غير محمّل. حمّله من مكتبة النماذج.";

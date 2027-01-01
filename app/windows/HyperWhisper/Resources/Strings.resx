@@ -973,6 +973,9 @@ Do you want to restart now?</value>
   </data>
 
   <!-- Error Messages -->
+  <data name="errors.insufficientCredits" xml:space="preserve">
+    <value>Insufficient credits. Add more credits in Settings.</value>
+  </data>
   <data name="errors.noSpeechDetected" xml:space="preserve">
     <value>No speech detected in the recording.</value>
   </data>
@@ -1428,6 +1431,9 @@ This action cannot be undone.</value>
 
 You must have at least one mode.</value>
   </data>
+  <data name="mode.editor.delete.failed.message" xml:space="preserve">
+    <value>Could not delete the mode. Try again.</value>
+  </data>
   <!-- Settings - Shortcuts (additional) -->
   <data name="settings.shortcuts.toggle.label" xml:space="preserve">
     <value>Toggle Recording</value>
@@ -1439,7 +1445,13 @@ You must have at least one mode.</value>
     <value>Change Mode</value>
   </data>
   <data name="settings.shortcuts.tooltip" xml:space="preserve">
-    <value>Click and press the keys you want to use</value>
+    <value>Click here, then press a key combination or mouse button 4 or 5.</value>
+  </data>
+  <data name="settings.shortcuts.mouseButton" xml:space="preserve">
+    <value>Mouse {0}</value>
+  </data>
+  <data name="settings.models.unloadIdle" xml:space="preserve">
+    <value>Unload local speech models after 1 minute of inactivity</value>
   </data>
   <data name="settings.shortcuts.error.singleModifier" xml:space="preserve">
     <value>Single modifier shortcuts such as Ctrl, Alt, Shift, or Win are not supported. Use a key with modifiers or a multi-modifier shortcut such as Ctrl+Win.</value>
@@ -1679,7 +1691,7 @@ You can re-download it later.</value>
     <value>Custom Shortcut</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.custom.tooltip" xml:space="preserve">
-    <value>Click and press the keys for push-to-talk</value>
+    <value>Click here, then press a key combination or mouse button 4 or 5.</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.doublePress" xml:space="preserve">
     <value>Double press to lock recording</value>
@@ -1730,6 +1742,9 @@ You can re-download it later.</value>
   </data>
   <data name="errors.fileTranscriptionBusy" xml:space="preserve">
     <value>A recording or file transcription is already running. Try the file again when it finishes.</value>
+  </data>
+  <data name="errors.audioTooLong" xml:space="preserve">
+    <value>Use a shorter clip. Your audio is about {0} s long. The limit for {2} is {1} s.</value>
   </data>
   <data name="errors.fileTooLarge" xml:space="preserve">
     <value>File is too large for this provider. Maximum size: {0}</value>

@@ -1,16 +1,33 @@
 //! UniFFI surface for the live-session reconnect state machine
 //! (`hw_net::live::LiveReconnect`).
 //!
-//! Each head keeps its socket, its timer and its user-facing wording; this
-//! object decides whether a drop reconnects, how long to wait first, and when
-//! the session gives up. The vectors are
+//! Retained for the reconnect contract in
 //! `shared-conformance/live-reconnect-vectors.json`.
 
 use std::sync::{Arc, Mutex, MutexGuard};
 
 use hw_net::live as lv;
 
-pub use crate::ffi_live::HwLiveUpgradeRefusal;
+/// Why a server refused the websocket upgrade. Mirrors
+/// `lv::LiveUpgradeRefusal`.
+#[derive(uniffi::Enum)]
+pub enum HwLiveUpgradeRefusal {
+    /// HTTP 402 — no balance to open a session with.
+    InsufficientCredits,
+    /// HTTP 401 / 403 — the key is missing, wrong, revoked or not permitted.
+    Unauthorized,
+}
+
+impl From<lv::LiveUpgradeRefusal> for HwLiveUpgradeRefusal {
+    fn from(r: lv::LiveUpgradeRefusal) -> Self {
+        match r {
+            lv::LiveUpgradeRefusal::InsufficientCredits => {
+                HwLiveUpgradeRefusal::InsufficientCredits
+            }
+            lv::LiveUpgradeRefusal::Unauthorized => HwLiveUpgradeRefusal::Unauthorized,
+        }
+    }
+}
 
 /// How the wait before an attempt grows. Mirrors `lv::LiveBackoff`.
 #[derive(uniffi::Enum, Debug, Clone, Copy, PartialEq, Eq)]
@@ -224,7 +241,7 @@ pub struct HwLiveReconnect {
 }
 
 impl HwLiveReconnect {
-    /// Take the lock, recovering from a poisoned one (see `HwLiveSession::locked`).
+    /// Take the lock, recovering from a poisoned one.
     fn locked(&self) -> MutexGuard<'_, lv::LiveReconnect> {
         self.inner.lock().unwrap_or_else(|e| e.into_inner())
     }

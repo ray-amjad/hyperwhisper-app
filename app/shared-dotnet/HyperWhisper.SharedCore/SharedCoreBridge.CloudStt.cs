@@ -50,18 +50,6 @@ public static partial class SharedCoreBridge
     }
 
     /// <summary>
-    /// Cloud-tier entry ids HyperWhisper Cloud can also serve LIVE, in catalog
-    /// order — the eligible set for the streaming cloud-tier picker.
-    ///
-    /// Catalog-derived (<c>cloudTierEligible</c> AND some model with
-    /// <c>streaming: true</c>), never a hand-kept list. Note this is NOT the
-    /// entry-level <c>features.streaming</c> hint, which is true for six vendors
-    /// we serve no WebSocket route for.
-    /// </summary>
-    public static IReadOnlyList<string> StreamingCloudSttTiers() =>
-        HyperwhisperCoreMethods.CloudSttStreamingCloudTierEntryIds();
-
-    /// <summary>
     /// A HyperWhisper Cloud accuracy tier's own display name, e.g. "ElevenLabs Scribe v2" for
     /// `elevenLabsScribeV2`. The tier is the whole model choice a HyperWhisper Cloud mode has, so
     /// this is the string to draw wherever such a mode is asked what model it runs. Null when the
@@ -139,16 +127,6 @@ public static partial class SharedCoreBridge
                     .ToArray()))
             .Where(group => group.Models.Count > 0)
             .ToArray();
-
-    /// <summary>
-    /// The model a catalog entry serves LIVE: its <c>streaming: true</c> row (the default one
-    /// first), or null when the entry lists none.
-    /// </summary>
-    public static string? CloudSttLiveModel(string entryId)
-    {
-        var live = HyperwhisperCoreMethods.CloudSttModels(entryId).Where(model => model.@streaming == true).ToArray();
-        return (live.FirstOrDefault(model => model.@isDefault == true) ?? live.FirstOrDefault())?.@id;
-    }
 
     public static string? CloudSttDefaultModel(string tierId) =>
         HyperwhisperCoreMethods.CloudSttDefaultModelId(tierId);

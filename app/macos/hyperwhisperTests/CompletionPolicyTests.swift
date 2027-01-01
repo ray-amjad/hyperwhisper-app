@@ -133,10 +133,27 @@ struct CompletionPolicyTests {
         #expect(evaluation.text == "Hello world.")
     }
 
-    @Test func malformedJsonResponseIsRejectedAsMalformed() {
+    @Test func parsedMarkerDebrisKeepsTheOriginalWithoutSignallingARetry() {
+        let cases: [(WireProtocol, String)] = [
+            (.openAiChat, #"{"choices":[{"message":{"content":"<<"},"finish_reason":"stop"}]}"#),
+            (.openAiChat, #"{"choices":[{"message":{"content":"<<CLEANED>> | / > <<END>>"}}]}"#),
+            (.anthropicMessages, #"{"content":[{"type":"text","text":"<<"}],"stop_reason":"end_turn"}"#),
+        ]
+        for (wire, body) in cases {
+            let evaluation = TranscriptionTextProcessing.evaluateLlmResponseJson(
+                wireProtocol: wire, responseJson: body, original: "hello world"
+            )
+            #expect(!evaluation.accepted)
+            #expect(evaluation.text == "hello world")
+            #expect(evaluation.failure == .emptyCleanedText)
+        }
+    }
+
+    @Test(arguments: ["not json", "{}", #"{"choices":[{"message":{}}]}"#])
+    func malformedJsonResponseIsRejectedAsMalformed(body: String) {
         let evaluation = TranscriptionTextProcessing.evaluateLlmResponseJson(
             wireProtocol: .openAiChat,
-            responseJson: "not json",
+            responseJson: body,
             original: "raw transcript"
         )
         #expect(!evaluation.accepted)

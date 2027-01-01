@@ -352,6 +352,8 @@
 "settings.shortcuts.pushToTalk.mode.disabled" = "Pois käytöstä";
 "settings.shortcuts.pushToTalk.mode.fn" = "FN-näppäin";
 "settings.shortcuts.pushToTalk.mode.control" = "Control-näppäin";
+"settings.shortcuts.pushToTalk.mode.rightCommand" = "Oikea Command-näppäin";
+"settings.shortcuts.pushToTalk.holdRightCommand" = "Pidä oikeaa Command-näppäintä painettuna";
 "settings.shortcuts.pushToTalk.mode.custom" = "Mukautettu pikanäppäin";
 
 "settings.shortcuts.pushToTalk.doublePress.title" = "Kaksoisnapsautus lukitsee nauhoituksen";
@@ -509,7 +511,7 @@
 "onboarding.tryIt.note" = "Ota Esteettömyys käyttöön myöhemmin, niin teksti ilmestyy sen sijaan kohdistimeesi.";
 "onboarding.tryIt.listening" = "Kuuntelee";
 "onboarding.tryIt.empty" = "Ei vielä mitään. Aloita tallennus nähdäksesi tekstin ilmestyvän tähän.";
-"onboarding.tryIt.transcriptMeta" = "%1$d sanaa · %2$@";
+"onboarding.tryIt.transcriptMeta" = "Sanoja: %1$d · %2$@";
 "onboarding.tryIt.trySaying" = "Kokeile sanoa";
 "onboarding.tryIt.sampleLine" = "”HyperWhisper muuttaa sen, mitä sanon, tekstiksi juuri sinne, minne kirjoitan.”";
 "onboarding.tryIt.detail" = "Paina pikanäppäintä, sano lause, paina uudelleen.";
@@ -902,6 +904,8 @@ Päivitä nämä tilat käyttämään eri mallia ennen poistamista.";
 "transcription.error.providerNotAvailable" = "Transkriptiopalveluntarjoaja ei ole saatavilla. Tarkista asetuksesi ja yritä uudelleen.";
 "transcription.error.providerNotAvailable.provider" = "%@ ei ole saatavilla. Tarkista asetuksesi ja yritä uudelleen.";
 "transcription.error.providerNotAvailable.detail" = "%@ ei ole saatavilla: %@";
+"transcription.error.speechAsset.unsupported" = "Tätä kieltä ei tueta. Valitse toinen kieli.";
+"transcription.error.speechAsset.installation" = "Puheentunnistuksen resursseja ei voitu asentaa. Yritä uudelleen.";
 "transcription.error.modelNotDownloaded" = "Lataa ensin malli";
 "transcription.error.modelNotDownloaded.modelAndMode" = "Tila %1$@ käyttää mallia %2$@, jota ei ole ladattu. Lataa se Mallikirjastosta.";
 "transcription.error.modelNotDownloaded.model" = "Mallia %1$@ ei ole ladattu. Lataa se Mallikirjastosta.";

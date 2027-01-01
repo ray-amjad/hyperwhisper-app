@@ -816,6 +816,9 @@
   </data>
 
   <!-- Error Messages -->
+  <data name="errors.insufficientCredits" xml:space="preserve">
+    <value>额度不足。请在设置中添加更多额度。</value>
+  </data>
   <data name="errors.noSpeechDetected" xml:space="preserve">
     <value>录音中未检测到语音。</value>
   </data>
@@ -1186,6 +1189,9 @@
 
 你必须至少保留一个模式。</value>
   </data>
+  <data name="mode.editor.delete.failed.message" xml:space="preserve">
+    <value>无法删除该模式。请重试。</value>
+  </data>
   <!-- Settings - Shortcuts (additional) -->
   <data name="settings.shortcuts.toggle.label" xml:space="preserve">
     <value>开始/停止录音</value>
@@ -1197,7 +1203,13 @@
     <value>切换模式</value>
   </data>
   <data name="settings.shortcuts.tooltip" xml:space="preserve">
-    <value>点击并按下你想要使用的按键</value>
+    <value>点击此处，然后按下组合键或鼠标按键 4 或 5。</value>
+  </data>
+  <data name="settings.shortcuts.mouseButton" xml:space="preserve">
+    <value>鼠标按键 {0}</value>
+  </data>
+  <data name="settings.models.unloadIdle" xml:space="preserve">
+    <value>本地语音模型闲置 1 分钟后从内存中卸载</value>
   </data>
   <data name="settings.shortcuts.error.singleModifier" xml:space="preserve">
     <value>不支持仅使用 Ctrl、Alt、Shift 或 Win 等单个修饰键的快捷键。请使用带修饰键的按键，或 Ctrl+Win 这样的多修饰键快捷键。</value>
@@ -1434,6 +1446,9 @@
   </data>
   <data name="errors.fileTranscriptionBusy" xml:space="preserve">
     <value>已有录音或文件转录正在进行。完成后请重新尝试该文件。</value>
+  </data>
+  <data name="errors.audioTooLong" xml:space="preserve">
+    <value>请使用更短的音频。这段音频约为 {0} 秒。{2} 最多支持 {1} 秒。</value>
   </data>
   <data name="errors.fileTooLarge" xml:space="preserve">
     <value>文件对于此提供商来说太大了。最大大小: {0}</value>
@@ -1681,7 +1696,7 @@
     <value>自定义快捷键</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.custom.tooltip" xml:space="preserve">
-    <value>点击并按下按键以设置 Push-to-Talk</value>
+    <value>点击此处，然后按下组合键或鼠标按键 4 或 5。</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.doublePress" xml:space="preserve">
     <value>双击锁定录音</value>

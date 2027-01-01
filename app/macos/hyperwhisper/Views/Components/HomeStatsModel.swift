@@ -149,7 +149,7 @@ final class HomeStatsModel: ObservableObject {
                 case .failure(let error):
                     // Keep the last figures, and try again on the next visit.
                     self.isStale = true
-                    AppLogger.coreData.error("Home stats fetch failed: \(error.localizedDescription, privacy: .public)")
+                    AppLogger.coreData.error("Home stats fetch failed: \(AppLogger.errorSummary(error), privacy: .public)")
                 }
             }
         }

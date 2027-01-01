@@ -119,22 +119,15 @@ impl Default for AudioSignalSummary {
 /// drift by comparing against it. Nothing calls it in production, by design; a
 /// head that diverges from it is a bug in the head.
 ///
-/// # The peak rule is part of the contract
-///
-/// The peak takes a sample only when `amplitude > peak`, which is **false** for
-/// `NaN` — so a non-finite sample is ignored and cannot poison the peak. A head
-/// that writes this as a max-of-two helper instead does NOT match: C#
-/// `Math.Max` and Swift `max` both PROPAGATE `NaN`, which would floor the peak
-/// to [`MINIMUM_DBFS`] and silently change which arm of [`classify`] fires. Both
-/// heads therefore write the comparison, not the helper —
-/// `TranscriptionDiagnosticsService.AnalyzeAudioFile` on Windows and
-/// `analyzeAudioFile` on macOS.
-///
-/// `sum_squares` is a running sum and is deliberately left to poison, because
-/// [`summarize`] floors it — see the module note on non-finite input.
+/// A non-finite sample still counts toward the decoded length but contributes
+/// no signal. Check it before measuring the peak, energy or non-silent count.
 pub fn accumulate(acc: SignalAccumulation, samples: &[f32]) -> SignalAccumulation {
     let mut acc = acc;
     for sample in samples {
+        acc.sample_count += 1;
+        if !sample.is_finite() {
+            continue;
+        }
         let amplitude = sample.abs();
         // The silence test stays in `f32`, where both heads make it — see
         // `SILENCE_THRESHOLD`. Everything else widens, as both heads do.
@@ -146,7 +139,6 @@ pub fn accumulate(acc: SignalAccumulation, samples: &[f32]) -> SignalAccumulatio
             acc.peak = amplitude;
         }
         acc.sum_squares += amplitude * amplitude;
-        acc.sample_count += 1;
     }
     acc
 }

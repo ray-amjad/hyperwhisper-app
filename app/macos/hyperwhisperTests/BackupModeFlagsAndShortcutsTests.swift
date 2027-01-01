@@ -222,6 +222,7 @@ struct BackupModeFlagsAndShortcutsTests {
         let exported = BackupShortcutSettings(
             pushToTalkMode: "disabled",
             pushToTalkDoublePressEnabled: false,
+            pushToTalkLastMode: "rightCommand",
             keyboardShortcuts: [
                 "toggleRecordingWithTranscription": Self.controlShiftU,
                 "changeMode": .unassigned,
@@ -243,6 +244,7 @@ struct BackupModeFlagsAndShortcutsTests {
             from: JSONEncoder().encode(shortcutsBack)
         )
         #expect(imported.keyboardShortcuts == exported.keyboardShortcuts)
+        #expect(imported.pushToTalkLastMode == "rightCommand")
     }
 
     @Test func anOldShortcutsGroupLeavesEveryShortcutAlone() throws {
@@ -251,6 +253,7 @@ struct BackupModeFlagsAndShortcutsTests {
              "quickCaptureEnabled":false,"quickCaptureModeId":""}
             """
         let imported = try JSONDecoder().decode(BackupShortcutSettings.self, from: Data(legacy.utf8))
+        #expect(imported.pushToTalkLastMode == nil)
         #expect(imported.keyboardShortcuts == nil)
         #expect(BackupKeyboardShortcuts.assignments(
             from: imported.keyboardShortcuts,

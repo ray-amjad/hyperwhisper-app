@@ -166,6 +166,10 @@
        them, so they are declared as geometry and drawn with a Stroke in the window markup. -->
   <StreamGeometry x:Key="HwIconCaptionMinimize">M0,0 H10</StreamGeometry>
   <StreamGeometry x:Key="HwIconCaptionClose">M1,1 L9,9 M9,1 L1,9</StreamGeometry>
+  <!-- Maximise is one 10x10 square; restore is two offset squares, the back one drawn only where
+       it shows, as the Windows caption draws them (#3236). -->
+  <StreamGeometry x:Key="HwIconCaptionMaximize">M0,0 H10 V10 H0 Z</StreamGeometry>
+  <StreamGeometry x:Key="HwIconCaptionRestore">M2.5,2.5 V0 H10 V7.5 H7.5 M0,2.5 H7.5 V10 H0 Z</StreamGeometry>
   <StreamGeometry x:Key="HwIconCloud">M6.5 19a4.5 4.5 0 0 1-.53-8.97A6 6 0 0 1 17.7 9.2 4.4 4.4 0 0 1 17.5 19z</StreamGeometry>
   <!-- The transport glyphs on the History playback band. Windows reaches these through the
        Segoe MDL2 play and pause code points, which no Linux desktop ships. -->

@@ -50,8 +50,6 @@ mod ffi_license;
 // records rather than declaring its own, so a post-processing request rides the
 // same platform transport a transcription request does.
 mod ffi_llm;
-// Live-streaming websocket policy and capabilities (#281).
-mod ffi_live;
 // The live-session reconnect state machine: when a drop reconnects, the
 // backoff, and when the session gives up. Public for the same reason as
 // `ffi_catalog`: `tests/live_reconnect_vectors.rs` drives it directly.
@@ -86,9 +84,6 @@ pub mod ffi_shortcut_rules;
 // the same reason as `ffi_catalog`: `tests/stats_vectors.rs` drives these
 // functions directly.
 pub mod ffi_stats;
-// The streaming word-agreement engines, shared by macOS and the parakeet
-// daemon (#286).
-mod ffi_stream;
 // Vocabulary import and export as CSV and TXT (#2409), shared by all three
 // heads. Public for the same reason as `ffi_catalog`:
 // `tests/vocabulary_transfer_vectors.rs` drives these functions directly.

@@ -644,6 +644,7 @@ class FileTranscriptionFlow {
             // Use finalAudioURL which may be VAD-trimmed if VAD was enabled
             let result = try await transcriptionPipeline.transcribeWithDetails(
                 audioURL: finalAudioURL,
+                vadTrimmed: vadResult.wasProcessed,
                 mode: mode,
                 recordingSession: nil,
                 applicationContext: nil,
@@ -697,7 +698,7 @@ class FileTranscriptionFlow {
             // keeps the page and its sheet; the row is in History either way
             // (issue #1525).
             appState?.requestNavigation(to: .history, trigger: .automatic)
-            openMainWindowWithHistory()
+            Self.bringMainWindowForward(onOpenMainWindow: onOpenMainWindow)
 
             // Reset state after completion
             releaseRecordingState()
@@ -742,7 +743,8 @@ class FileTranscriptionFlow {
             showErrorAlert(
                 title: "transcribe.file.error.title".localized,
                 message: Self.failureMessage(for: failure, audioDuration: importDuration),
-                error: failure
+                error: failure,
+                modelID: mode.model
             )
             releaseRecordingState()
         }
@@ -1263,8 +1265,7 @@ class FileTranscriptionFlow {
 
         switch error {
         case .fileTooLarge(let fileSize, let limit, let providerName):
-            let fileSizeStr = formatFileSize(fileSize)
-            let limitStr = formatFileSize(limit)
+            let (fileSizeStr, limitStr) = formatFileSizeComparison(fileSize, limit: limit)
             showErrorAlert(
                 title: "transcribe.file.error.size.title".localized,
                 message: String(
@@ -1361,7 +1362,7 @@ class FileTranscriptionFlow {
     ///   - message: Alert message
     ///   - error: The error behind the alert, when the caller has one. It
     ///     decides the buttons (`errorAlertButtons(for:)`).
-    private func showErrorAlert(title: String, message: String, error: Error? = nil) {
+    private func showErrorAlert(title: String, message: String, error: Error? = nil, modelID: String? = nil) {
         let alert = NSAlert()
         alert.messageText = title
         alert.informativeText = message
@@ -1382,7 +1383,10 @@ class FileTranscriptionFlow {
         // long as its alert.
         ModelessAlert.show(alert) { response in
             Self.performErrorAlertAction(for: response, buttons: buttons) {
-                self.openModelLibrary()
+                let target = modelID ?? (error as? TranscriptionError)?.missingModelName
+                Self.openModelLibrary(appState: self.appState, modelID: target) {
+                    Self.bringMainWindowForward(onOpenMainWindow: self.onOpenMainWindow)
+                }
             }
         }
     }
@@ -1438,14 +1442,6 @@ class FileTranscriptionFlow {
         }
     }
 
-    /// "Open Model Library" on the error alert: show the main window, then go
-    /// to Model Library as the menu bar's History and Settings items do.
-    private func openModelLibrary() {
-        Self.openModelLibrary(appState: appState) {
-            self.openMainWindowWithHistory()
-        }
-    }
-
     /// The click is the user's own choice of page, so it is `.userChosen`: an
     /// open mode editor with unsaved changes asks "Discard unsaved changes?"
     /// first, exactly as a sidebar or menu-bar pick does (issue #1525).
@@ -1454,29 +1450,19 @@ class FileTranscriptionFlow {
     ///   - appState: Where the page lives.
     ///   - bringMainWindowForward: Activates the app and orders the main window
     ///     front (or creates it); tests pass a spy.
-    static func openModelLibrary(appState: AppState?, bringMainWindowForward: () -> Void) {
+    static func openModelLibrary(appState: AppState?, modelID: String? = nil, bringMainWindowForward: () -> Void) {
         bringMainWindowForward()
         appState?.requestNavigation(to: .modelLibrary, trigger: .userChosen)
+        appState?.modelLibraryFocus = modelID
     }
 
-    /// Opens the main window and navigates to History view
+    /// Shows the main window. The caller chooses History or Model Library.
     ///
-    /// **Purpose:**
-    /// Ensures the main window is visible and showing the History view when file
-    /// transcription starts. This provides immediate feedback to the user.
-    ///
-    /// **Window Creation:**
-    /// - If a main window already exists, it's brought to front
-    /// - If no window exists (e.g., app launched minimized), uses the `onOpenMainWindow`
-    ///   callback to create one via SwiftUI's `openWindow(id:)`
-    ///
-    /// **Why a callback?**
-    /// This manager doesn't have access to SwiftUI's Environment, so it can't call
-    /// `openWindow(id:)` directly. The callback is provided by the caller (a SwiftUI view)
-    /// which does have access to the environment.
-    private func openMainWindowWithHistory() {
+    /// If there isn't a window yet, the caller can open one via SwiftUI
+    /// or send the app a reopen event from a floating panel.
+    static func bringMainWindowForward(onOpenMainWindow: (() -> Void)?) {
         let methodStart = CFAbsoluteTimeGetCurrent()
-        AppLogger.transcription.debug("📋 [FileTranscription] openMainWindowWithHistory() started")
+        AppLogger.transcription.debug("📋 [FileTranscription] bringMainWindowForward() started")
 
         // A dropped/picked audio file is a deliberate request for the History
         // window, so `launchMinimized` must not order it out 0.3s later — on a
@@ -1496,9 +1482,10 @@ class FileTranscriptionFlow {
         if let mainWindow = MainWindowStore.window {
             let findElapsed = (CFAbsoluteTimeGetCurrent() - methodStart) * 1000
             AppLogger.transcription.debug("📋 [FileTranscription] Found main window via MainWindowStore in \(String(format: "%.2f", findElapsed))ms, bringing to front...")
+            if mainWindow.isMiniaturized { mainWindow.deminiaturize(nil) }
             mainWindow.makeKeyAndOrderFront(nil)
             let totalElapsed = (CFAbsoluteTimeGetCurrent() - methodStart) * 1000
-            AppLogger.transcription.debug("📋 [FileTranscription] openMainWindowWithHistory() completed (reused stored window) in \(String(format: "%.2f", totalElapsed))ms")
+            AppLogger.transcription.debug("📋 [FileTranscription] bringMainWindowForward() completed (reused stored window) in \(String(format: "%.2f", totalElapsed))ms")
             return
         }
 
@@ -1511,9 +1498,10 @@ class FileTranscriptionFlow {
         }) {
             let findElapsed = (CFAbsoluteTimeGetCurrent() - methodStart) * 1000
             AppLogger.transcription.debug("📋 [FileTranscription] Found existing main window by identifier in \(String(format: "%.2f", findElapsed))ms, bringing to front...")
+            if mainWindow.isMiniaturized { mainWindow.deminiaturize(nil) }
             mainWindow.makeKeyAndOrderFront(nil)
             let totalElapsed = (CFAbsoluteTimeGetCurrent() - methodStart) * 1000
-            AppLogger.transcription.debug("📋 [FileTranscription] openMainWindowWithHistory() completed (reused window by identifier) in \(String(format: "%.2f", totalElapsed))ms")
+            AppLogger.transcription.debug("📋 [FileTranscription] bringMainWindowForward() completed (reused window by identifier) in \(String(format: "%.2f", totalElapsed))ms")
             return
         }
 
@@ -1527,7 +1515,7 @@ class FileTranscriptionFlow {
             AppLogger.transcription.debug("📋 [FileTranscription] Calling onOpenMainWindow callback...")
             openWindow()
             let totalElapsed = (CFAbsoluteTimeGetCurrent() - methodStart) * 1000
-            AppLogger.transcription.debug("📋 [FileTranscription] openMainWindowWithHistory() completed (created window) in \(String(format: "%.2f", totalElapsed))ms")
+            AppLogger.transcription.debug("📋 [FileTranscription] bringMainWindowForward() completed (created window) in \(String(format: "%.2f", totalElapsed))ms")
         } else {
             // Fallback: If no callback provided, log a warning
             // The window might be created later when user interacts with the app

@@ -216,6 +216,9 @@ fn leaf_error(e: &HwTranscriptionError) -> c::TranscriptionError {
             c::TranscriptionError::ProviderUnavailable { status: *status }
         }
         HwTranscriptionError::NoSpeech => c::TranscriptionError::NoSpeech,
+        HwTranscriptionError::ChargedNoSpeech { credits } => {
+            c::TranscriptionError::ChargedNoSpeech { credits: *credits }
+        }
         HwTranscriptionError::BadRequest { status, message } => {
             c::TranscriptionError::BadRequest {
                 status: *status,

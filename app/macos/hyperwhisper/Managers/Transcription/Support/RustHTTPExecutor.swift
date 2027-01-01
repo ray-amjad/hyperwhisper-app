@@ -45,10 +45,12 @@ enum RustHTTPExecutor {
     /// - Throws `CancellationError` if the Swift `Task` is cancelled before the
     ///   request is issued. URLSession network errors propagate untranslated so
     ///   the retry wrapper can classify them.
-    static func execute(_ request: HttpRequest, session: URLSession) async throws -> HttpResponse {
+    static func execute(
+        _ request: HttpRequest, session: URLSession, timeoutInterval: TimeInterval? = nil
+    ) async throws -> HttpResponse {
         if Task.isCancelled { throw CancellationError() }
 
-        var urlRequest = try buildURLRequest(from: request)
+        var urlRequest = try buildURLRequest(from: request, timeoutInterval: timeoutInterval)
 
         let data: Data
         let response: URLResponse
@@ -161,12 +163,13 @@ enum RustHTTPExecutor {
         return urlRequest
     }
 
-    static func buildURLRequest(from request: HttpRequest) throws -> URLRequest {
+    static func buildURLRequest(from request: HttpRequest, timeoutInterval: TimeInterval? = nil) throws -> URLRequest {
         guard let url = URL(string: request.url) else {
             throw TranscriptionError.serverError(statusCode: 0, message: "Invalid request URL: \(request.url)")
         }
 
         var urlRequest = URLRequest(url: url)
+        if let timeoutInterval { urlRequest.timeoutInterval = timeoutInterval }
         urlRequest.httpMethod = methodString(request.method)
 
         // Apply every core-provided header verbatim, in order.

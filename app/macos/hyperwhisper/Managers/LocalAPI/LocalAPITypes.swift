@@ -38,12 +38,13 @@ enum LocalAPIErrorCode: String, Codable, Sendable {
     case invalidRequest = "INVALID_REQUEST"
     case rateLimited = "RATE_LIMITED"
     case timeout = "TIMEOUT"
+    case writeFailed = "WRITE_FAILED"
 }
 
 extension LocalAPIErrorCode {
     /// Bridge a shared-core code into this `Codable` enum (issue #289).
     ///
-    /// `hw_localapi` holds the same closed set of 14, so the round trip
+    /// `hw_localapi` holds the same closed set, so the round trip
     /// through the wire string always succeeds; the fallback exists because
     /// `init?(rawValue:)` is failable and Swift cannot see that both enums are
     /// the same list. `LocalAPIErrorCodeParityTests` fails loudly if they ever

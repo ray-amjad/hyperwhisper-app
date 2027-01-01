@@ -352,6 +352,8 @@
 "settings.shortcuts.pushToTalk.mode.disabled" = "Vypnuto";
 "settings.shortcuts.pushToTalk.mode.fn" = "FN Key";
 "settings.shortcuts.pushToTalk.mode.control" = "Control Key";
+"settings.shortcuts.pushToTalk.mode.rightCommand" = "Pravá klávesa Command";
+"settings.shortcuts.pushToTalk.holdRightCommand" = "Podržte pravý Command";
 "settings.shortcuts.pushToTalk.mode.custom" = "Vlastni zkratka";
 
 "settings.shortcuts.pushToTalk.doublePress.title" = "Dvojitym stisknutim zamknout nahravani";
@@ -509,7 +511,7 @@
 "onboarding.tryIt.note" = "Zapni později Zpřístupnění a text přistane rovnou u kurzoru.";
 "onboarding.tryIt.listening" = "Poslouchám";
 "onboarding.tryIt.empty" = "Zatím nic. Spusť nahrávání a uvidíš, jak sem přistává text.";
-"onboarding.tryIt.transcriptMeta" = "%1$d slov · %2$@";
+"onboarding.tryIt.transcriptMeta" = "Slova: %1$d · %2$@";
 "onboarding.tryIt.trySaying" = "Zkus říct";
 "onboarding.tryIt.sampleLine" = "„HyperWhisper mění to, co říkám, na text přesně tam, kam právě píšu.“";
 "onboarding.tryIt.detail" = "Stiskni zkratku, řekni větu, stiskni ji znovu.";
@@ -902,6 +904,8 @@ Před smazáním aktualizujte tyto režimy, aby používaly jiný model.";
 "transcription.error.providerNotAvailable" = "Poskytovatel prepisu neni k dispozici. Zkontrolujte nastaveni a zkuste to znovu.";
 "transcription.error.providerNotAvailable.provider" = "%@ neni k dispozici. Zkontrolujte nastaveni a zkuste to znovu.";
 "transcription.error.providerNotAvailable.detail" = "%@ neni k dispozici: %@";
+"transcription.error.speechAsset.unsupported" = "Tento jazyk není podporován. Vyberte jiný jazyk.";
+"transcription.error.speechAsset.installation" = "Nepodařilo se nainstalovat prostředky pro rozpoznávání řeči. Zkuste to znovu.";
 "transcription.error.modelNotDownloaded" = "Nejdrive prosim stahnnete model";
 "transcription.error.modelNotDownloaded.modelAndMode" = "Režim %1$@ používá model %2$@, který není stažený. Stáhněte ho v Knihovně modelů.";
 "transcription.error.modelNotDownloaded.model" = "Model %1$@ není stažený. Stáhněte ho v Knihovně modelů.";

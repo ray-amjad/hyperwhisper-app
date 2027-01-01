@@ -83,7 +83,7 @@ struct TranscriptionResult: Identifiable {
     /// row is marked failed with the "no speech" reason instead.
     func throwIfNoSpeech() throws {
         if isNoSpeech {
-            throw TranscriptionError.noSpeechDetected
+            throw TranscriptionError.noSpeechDetected()
         }
     }
 }

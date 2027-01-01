@@ -86,7 +86,7 @@ extension CloudPPCatalog {
         }
 
         if let lastError {
-            logger.fault("cloud-pp-catalog.json failed to load — cloud post-processing picker falling back to empty catalog. error=\(String(describing: lastError), privacy: .public)")
+            logger.fault("cloud-pp-catalog.json failed to load — cloud post-processing picker falling back to empty catalog. error=\(AppLogger.errorSummary(lastError), privacy: .public)")
         } else {
             logger.fault("cloud-pp-catalog.json not bundled — cloud post-processing picker falling back to empty catalog")
         }

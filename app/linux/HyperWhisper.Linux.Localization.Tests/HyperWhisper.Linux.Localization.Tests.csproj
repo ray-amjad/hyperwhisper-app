@@ -11,6 +11,13 @@
     <ProjectReference Include="../HyperWhisper.Linux.Localization/HyperWhisper.Linux.Localization.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <Content Include="../../shared-dotnet/HyperWhisper.Application/BackupViewModel.cs;
+                      ../../shared-dotnet/HyperWhisper.Application/ApplicationBackup*.cs;
+                      ../../shared-dotnet/HyperWhisper.Application/SettingsViewModel.cs;
+                      ../../shared-dotnet/HyperWhisper.Application/ModesViewModel*.cs;
+                      ../../shared-dotnet/HyperWhisper.Application/ModeRepository.cs;
+                      ../../shared-dotnet/HyperWhisper.Application/CredentialManagementViewModel.cs"
+             Link="StatusSources/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="../HyperWhisper.Linux/MainWindow.axaml" Link="LocalizationSurface/MainWindow.axaml" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="../HyperWhisper.Linux/ModeEditorWindow.axaml" Link="LocalizationSurface/ModeEditorWindow.axaml" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="../HyperWhisper.Linux/Overlay/LinuxRecordingOverlayWindow.axaml" Link="LocalizationSurface/LinuxRecordingOverlayWindow.axaml" CopyToOutputDirectory="PreserveNewest" />
@@ -19,7 +26,7 @@
     <Content Include="../HyperWhisper.Linux/ProviderApiKeyWindow.axaml" Link="LocalizationSurface/ProviderApiKeyWindow.axaml" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="../HyperWhisper.Linux/CustomEndpointWindow.axaml" Link="LocalizationSurface/CustomEndpointWindow.axaml" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="../HyperWhisper.Linux/CredentialsWindow.axaml" Link="LocalizationSurface/CredentialsWindow.axaml" CopyToOutputDirectory="PreserveNewest" />
-    <Content Include="../HyperWhisper.Linux/MainWindow.axaml.cs" Link="LocalizationSurface/MainWindow.axaml.cs" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="../HyperWhisper.Linux/*Window.axaml.cs" Link="LocalizationSurface/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="../desktop-companions/status-notifier.py" Link="LocalizationSurface/status-notifier.py" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

@@ -15,7 +15,10 @@ The exception is `linux-specific-translations.json`: hand-written translations o
 Linux-only keys a feature spec required in every locale (the Settings → Sound
 microphone picker, `linux.settings.sound.microphone.*`), or whose macOS translation differs
 only in its placeholder syntax (`linux.modes.provider.needsKey`). The generator merges them
-into every satellite as written. They still await native-speaker review.
+into every satellite as written.
+
+The status messages (`linux.uiStatus.*`) have translations in every supported language.
+These translations still await native-speaker review.
 
 Do not treat catalog presence as human translation approval. A release claiming full
 Linux UI-language parity must record native-speaker review of every Linux-specific key

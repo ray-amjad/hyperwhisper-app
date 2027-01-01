@@ -115,6 +115,30 @@ public sealed class AvaloniaLocalizationBridge : INotifyPropertyChanged, IDispos
         return match ?? CultureInfo.GetCultureInfo("en");
     }
 
+    public string StatusMessage(string code, string fallback)
+    {
+        var key = "linux.uiStatus." + (code switch
+        {
+            "interaction.shortcut_modifiers_invalid" => "settings.shortcut_modifiers_invalid",
+            "interaction.shortcut_bare_modifier" => "settings.shortcut_bare_modifier",
+            "storage.path_relative" => "settings.recordings_directory_relative",
+            "credentials.write_failed" => "credential.write_failed",
+            "credentials.delete_failed" => "credential.delete_failed",
+            "local_api.address" or "local_api.bind" or "local_api.disposed" => "local_api.start_failed",
+            "injection_disposed" or "clipboard_failed" or "clipboard_command_failed" or "clipboard_unavailable" or "clipboard_text_too_large"
+                or "x11_clipboard_unavailable" or "x11_clipboard_ownership_failed" or "x11_clipboard_failed" => "clipboard.copy_failed",
+            "permissions_update_failed" or "permissions_read_failed" or "permissions_not_private"
+                or "private_file_insecure" => "private_file_permissions",
+            "private_file_invalid_utf8" => "private_file_read_failed",
+            _ => code,
+        });
+        if (!LinuxKeys.Contains(key)) return fallback;
+        var translated = GetRequired(key);
+        // Keep the original, more specific English message where no translation exists.
+        if (translated == LinuxResources.GetString(key, CultureInfo.InvariantCulture)) return fallback;
+        return code == "backup.invalid" ? $"{translated} ({fallback})" : translated;
+    }
+
     public string GetRequired(string key)
     {
         lock (_gate)
@@ -123,6 +147,11 @@ public sealed class AvaloniaLocalizationBridge : INotifyPropertyChanged, IDispos
             return LinuxKeys.Contains(key) ? GetLinux(key) : _localizer.Get(_localizer.Key(key));
         }
     }
+
+    public string FormatLastCleanup(DateTime localTime, int transcripts, int audioFiles) =>
+        Format("linux.storage.last_cleanup", localTime,
+            Format(transcripts == 1 ? "linux.storage.transcript.one" : "linux.storage.transcript.other", transcripts),
+            Format(audioFiles == 1 ? "linux.storage.audio_file.one" : "linux.storage.audio_file.other", audioFiles));
 
     public string Format(string key, params object?[] arguments)
     {

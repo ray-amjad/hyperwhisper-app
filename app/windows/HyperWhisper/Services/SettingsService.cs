@@ -119,6 +119,7 @@ public partial class SettingsService
         public int Version { get; set; } = 1;
         public string? LastSelectedModel { get; set; }
         public string? ModelLibraryLanguageFilter { get; set; }
+        public bool UnloadIdleModels { get; set; }
         public string? LastSelectedMicrophone { get; set; }
         public Guid? SelectedModeId { get; set; }
         public string? ToggleShortcut { get; set; }
@@ -265,6 +266,18 @@ public partial class SettingsService
 
 
 
+
+    public bool UnloadIdleModels
+    {
+        get => _settings.UnloadIdleModels;
+        set
+        {
+            if (_settings.UnloadIdleModels == value) return;
+            _settings.UnloadIdleModels = value;
+            Save();
+            NotifySettingsChanged();
+        }
+    }
 
     // =========================================================================
     // AUTO-INCREASE MIC VOLUME

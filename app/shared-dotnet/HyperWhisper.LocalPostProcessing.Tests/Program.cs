@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using HyperWhisper.LocalPostProcessing;
+using HyperWhisper.SharedCore;
 
 var tests = new List<(string Name, Func<Task> Run)>
 {
@@ -51,21 +52,26 @@ static Task PromptProtocol()
 
 static Task CompletionWrappers()
 {
-    True(LocalPostProcessingProtocol.TryEvaluateCompletion(
-        "preamble <<CLEANED>>\nHello, Ray.\n<<END>> ignored", out var wrapped));
-    Equal("Hello, Ray.", wrapped);
-    True(LocalPostProcessingProtocol.TryEvaluateCompletion("Plain text<<END>>", out var plain));
-    Equal("Plain text", plain);
+    var wrapped = SharedCoreBridge.EvaluateLocalCompletion(
+        "raw", "preamble <<CLEANED>>\nHello, world.\n<<END>> ignored");
+    True(wrapped.Accepted);
+    Equal("Hello, world.", wrapped.Text);
+    var plain = SharedCoreBridge.EvaluateLocalCompletion("raw", "Plain text<<END>>");
+    True(plain.Accepted);
+    Equal("Plain text", plain.Text);
     return Task.CompletedTask;
 }
 
 static Task PromptLeakage()
 {
-    False(LocalPostProcessingProtocol.TryEvaluateCompletion(
-        "<<CLEANED>><SYSTEM_INFO>secret</SYSTEM_INFO><<END>>", out _));
-    False(LocalPostProcessingProtocol.TryEvaluateCompletion(
-        "<SCREEN_CONTEXT>private OCR text</SCREEN_CONTEXT>", out _));
-    False(LocalPostProcessingProtocol.TryEvaluateCompletion("   ", out _));
+    foreach (var content in new[] {
+        "<<CLEANED>><SYSTEM_INFO>sample</SYSTEM_INFO><<END>>",
+        "<screen_context>sample</screen_context>", "--TRANSCRIPT--raw--ENDTRANSCRIPT--", "   " })
+    {
+        var result = SharedCoreBridge.EvaluateLocalCompletion("raw", content);
+        False(result.Accepted);
+        Equal("raw", result.Text);
+    }
     return Task.CompletedTask;
 }
 
@@ -95,9 +101,9 @@ static async Task MarkerDebrisKeepsTranscript()
     Equal(LocalPostProcessingErrorCode.RejectedResponse, result.Failure!.Code);
     File.Delete(model);
 
-    True(!LocalPostProcessingProtocol.IsDegenerateCompletion("question mark", "?"));
-    True(!LocalPostProcessingProtocol.IsDegenerateCompletion("thumbs up", "\U0001F44D"));
-    True(LocalPostProcessingProtocol.IsDegenerateCompletion("thumbs up", "<< </>"));
+    True(SharedCoreBridge.EvaluateLocalCompletion("question mark", "?").Accepted);
+    True(SharedCoreBridge.EvaluateLocalCompletion("thumbs up", "\U0001F44D").Accepted);
+    False(SharedCoreBridge.EvaluateLocalCompletion("thumbs up", "<< </>").Accepted);
 }
 
 static Task Gemma4PromptFormat()

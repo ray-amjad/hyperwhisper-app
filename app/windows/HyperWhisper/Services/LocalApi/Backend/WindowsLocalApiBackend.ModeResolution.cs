@@ -18,6 +18,18 @@ internal sealed partial class WindowsLocalApiBackend
     // Mode resolution
     // =========================================================================
 
+    private static Mode LoadSavedMode(string modeId)
+    {
+        if (!Guid.TryParse(modeId, out var guid))
+        {
+            throw WindowsLocalApiFailure.Business(
+                LocalApiErrorCode.InvalidRequest,
+                $"'{modeId}' is not a valid mode id");
+        }
+        return ModeService.Instance.GetMode(guid)
+            ?? throw SharedApi.LocalApiFailureException.ModeNotFound(modeId);
+    }
+
     /// <summary>
     /// Pick the Mode to drive the transcription. Three branches, matching the
     /// macOS `TranscribeEndpoint.resolve(...)`:
@@ -39,19 +51,7 @@ internal sealed partial class WindowsLocalApiBackend
         var modeId = req.ModeId?.Trim();
         if (!string.IsNullOrEmpty(modeId))
         {
-            if (!Guid.TryParse(modeId, out var guid))
-            {
-                throw WindowsLocalApiFailure.Business(
-                    LocalApiErrorCode.InvalidRequest,
-                    $"'{modeId}' is not a valid mode id");
-            }
-            var stored = ModeService.Instance.GetMode(guid);
-            if (stored == null)
-            {
-                throw WindowsLocalApiFailure.Business(
-                    LocalApiErrorCode.ModeNotFound,
-                    $"No mode with id '{modeId}'");
-            }
+            var stored = LoadSavedMode(modeId);
             if (!hasOverride)
             {
                 return stored;
@@ -212,13 +212,20 @@ internal sealed partial class WindowsLocalApiBackend
             // assigned nothing except for Meta, so `CloudTranscriptionModel`
             // stayed null and `/transcribe` answered `model: ""`.
             //
-            // HyperWhisper Cloud needs nothing here: it dispatches on the
-            // accuracy tier, and both the send path and `ModelLabel` run the id
-            // through `ResolveDictationModelId`, which heals a blank, foreign,
-            // live-only or out-of-tier value on its own. Writing a guess here
-            // would only add a second opinion that can disagree with the run.
+            // Keep existing Cloud ids and any pin that belongs to the target tier.
             if (cloudProvider == CloudTranscriptionProvider.HyperWhisperCloud)
             {
+                if (priorModel != null)
+                {
+                    if (CloudTranscriptionProviderExtensions.FromModeCloudProvider(priorProvider) == cloudProvider)
+                        return;
+                    var tier = CloudAccuracyTierExtensions.FromString(mode.CloudAccuracyTier).ToStorageValue();
+                    // Keep the send path's explicit refusal of unsupported Medical Mode.
+                    if ((tier == "assemblyAI" && priorModel == "dictation-medical")
+                        || Services.AppClassification.CloudSttCatalog.Shared.GetModel(tier, priorModel) != null)
+                        return;
+                }
+                mode.CloudTranscriptionModel = CloudTranscriptionModels.GetDefault(cloudProvider)?.Id;
                 return;
             }
 
@@ -306,7 +313,7 @@ internal sealed partial class WindowsLocalApiBackend
                     $"Engine '{HyperwhisperCoreMethods.LocalApiEngineWireLabel(resolved.Value)}' is not available on Windows");
             default:
                 throw WindowsLocalApiFailure.Business(
-                    LocalApiErrorCode.EngineUnavailable,
+                    LocalApiErrorCode.InvalidRequest,
                     $"Unknown engine '{engine}'");
         }
     }
@@ -383,9 +390,12 @@ internal sealed partial class WindowsLocalApiBackend
                     CloudAccuracyTierExtensions.FromString(mode.CloudAccuracyTier).ToStorageValue(),
                     mode.CloudTranscriptionModel);
             }
-            // A BYOK provider sends this field verbatim, so it is already the
-            // model that ran — except when it is unset, where the provider
-            // applies its own default.
+            if (provider == CloudTranscriptionProvider.Soniox)
+            {
+                return string.IsNullOrWhiteSpace(mode.CloudTranscriptionModel)
+                    ? CloudTranscriptionModels.GetDefault(provider)?.Id ?? ""
+                    : CloudTranscriptionModels.ResolveSonioxModelAlias(mode.CloudTranscriptionModel.Trim());
+            }
             return !string.IsNullOrEmpty(mode.CloudTranscriptionModel)
                 ? mode.CloudTranscriptionModel
                 : CloudTranscriptionModels.GetDefault(provider)?.Id ?? "";

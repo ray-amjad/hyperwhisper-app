@@ -729,6 +729,9 @@
   </data>
 
   <!-- Error Messages -->
+  <data name="errors.insufficientCredits" xml:space="preserve">
+    <value>Недостаточно кредитов. Добавьте больше кредитов в Параметрах.</value>
+  </data>
   <data name="errors.noSpeechDetected" xml:space="preserve">
     <value>В записи не обнаружена речь.</value>
   </data>
@@ -1095,6 +1098,9 @@
 
 Должен остаться хотя бы один режим.</value>
   </data>
+  <data name="mode.editor.delete.failed.message" xml:space="preserve">
+    <value>Не удалось удалить режим. Повторите попытку.</value>
+  </data>
   <!-- Settings - Shortcuts (additional) -->
   <data name="settings.shortcuts.toggle.label" xml:space="preserve">
     <value>Включить/выключить запись</value>
@@ -1106,7 +1112,13 @@
     <value>Сменить режим</value>
   </data>
   <data name="settings.shortcuts.tooltip" xml:space="preserve">
-    <value>Нажмите здесь, а затем нужные клавиши</value>
+    <value>Щёлкните здесь и нажмите сочетание клавиш или кнопку мыши 4 или 5.</value>
+  </data>
+  <data name="settings.shortcuts.mouseButton" xml:space="preserve">
+    <value>Кнопка мыши {0}</value>
+  </data>
+  <data name="settings.models.unloadIdle" xml:space="preserve">
+    <value>Выгружать локальные модели распознавания речи из памяти после 1 минуты бездействия</value>
   </data>
   <data name="settings.shortcuts.error.singleModifier" xml:space="preserve">
     <value>Сочетания из одной клавиши-модификатора, таких как Ctrl, Alt, Shift или Win, не поддерживаются. Используйте клавишу с модификаторами или сочетание из нескольких модификаторов, например Ctrl+Win.</value>
@@ -1347,6 +1359,9 @@
   </data>
   <data name="errors.fileTranscriptionBusy" xml:space="preserve">
     <value>Уже идёт запись или расшифровка файла. Попробуйте файл снова, когда она завершится.</value>
+  </data>
+  <data name="errors.audioTooLong" xml:space="preserve">
+    <value>Используйте запись покороче. Запись длится около {0} с. Ограничение для {2} — {1} с.</value>
   </data>
   <data name="errors.fileTooLarge" xml:space="preserve">
     <value>Файл слишком большой для этого провайдера. Максимальный размер: {0}</value>
@@ -1603,7 +1618,7 @@
     <value>Пользовательское сочетание клавиш</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.custom.tooltip" xml:space="preserve">
-    <value>Нажмите и удерживайте клавиши для push-to-talk</value>
+    <value>Щёлкните здесь и нажмите сочетание клавиш или кнопку мыши 4 или 5.</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.doublePress" xml:space="preserve">
     <value>Двойное нажатие для блокировки записи</value>

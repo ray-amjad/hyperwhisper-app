@@ -6,6 +6,7 @@ using Avalonia.Media.Imaging;
 using Avalonia.Platform;
 using HyperWhisper.Data.Entities;
 using HyperWhisper.Linux.Localization;
+using HyperWhisper.PortableApplication.Persistence;
 using HyperWhisper.PortableApplication.ViewModels;
 using HyperWhisper.SharedCore;
 
@@ -254,7 +255,8 @@ public sealed class StatusBarModelConverter : IValueConverter
 /// The inline post-processing segment: a separator, a glyph and the post-processing model name,
 /// shown only while the mode actually post-processes. PostProcessingMode 0 is off.
 /// </summary>
-public sealed class ModePostProcessingConverter : IValueConverter
+public sealed class ModePostProcessingConverter(CustomEndpointStore? endpoints, AvaloniaLocalizationBridge localization)
+    : IValueConverter
 {
     public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
     {
@@ -262,6 +264,13 @@ public sealed class ModePostProcessingConverter : IValueConverter
         var enabled = mode.PostProcessingMode != 0;
         if (parameter as string == "visible") return enabled;
         if (!enabled) return null;
+        // A custom provider keeps its model on the endpoint. LanguageModel belongs to the API key picker.
+        if (mode.PostProcessingMode == 1 && mode.PostProcessingProvider?.StartsWith("custom:", StringComparison.OrdinalIgnoreCase) == true)
+        {
+            var endpoint = Guid.TryParse(mode.PostProcessingProvider[7..], out var id)
+                ? endpoints?.List().FirstOrDefault(item => item.Id == id) : null;
+            return endpoint?.ModelName ?? localization["provider.custom"];
+        }
         // Windows (Converters/PostProcessingDisplayConverter.cs) names the PROVIDER, not the
         // model, when post-processing runs on HyperWhisper Cloud, so its card reads
         // "HyperWhisper" where this one read the raw "anthropic:claude-haiku-5-5".

@@ -252,7 +252,7 @@ extension CloudWhisperProvider {
             if let urlError = error as? URLError {
                 AppLogger.network.error("Health check network error · provider=\(provider.displayName, privacy: .public) · code=\(urlError.code.rawValue, privacy: .public)")
             } else {
-                AppLogger.network.error("Health check error · provider=\(provider.displayName, privacy: .public) · message=\(error.localizedDescription, privacy: .public)")
+                AppLogger.network.error("Health check error · provider=\(provider.displayName, privacy: .public) · \(AppLogger.errorSummary(error), privacy: .public)")
             }
             return .unreachable
         }

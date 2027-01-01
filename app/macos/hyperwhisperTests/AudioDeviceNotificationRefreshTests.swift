@@ -216,6 +216,9 @@ struct AudioDeviceNotificationRefreshTests {
         for _ in 0..<100 {
             manager.requestNotificationRefreshForTesting(reason: .coreAudioDeviceList)
         }
+        #expect(manager.defaultInputGeneration == 0)
+        manager.requestNotificationRefreshForTesting(reason: .coreAudioDefaultInput)
+        #expect(manager.defaultInputGeneration == 1)
 
         await Self.waitUntil { probe.calls == 2 }
         #expect(probe.maximumActiveCalls == 2)

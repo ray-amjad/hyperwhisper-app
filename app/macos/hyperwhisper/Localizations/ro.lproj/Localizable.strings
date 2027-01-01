@@ -352,6 +352,8 @@
 "settings.shortcuts.pushToTalk.mode.disabled" = "Dezactivat";
 "settings.shortcuts.pushToTalk.mode.fn" = "Tastă FN";
 "settings.shortcuts.pushToTalk.mode.control" = "Tastă Control";
+"settings.shortcuts.pushToTalk.mode.rightCommand" = "Tasta Command din dreapta";
+"settings.shortcuts.pushToTalk.holdRightCommand" = "Ține apăsată tasta Command din dreapta";
 "settings.shortcuts.pushToTalk.mode.custom" = "Scurtătură personalizată";
 
 "settings.shortcuts.pushToTalk.doublePress.title" = "Apăsare dublă pentru a bloca înregistrarea";
@@ -509,7 +511,7 @@
 "onboarding.tryIt.note" = "Activează Accesibilitatea mai târziu și textul apare la cursor în schimb.";
 "onboarding.tryIt.listening" = "Ascultă";
 "onboarding.tryIt.empty" = "Nimic încă. Pornește o înregistrare ca să vezi textul apărând aici.";
-"onboarding.tryIt.transcriptMeta" = "%1$d cuvinte · %2$@";
+"onboarding.tryIt.transcriptMeta" = "Cuvinte: %1$d · %2$@";
 "onboarding.tryIt.trySaying" = "Încearcă să spui";
 "onboarding.tryIt.sampleLine" = "“HyperWhisper transformă ce spun eu în text, exact acolo unde scriu.”";
 "onboarding.tryIt.detail" = "Apasă scurtătura, spune propoziția, apasă-o din nou.";
@@ -902,6 +904,8 @@ Actualizați aceste moduri pentru a utiliza un model diferit înainte de șterge
 "transcription.error.providerNotAvailable" = "Furnizor de transcriere nu este disponibil. Verificați setări și încercați din nou.";
 "transcription.error.providerNotAvailable.provider" = "%@ nu este disponibil. Verificați setări și încercați din nou.";
 "transcription.error.providerNotAvailable.detail" = "%@ nu este disponibil: %@";
+"transcription.error.speechAsset.unsupported" = "Această limbă nu este acceptată. Alegeți altă limbă.";
+"transcription.error.speechAsset.installation" = "Nu s-au putut instala resursele pentru recunoașterea vorbirii. Încercați din nou.";
 "transcription.error.modelNotDownloaded" = "Vă rugăm descărcați mai întâi un model";
 "transcription.error.modelNotDownloaded.modelAndMode" = "Modul %1$@ folosește %2$@, care nu este descărcat. Descărcați-l din Biblioteca de modele.";
 "transcription.error.modelNotDownloaded.model" = "%1$@ nu este descărcat. Descărcați-l din Biblioteca de modele.";

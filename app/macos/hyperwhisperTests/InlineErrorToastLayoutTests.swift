@@ -2,19 +2,8 @@
 //  InlineErrorToastLayoutTests.swift
 //  hyperwhisperTests
 //
-//  Issue #1563: the inline error toast held its message to one line, so every
-//  toast that says "your raw transcript was kept" lost that half: "OpenAI
-//  rejected your API key — yo...". The toast now gives the message two lines
-//  inside the same 360x40 panel.
-//
-//  These tests lay the message out with SwiftUI itself (`NSHostingView`), in
-//  the width the toast's row really leaves it: the panel width less the
-//  padding, the warning icon, the countdown, the gaps and, when the error
-//  offers one, the Open Settings button. Each of the five English "raw
-//  transcript was kept" toasts, for every post-processing provider name, must
-//  wrap into at most `messageLineLimit` lines, and those lines must fit the
-//  panel's height. A screenshot of the real toast on a Mac is the end-to-end
-//  proof; this pins the sizes so a longer string or a tighter row is caught.
+//  Measure the kept-transcript messages at the width left by the actual
+//  icon, countdown and translated Settings button in each locale.
 //
 
 import AppKit
@@ -26,11 +15,34 @@ import Testing
 @Suite("Inline error toast shows the whole kept-transcript message (#1563)")
 struct InlineErrorToastLayoutTests {
 
-    /// The English Base table, read from the repo so the test does not depend
-    /// on the language the test process runs in.
-    private static func englishTable() throws -> [String: String] {
-        let url = ProductionSource.url("app/macos/hyperwhisper/Localizations/Base.lproj/Localizable.strings")
-        return try #require(NSDictionary(contentsOf: url) as? [String: String], "Base Localizable.strings must parse")
+    @Test func aMissingModelOffersADirectDownloadDestination() throws {
+        let failure = TranscriptionError.modelNotDownloaded(model: "Tiny (Multilingual)", mode: "Notes")
+        let action = try #require(InlineErrorToast.Action.forError(failure, modelID: "tiny"))
+        #expect(action == .modelLibrary("tiny"))
+        #expect(action.title == "transcription.error.openModelLibrary".localized)
+        let state = AppState()
+        var shown = false
+        InlineErrorToastManager.perform(action, appState: state) { shown = true }
+        #expect(shown)
+        #expect(state.selectedNavigationItem == .modelLibrary)
+        #expect(state.modelLibraryFocus == "tiny")
+        #expect(InlineErrorToast.Action.forError(failure) == .modelLibrary("Tiny (Multilingual)"))
+        #expect(InlineErrorToast.Action.forError(.modelNotDownloaded()) == .modelLibrary(nil))
+        #expect(InlineErrorToast.Action.forError(.apiKeyMissing()) == .settings)
+        #expect(InlineErrorToast.Action.forError(.noSpeechDetected()) == nil)
+    }
+
+    @Test func theDialogDoesNotReplaceTheTypedToastWithAPlainMessage() throws {
+        let flow = try ProductionSource.code(of: "app/macos/hyperwhisper/Managers/AudioRecording/RecordingFlow/RecordingTranscriptionFlow+ErrorHandling.swift")
+        #expect(flow.contains("showInlineError(typed, modelID: modeIdentity?.localEngine)"))
+        #expect(flow.contains("showInlineError(typed, modelID: transcriptionMode.model)"))
+        let dialog = try ProductionSource.code(of: "app/macos/hyperwhisper/Views/RecordingDialog.swift")
+        #expect(dialog.contains("guard !appState.lastTranscriptionHasModelToast else { return }"))
+
+        let state = AppState()
+        state.lastTranscriptionHasModelToast = true
+        state.lastTranscription = "Next transcript"
+        #expect(!state.lastTranscriptionHasModelToast)
     }
 
     /// One hosting view, reused for every measurement: a fresh `NSHostingView`
@@ -45,36 +57,28 @@ struct InlineErrorToastLayoutTests {
     }
 
     /// Height SwiftUI gives `text` in the toast's message font at `width`,
-    /// with no line limit, so a message that needs three lines shows it.
-    private static func messageHeight(_ text: String, width: CGFloat) -> CGFloat {
+    /// with or without the production line limit.
+    private static func messageHeight(_ text: String, width: CGFloat, lineLimit: Int? = nil) -> CGFloat {
         fittingSize(
             Text(text)
                 .font(InlineErrorToast.messageFont)
                 .multilineTextAlignment(.center)
-                .lineLimit(nil)
+                .lineLimit(lineLimit)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(width: width)
         ).height
     }
 
-    /// Width the message column keeps once the row's fixed parts are laid out,
-    /// without and with the Open Settings button.
-    private static let messageColumnWidths: (plain: CGFloat, withSettings: CGFloat) = {
-        let icon = fittingSize(InlineErrorToast.warningIcon).width
-        // The English label, like the English messages below, so a test Mac in
-        // another language does not measure a German button beside English copy.
-        let title = (try? englishTable())?["common.open.settings"] ?? "Open Settings"
-        let button = fittingSize(InlineErrorToast.settingsButtonLabel(title)).width
-        let plain = InlineErrorToast.toastWidth
-            - 2 * InlineErrorToast.horizontalPadding
-            - icon
-            - InlineErrorToast.countdownWidth
-            - 2 * InlineErrorToast.itemSpacing
-        return (plain, plain - button - InlineErrorToast.itemSpacing)
-    }()
+    private static let plainWidth = InlineErrorToast.toastWidth
+        - 2 * InlineErrorToast.horizontalPadding
+        - fittingSize(InlineErrorToast.warningIcon).width
+        - InlineErrorToast.countdownWidth
+        - 2 * InlineErrorToast.itemSpacing
 
-    private static func messageColumnWidth(showSettingsButton: Bool) -> CGFloat {
-        showSettingsButton ? messageColumnWidths.withSettings : messageColumnWidths.plain
+    private static func widthWithSettings(_ table: [String: String]) throws -> CGFloat {
+        let title = try #require(table["common.open.settings"])
+        let button = fittingSize(InlineErrorToast.settingsButtonLabel(title)).width
+        return plainWidth - button - InlineErrorToast.itemSpacing
     }
 
     /// Height of one line of the message font.
@@ -89,9 +93,11 @@ struct InlineErrorToastLayoutTests {
     }
 
     /// Every "raw transcript was kept" toast, with whether it shows Open Settings.
-    private static func keptTranscriptToasts() throws -> [(message: String, showSettingsButton: Bool)] {
-        let table = try englishTable()
-        let english: (String) -> String = { table[$0] ?? $0 }
+    private static func keptTranscriptToasts(in table: [String: String]) throws -> [(message: String, showSettingsButton: Bool)] {
+        let localize: (String) -> String = { key in
+            #expect(table[key] != nil, "Missing \(key)")
+            return table[key] ?? key
+        }
 
         let local = TranscriptionError.localRuntimeUnavailable(reason: "test")
         var toasts: [(String, Bool)] = [
@@ -108,7 +114,7 @@ struct InlineErrorToastLayoutTests {
                 let message = try #require(TranscriptionPipeline.postProcessingPreflightToastMessage(
                     for: error,
                     providerDisplayName: provider.displayName,
-                    localize: english
+                    localize: localize
                 ))
                 toasts.append((message, error.showSettingsButton))
             }
@@ -121,7 +127,9 @@ struct InlineErrorToastLayoutTests {
     /// second line, so the old one-line layout did cut it. Shorter ones (no
     /// Settings button, a short provider name) may fit one line; that is fine.
     @Test func theIssuesToastNeedsMoreThanOneLine() throws {
-        let toasts = try Self.keptTranscriptToasts()
+        let url = ProductionSource.url("app/macos/hyperwhisper/Localizations/Base.lproj/Localizable.strings")
+        let table = try #require(NSDictionary(contentsOf: url) as? [String: String])
+        let toasts = try Self.keptTranscriptToasts(in: table)
         #expect(toasts.count == 1 + 4 * Self.preflightToastProviders.count)
         for toast in toasts {
             #expect(toast.message.contains("your raw transcript was kept"), "\(toast.message)")
@@ -131,25 +139,26 @@ struct InlineErrorToastLayoutTests {
         })
         #expect(issueToast.showSettingsButton)
         let oneLine = Self.oneLineHeight
-        let width = Self.messageColumnWidth(showSettingsButton: true)
+        let width = try Self.widthWithSettings(table)
         #expect(Self.messageHeight(issueToast.message, width: width) > oneLine * 1.5)
     }
 
-    /// The acceptance check of #1563: each English toast shows its whole text,
-    /// in at most two lines that fit the 40 pt panel.
-    @Test func everyKeptTranscriptToastFitsTwoLinesInsideTheToast() throws {
-        #expect(InlineErrorToast.messageLineLimit == 2)
-        let oneLine = Self.oneLineHeight
-        let allowedLines = CGFloat(InlineErrorToast.messageLineLimit)
+    @Test func everyKeptTranscriptToastFitsThreeLinesInEveryLocale() throws {
+        let limit = InlineErrorToast.messageLineLimit
+        #expect(limit == 3)
         let innerHeight = InlineErrorToast.toastHeight - 2 * InlineErrorToast.verticalPadding
-        #expect(oneLine * allowedLines <= innerHeight,
-                "two lines (\(oneLine * allowedLines) pt) must fit the toast's \(innerHeight) pt")
-
-        for toast in try Self.keptTranscriptToasts() {
-            let width = Self.messageColumnWidth(showSettingsButton: toast.showSettingsButton)
-            let height = Self.messageHeight(toast.message, width: width)
-            #expect(height <= oneLine * allowedLines + 0.5,
-                    "'\(toast.message)' needs \(height) pt at \(width) pt wide; \(Int(allowedLines)) lines are \(oneLine * allowedLines) pt")
+        let locales = try ProductionSource.localeDirectories()
+        #expect(locales.count == 40)
+        for locale in locales {
+            let url = locale.appendingPathComponent("Localizable.strings")
+            let table = try #require(NSDictionary(contentsOf: url) as? [String: String])
+            let withSettings = try Self.widthWithSettings(table)
+            for toast in try Self.keptTranscriptToasts(in: table) {
+                let width = toast.showSettingsButton ? withSettings : Self.plainWidth
+                let full = Self.messageHeight(toast.message, width: width)
+                let limited = Self.messageHeight(toast.message, width: width, lineLimit: limit)
+                #expect(full <= limited && full <= innerHeight, "\(locale.lastPathComponent) \(toast.message)")
+            }
         }
     }
 }

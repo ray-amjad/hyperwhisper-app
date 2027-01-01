@@ -729,6 +729,9 @@
   </data>
 
   <!-- Error Messages -->
+  <data name="errors.insufficientCredits" xml:space="preserve">
+    <value>Nicht genügend Credits. Fügen Sie in den Einstellungen weitere Credits hinzu.</value>
+  </data>
   <data name="errors.noSpeechDetected" xml:space="preserve">
     <value>In der Aufnahme wurde keine Sprache erkannt.</value>
   </data>
@@ -1095,6 +1098,9 @@ Diese Aktion kann nicht rückgängig gemacht werden.</value>
 
 Es muss mindestens ein Modus vorhanden sein.</value>
   </data>
+  <data name="mode.editor.delete.failed.message" xml:space="preserve">
+    <value>Der Modus konnte nicht gelöscht werden. Versuche es erneut.</value>
+  </data>
   <!-- Settings - Shortcuts (additional) -->
   <data name="settings.shortcuts.toggle.label" xml:space="preserve">
     <value>Aufnahme umschalten</value>
@@ -1106,7 +1112,13 @@ Es muss mindestens ein Modus vorhanden sein.</value>
     <value>Modus wechseln</value>
   </data>
   <data name="settings.shortcuts.tooltip" xml:space="preserve">
-    <value>Klicken Sie und drücken Sie die gewünschten Tasten</value>
+    <value>Klicke hier und drücke eine Tastenkombination oder die Maustaste 4 oder 5.</value>
+  </data>
+  <data name="settings.shortcuts.mouseButton" xml:space="preserve">
+    <value>Maustaste {0}</value>
+  </data>
+  <data name="settings.models.unloadIdle" xml:space="preserve">
+    <value>Lokale Sprachmodelle nach 1 Minute Inaktivität aus dem Speicher entfernen</value>
   </data>
   <data name="settings.shortcuts.error.singleModifier" xml:space="preserve">
     <value>Tastenkürzel mit nur einer Modifikatortaste wie Ctrl, Alt, Shift oder Win werden nicht unterstützt. Verwenden Sie eine Taste mit Modifikatoren oder ein Kürzel mit mehreren Modifikatoren, zum Beispiel Ctrl+Win.</value>
@@ -1347,6 +1359,9 @@ Sie können es später erneut herunterladen.</value>
   </data>
   <data name="errors.fileTranscriptionBusy" xml:space="preserve">
     <value>Eine Aufnahme oder Dateitranskription läuft bereits. Versuche die Datei erneut, wenn sie fertig ist.</value>
+  </data>
+  <data name="errors.audioTooLong" xml:space="preserve">
+    <value>Verwende einen kürzeren Ausschnitt. Die Aufnahme dauert etwa {0} s. Bei {2} liegt das Limit bei {1} s.</value>
   </data>
   <data name="errors.fileTooLarge" xml:space="preserve">
     <value>Die Datei ist für diesen Anbieter zu groß. Maximale Größe: {0}</value>
@@ -1603,7 +1618,7 @@ Sie können es später erneut herunterladen.</value>
     <value>Benutzerdefinierter Shortcut</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.custom.tooltip" xml:space="preserve">
-    <value>Klicken und Tasten für Push-to-Talk drücken</value>
+    <value>Klicke hier und drücke eine Tastenkombination oder die Maustaste 4 oder 5.</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.doublePress" xml:space="preserve">
     <value>Doppeldruck zum Sperren der Aufnahme</value>

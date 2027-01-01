@@ -283,7 +283,7 @@ public partial class LocalApiSettingsPage : Page
         }
         catch (Exception ex)
         {
-            LoggingService.Warn($"LocalApiSettingsPage: failed to open url '{url}': {ex.Message}");
+            LoggingService.Warn("LocalApiSettingsPage: failed to open url", ex);
             ShowActionStatus(Loc.S("settings.localApi.action.openFailed", ex.Message), isError: true);
         }
     }

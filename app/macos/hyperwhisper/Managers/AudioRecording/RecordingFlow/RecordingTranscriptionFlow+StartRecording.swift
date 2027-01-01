@@ -186,6 +186,19 @@ extension RecordingTranscriptionFlow {
         }
         logPreflightCheckpoint(.microphonePermission)
 
+        // The key may be up, or a newer toggle in, since the prompt was shown (#3117).
+        guard !Task.isCancelled else {
+            AppLogger.audio.info("Recording start abandoned before the recorder opened")
+            if currentRecordingAttemptId == attemptId {
+                currentRecordingAttemptId = nil
+                currentRecordingTriggerSource = .unknown
+                sessionStartedWithTextDeliverySuppressed = false
+                clearActiveSessionMode()
+            }
+            finishStartTransaction(.cancelled, outcome: .cancelledByNewerToggle)
+            return
+        }
+
         guard hasPermission else {
             await MainActor.run {
                 appState?.showRecordingDialog = false
@@ -210,6 +223,9 @@ extension RecordingTranscriptionFlow {
         let startOutcome: RecorderStartOutcome
         do {
             startOutcome = try await recordingLifecycle.startRecording()
+        } catch is CancellationError {
+            // Cancelled in one of its waits: abandoned, not failed.
+            startOutcome = .superseded
         } catch {
             SentryService.finishSpan(startSpan, status: .internalError)
             await handleRecordingStartFailure(error)
@@ -246,6 +262,7 @@ extension RecordingTranscriptionFlow {
                 currentRecordingAttemptId = nil
                 currentRecordingTriggerSource = .unknown
                 sessionStartedWithTextDeliverySuppressed = false
+                clearActiveSessionMode()
                 powerActivityManager.endPowerActivity()
             }
 
@@ -286,7 +303,7 @@ extension RecordingTranscriptionFlow {
             }
             Self.cancelShortcutHandlerRegistered = true
         }
-        KeyboardShortcuts.enable(.cancelRecording)
+        CancelRecordingShortcut.setActive(true)
 
         // PRIVACY (issue #795): the Mode's NAME is not logged, at any level. This
         // line is `.info` and `AppLogger.getRecentLogs` runs `log show` without
@@ -517,7 +534,7 @@ extension RecordingTranscriptionFlow {
         recordingLifecycle.endSilentMicrophoneWatch()
         await MainActor.run {
             appState?.streamingText = ""
-            KeyboardShortcuts.disable(.cancelRecording)
+            CancelRecordingShortcut.setActive(false)
         }
 
         // Stop the recording and capture result for cleanup.
@@ -545,7 +562,7 @@ extension RecordingTranscriptionFlow {
 
         // Cleanup
         powerActivityManager.endPowerActivity()
-        KeyboardShortcuts.disable(.cancelRecording)
+        CancelRecordingShortcut.setActive(false)
         AccessibilityHelper.shared.endRecordingSession()
         currentRecordingAttemptId = nil
         currentRecordingTriggerSource = .unknown

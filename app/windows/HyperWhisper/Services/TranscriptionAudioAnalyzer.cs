@@ -100,12 +100,8 @@ internal static class TranscriptionAudioAnalyzer
                 for (var i = 0; i < read; i++)
                 {
                     var abs = Math.Abs(buffer[i]);
-                    // `>` and not Math.Max: a NaN sample must not become the peak. Math.Max
-                    // PROPAGATES NaN, which floors the peak to -120 dBFS and silently
-                    // changes which arm fires; `abs > peak` is false for NaN, so the sample
-                    // is ignored. This is the rule hw_audio::no_speech::accumulate applies,
-                    // and macOS applies the same one - see that function's "Non-finite
-                    // input" note.
+                    // Count the decoded sample but ignore invalid levels, as in hw_audio.
+                    if (!float.IsFinite(abs)) continue;
                     if (abs > peak)
                     {
                         peak = abs;

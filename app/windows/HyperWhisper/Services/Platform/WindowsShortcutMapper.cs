@@ -20,8 +20,8 @@ internal static class WindowsShortcutMapper
         if (shortcut.Shift) modifiers |= PlatformContracts.ShortcutModifiers.Shift;
         if (shortcut.Win) modifiers |= PlatformContracts.ShortcutModifiers.Meta;
 
-        var key = shortcut.Key.HasValue
-            ? new PlatformContracts.ShortcutKeyCode(shortcut.Key.Value.ToString())
+        var key = shortcut.Key != null || shortcut.Button != null
+            ? new PlatformContracts.ShortcutKeyCode(ShortcutValidationService.CoreKeyName(shortcut))
             : PlatformContracts.ShortcutKeyCode.None;
 
         return new PlatformContracts.GlobalShortcut(modifiers, key);
@@ -33,7 +33,13 @@ internal static class WindowsShortcutMapper
         ArgumentNullException.ThrowIfNull(shortcut);
 
         Key? key = null;
-        if (!shortcut.Key.IsNone)
+        ShortcutButton? button = shortcut.Key.Value switch
+        {
+            "Mouse4" => ShortcutButton.Mouse4,
+            "Mouse5" => ShortcutButton.Mouse5,
+            _ => null
+        };
+        if (button == null && !shortcut.Key.IsNone)
         {
             if (!Enum.TryParse(shortcut.Key.Value, ignoreCase: false, out Key parsedKey)
                 || parsedKey == Key.None)
@@ -64,7 +70,8 @@ internal static class WindowsShortcutMapper
             Alt = shortcut.Modifiers.HasFlag(PlatformContracts.ShortcutModifiers.Alt),
             Shift = shortcut.Modifiers.HasFlag(PlatformContracts.ShortcutModifiers.Shift),
             Win = shortcut.Modifiers.HasFlag(PlatformContracts.ShortcutModifiers.Meta),
-            Key = key
+            Key = key,
+            Button = button
         });
     }
 

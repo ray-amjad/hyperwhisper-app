@@ -35,7 +35,9 @@ fn is_word_char(c: char) -> bool {
 /// "Whole word" is checked per side, by what the word's first and last
 /// character are:
 ///
-/// - **A word-character edge** (`c` in `c#`, `t` in `.net`) is anchored with
+/// - **A CJK word edge** can sit beside other CJK characters in unspaced
+///   text. A neighbouring Latin letter or digit still blocks the match.
+/// - **Any other word-character edge** (`c` in `c#`, `t` in `.net`) is anchored with
 ///   `\b` in the regex: no word character may sit next to it, so `cat` still
 ///   leaves `category` alone and `c#` does not match inside `abc#`.
 /// - **A symbol edge** (`#` in `c#`, `.` in `.net`, `%` in `5%`) cannot use
@@ -48,46 +50,64 @@ fn is_word_char(c: char) -> bool {
 ///   this side is checked on each candidate match in [`Matcher::replace_all`].
 struct Matcher {
     re: Regex,
-    /// The word's first character, when it is a symbol.
-    lead_symbol: Option<char>,
-    /// The word's last character, when it is a symbol.
-    trail_symbol: Option<char>,
+    lead: Edge,
+    trail: Edge,
+}
+
+enum Edge {
+    Word,
+    Cjk,
+    Symbol(char),
+}
+
+impl Edge {
+    fn new(c: char) -> Self {
+        if !is_word_char(c) {
+            Self::Symbol(c)
+        } else if is_cjk(c) {
+            Self::Cjk
+        } else {
+            Self::Word
+        }
+    }
+
+    fn anchor(&self) -> &'static str {
+        match self {
+            Self::Word => r"\b",
+            _ => "",
+        }
+    }
+
+    fn allows(&self, neighbour: Option<char>) -> bool {
+        let Some(n) = neighbour else { return true };
+        match self {
+            Self::Word => true, // Already checked by the regex.
+            Self::Cjk => is_cjk(n) || !is_word_char(n),
+            Self::Symbol(s) => !is_word_char(n) && n != *s,
+        }
+    }
+}
+
+fn is_cjk(c: char) -> bool {
+    static CJK: OnceLock<Regex> = OnceLock::new();
+    CJK.get_or_init(|| Regex::new(r"[\p{Han}\p{scx:Hiragana}\p{scx:Katakana}\p{Hangul}]").unwrap())
+        .is_match(c.encode_utf8(&mut [0; 4]))
 }
 
 impl Matcher {
     fn new(word: &str) -> Option<Self> {
-        let first = word.chars().next()?;
-        let last = word.chars().next_back()?;
-        let lead_symbol = (!is_word_char(first)).then_some(first);
-        let trail_symbol = (!is_word_char(last)).then_some(last);
-        let pattern = format!(
-            "{}{}{}",
-            if lead_symbol.is_none() { r"\b" } else { "" },
-            regex::escape(word),
-            if trail_symbol.is_none() { r"\b" } else { "" },
-        );
+        let lead = Edge::new(word.chars().next()?);
+        let trail = Edge::new(word.chars().next_back()?);
+        let pattern = format!("{}{}{}", lead.anchor(), regex::escape(word), trail.anchor());
         let re = RegexBuilder::new(&pattern)
             .case_insensitive(true)
             .build()
             .ok()?;
-        Some(Self {
-            re,
-            lead_symbol,
-            trail_symbol,
-        })
-    }
-
-    /// Whether a symbol edge's neighbour (`None` at the text's edge) lets the
-    /// match stand.
-    fn symbol_neighbour_ok(symbol: Option<char>, neighbour: Option<char>) -> bool {
-        match (symbol, neighbour) {
-            (Some(s), Some(n)) => !is_word_char(n) && n != s,
-            _ => true,
-        }
+        Some(Self { re, lead, trail })
     }
 
     /// Replace every whole-word occurrence with `replacement`, literally. A
-    /// candidate whose symbol edge fails its neighbour check is skipped, and the
+    /// candidate whose edge fails its neighbour check is skipped, and the
     /// search resumes one character later, so a whole-word occurrence that
     /// overlaps a rejected candidate is still found.
     fn replace_all(&self, text: &str, replacement: &str) -> String {
@@ -100,9 +120,7 @@ impl Matcher {
             };
             let before = text[..m.start()].chars().next_back();
             let after = text[m.end()..].chars().next();
-            if Self::symbol_neighbour_ok(self.lead_symbol, before)
-                && Self::symbol_neighbour_ok(self.trail_symbol, after)
-            {
+            if self.lead.allows(before) && self.trail.allows(after) {
                 out.push_str(&text[copied..m.start()]);
                 out.push_str(replacement);
                 copied = m.end();

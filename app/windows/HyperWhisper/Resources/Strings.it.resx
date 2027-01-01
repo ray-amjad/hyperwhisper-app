@@ -729,6 +729,9 @@
   </data>
 
   <!-- Error Messages -->
+  <data name="errors.insufficientCredits" xml:space="preserve">
+    <value>Crediti insufficienti. Aggiungi più crediti nelle Impostazioni.</value>
+  </data>
   <data name="errors.noSpeechDetected" xml:space="preserve">
     <value>Nessun parlato rilevato nella registrazione.</value>
   </data>
@@ -1095,6 +1098,9 @@ Questa azione non può essere annullata.</value>
 
 Deve esserci almeno una modalità.</value>
   </data>
+  <data name="mode.editor.delete.failed.message" xml:space="preserve">
+    <value>Impossibile eliminare la modalità. Riprova.</value>
+  </data>
   <!-- Settings - Shortcuts (additional) -->
   <data name="settings.shortcuts.toggle.label" xml:space="preserve">
     <value>Attiva/disattiva registrazione</value>
@@ -1106,7 +1112,13 @@ Deve esserci almeno una modalità.</value>
     <value>Cambia modalità</value>
   </data>
   <data name="settings.shortcuts.tooltip" xml:space="preserve">
-    <value>Fai clic e premi i tasti che vuoi usare</value>
+    <value>Fai clic qui, poi premi una combinazione di tasti o il pulsante 4 o 5 del mouse.</value>
+  </data>
+  <data name="settings.shortcuts.mouseButton" xml:space="preserve">
+    <value>Pulsante del mouse {0}</value>
+  </data>
+  <data name="settings.models.unloadIdle" xml:space="preserve">
+    <value>Libera la memoria occupata dai modelli vocali locali dopo 1 minuto di inattività</value>
   </data>
   <data name="settings.shortcuts.error.singleModifier" xml:space="preserve">
     <value>Le scorciatoie con un solo tasto modificatore come Ctrl, Alt, Shift o Win non sono supportate. Usa un tasto con modificatori o una scorciatoia con più modificatori, ad esempio Ctrl+Win.</value>
@@ -1347,6 +1359,9 @@ Potrai scaricarlo di nuovo in seguito.</value>
   </data>
   <data name="errors.fileTranscriptionBusy" xml:space="preserve">
     <value>È già in corso una registrazione o una trascrizione di file. Riprova con il file quando è terminata.</value>
+  </data>
+  <data name="errors.audioTooLong" xml:space="preserve">
+    <value>Usa un audio più breve. L’audio dura circa {0} s. Il limite per {2} è di {1} s.</value>
   </data>
   <data name="errors.fileTooLarge" xml:space="preserve">
     <value>Il file è troppo grande per questo provider. Dimensione massima: {0}</value>
@@ -1603,7 +1618,7 @@ Potrai scaricarlo di nuovo in seguito.</value>
     <value>Scorciatoia personalizzata</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.custom.tooltip" xml:space="preserve">
-    <value>Fai clic e premi i tasti per push-to-talk</value>
+    <value>Fai clic qui, poi premi una combinazione di tasti o il pulsante 4 o 5 del mouse.</value>
   </data>
   <data name="settings.shortcuts.pushToTalk.doublePress" xml:space="preserve">
     <value>Doppia pressione per bloccare la registrazione</value>
