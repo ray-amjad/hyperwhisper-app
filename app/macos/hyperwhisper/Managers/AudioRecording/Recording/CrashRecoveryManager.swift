@@ -833,7 +833,10 @@ class CrashRecoveryManager {
                         guard let format = try read(16, at: body) else { return false }
                         frameSize = UInt64(format[12]) | UInt64(format[13]) << 8
                     case Array("data".utf8):
-                        guard size == 0, frameSize > 0, fileSize > body else { return false }
+                        // The RIFF size of an unfinished file ends here too. When it reaches
+                        // further, the rest is other chunks of a finished, empty file.
+                        guard size == 0, UInt64(uint32(riff[4..<8])) + 8 <= body,
+                              frameSize > 0, fileSize > body else { return false }
                         let dataSize = (fileSize - body) / frameSize * frameSize
                         guard dataSize > 0,
                               let newDataSize = UInt32(exactly: dataSize),

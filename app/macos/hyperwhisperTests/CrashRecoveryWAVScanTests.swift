@@ -50,6 +50,21 @@ struct CrashRecoveryWAVScanTests {
         withExtendedLifetime(file) {}
     }
 
+    @Test func finishedEmptyWAVIsLeftAlone() async throws {
+        let directory = try makeTemporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let url = directory.appendingPathComponent("empty.wav")
+        func uint32(_ value: UInt32) -> Data { withUnsafeBytes(of: value.littleEndian) { Data($0) } }
+        // 16 kHz, 16-bit mono; no sound, then a 64-byte LIST chunk.
+        let format = Data([1, 0, 1, 0]) + uint32(16_000) + uint32(32_000) + Data([2, 0, 16, 0])
+        let chunks = Data("WAVEfmt ".utf8) + uint32(16) + format + Data("data".utf8) + uint32(0)
+            + Data("LIST".utf8) + uint32(64) + Data(repeating: 0x58, count: 64)
+        let wav = Data("RIFF".utf8) + uint32(UInt32(chunks.count)) + chunks
+        try wav.write(to: url)
+        #expect(await CrashRecoveryManager.repairUnfinishedWAVHeader(at: url) == false)
+        #expect(try Data(contentsOf: url) == wav)
+    }
+
     @MainActor
     @Test func recoveredWAVAppearsInHistoryOnce() async throws {
         let directory = try makeTemporaryDirectory()
