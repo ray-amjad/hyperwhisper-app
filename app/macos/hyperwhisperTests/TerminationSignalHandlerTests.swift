@@ -37,11 +37,6 @@ struct TerminationSignalHandlerTests {
         // Never send the signal before it is caught: it would end the test host.
         let caught = try await Self.waitUntil { Self.isCaught(SIGUSR2) }
         try #require(caught)
-        // The kernel puts the default action back, at delivery. Doing it in the
-        // event handler races with the delivery and ends the process.
-        var action = sigaction()
-        sigaction(SIGUSR2, nil, &action)
-        #expect(action.sa_flags & Int32(SA_RESETHAND) != 0)
 
         kill(getpid(), SIGUSR2)
 
@@ -52,6 +47,18 @@ struct TerminationSignalHandlerTests {
         let isDefaultAgain = try await Self.waitUntil { !Self.isCaught(SIGUSR2) }
         #expect(isDefaultAgain, "a second signal must end an app whose quit is stuck")
         withExtendedLifetime(handler) {}
+    }
+
+    /// The event can run before the signal is delivered. Putting the default action
+    /// back there ended the process most of the time, which one run does not show, and
+    /// macOS does not report SA_RESETHAND. So read the code.
+    @Test func theKernelPutsTheDefaultActionBack() throws {
+        let file = "app/macos/hyperwhisper/Utilities/TerminationSignalHandler.swift"
+        let install = try ProductionSource.slice(
+            of: file, from: "source.setRegistrationHandler {", to: "source.setEventHandler {")
+        #expect(install.contains("action.sa_flags = Int32(SA_RESETHAND)"))
+        let event = try ProductionSource.slice(of: file, from: "source.setEventHandler {", to: "source.resume()")
+        #expect(!event.contains("SIG_DFL"))
     }
 
     /// The running app (this test host) catches SIGTERM.
