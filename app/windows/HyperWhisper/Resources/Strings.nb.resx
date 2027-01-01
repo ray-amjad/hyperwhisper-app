@@ -1680,7 +1680,7 @@ You can re-download it later.</value>
     <value>Downloaded file is not a valid GGUF model.</value>
   </data>
   <data name="mode.editor.localLlm.openModelsSettings" xml:space="preserve">
-    <value>Open Model Library</value>
+    <value>Åpne Modellbibliotek</value>
   </data>
   <data name="mode.editor.localLlm.readyDescription" xml:space="preserve">
     <value>{0} Ready for offline post-processing.</value>

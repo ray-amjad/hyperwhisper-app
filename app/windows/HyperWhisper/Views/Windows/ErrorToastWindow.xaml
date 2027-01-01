@@ -86,9 +86,11 @@
                                FontFamily="Consolas"/>
                 </Border>
 
-                <!-- Optional Open Settings Button -->
+                <!-- Optional action button. Its label is the Content, which is also its
+                     automation name; SetContent changes it when a toast asks for another. -->
                 <Button x:Name="SettingsButton"
                         Grid.Column="3"
+                        Content="{loc:Loc common.open.settings}"
                         Click="SettingsButton_Click"
                         Cursor="Hand"
                         VerticalAlignment="Center"
@@ -100,7 +102,8 @@
                                     CornerRadius="10"
                                     Padding="8,4"
                                     VerticalAlignment="Center">
-                                <TextBlock Text="{loc:Loc common.open.settings}"
+                                <TextBlock x:Name="SettingsLabel"
+                                           Text="{Binding Content, RelativeSource={RelativeSource TemplatedParent}}"
                                            Foreground="White"
                                            FontSize="9"
                                            FontWeight="SemiBold"

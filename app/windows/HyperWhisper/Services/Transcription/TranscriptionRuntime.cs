@@ -39,7 +39,8 @@ public sealed class OrchestratorPostProcessingWarningEventArgs : ErrorToastEvent
             showSettingsButton: source.ShowSettingsButton,
             settingsSection: source.SettingsSection,
             guidanceText: source.GuidanceText,
-            openApiKeysManager: source.OpenApiKeysManager)
+            openApiKeysManager: source.OpenApiKeysManager,
+            settingsButtonText: source.SettingsButtonText)
     {
         CallSite = callSite;
     }
