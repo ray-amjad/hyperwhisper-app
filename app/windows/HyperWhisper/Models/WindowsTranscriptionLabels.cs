@@ -35,8 +35,12 @@ public static class WindowsTranscriptionLabels
         }
     }
 
-    /// <summary>Stamps a label taken by <see cref="CaptureForHistory"/> on a history row.</summary>
-    public static void Stamp(Transcript transcript, TranscriptionLabel? label) => TranscriptionLabels.Stamp(transcript, label);
+    /// <summary>
+    /// Stamps a label taken by <see cref="CaptureForHistory"/> on a history row, changed to the
+    /// model that answered when HyperWhisper Cloud used another provider (#3388).
+    /// </summary>
+    public static void Stamp(Transcript transcript, TranscriptionLabel? label, string? answeredBy) =>
+        TranscriptionLabels.Stamp(transcript, TranscriptionLabels.ForAnswer(label, answeredBy));
 
     /// <summary>
     /// The hover text in the UI language: "Grok Voice Transcribe 2 · SpaceXAI · via HyperWhisper

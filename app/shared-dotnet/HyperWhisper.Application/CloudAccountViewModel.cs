@@ -34,6 +34,9 @@ public sealed class CloudAccountViewModel : ViewModelBase
     private string? _storedAccountKey;
     private bool _isAccountKeyRevealed;
     private bool _isActivating;
+    private readonly object _operationGate = new();
+    /// <summary>Completes when the running operation ends. A confirmed deactivation waits on it.</summary>
+    private TaskCompletionSource _operationEnded = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
     public CloudAccountViewModel(
         PortableCloudAccountService service,
@@ -202,7 +205,10 @@ public sealed class CloudAccountViewModel : ViewModelBase
         // until the user found the Refresh button. This is the one moment a key first becomes
         // usable, so the credits are fetched here. RefreshCreditsAsync takes the operation gate
         // itself, which is why it can only run once ActivateCoreAsync has released it.
+        // A removal that waited for the activation has the last word.
+        if (!HasAccount) return;
         await RefreshCreditsAsync(cancellationToken);
+        if (!HasAccount) return;
         // Its success line would otherwise replace the activation confirmation, which is the news
         // the user is actually waiting for. A credit failure keeps its own message.
         if (!Status.HasError) Status.Success(ActivatedMessage);
@@ -392,9 +398,26 @@ public sealed class CloudAccountViewModel : ViewModelBase
         finally { IsLoadingCredits = false; NotifyBalance(); EndOperation(); }
     }
 
+    /// <summary>
+    /// Removes the key from this device. The user has confirmed it, so a running operation (the
+    /// credit fetch at launch can take up to its timeout) delays it and never drops it (#2931).
+    /// </summary>
     public async Task DeactivateAsync(CancellationToken cancellationToken = default)
     {
-        if (!TryBeginOperation()) return;
+        var waited = false;
+        while (!TryBeginOperation(out var running))
+        {
+            waited = true;
+            Status.Busy("Removing this device's account key…");
+            try { await running.WaitAsync(cancellationToken); }
+            catch (OperationCanceledException)
+            {
+                Status.Failure("account.cancelled", "Account removal was cancelled.");
+                return;
+            }
+        }
+        // The operation it waited for was the same removal, confirmed twice: its message stays.
+        if (waited && !HasAccount && StoredAccountKey is null) { EndOperation(); return; }
         Status.Busy("Removing this device's account key…");
         try
         {
@@ -441,9 +464,20 @@ public sealed class CloudAccountViewModel : ViewModelBase
         return Task.CompletedTask;
     }
 
-    private bool TryBeginOperation()
+    private bool TryBeginOperation() => TryBeginOperation(out _);
+
+    /// <summary><paramref name="running"/> is the end of the operation that holds the gate.</summary>
+    private bool TryBeginOperation(out Task running)
     {
-        if (Interlocked.CompareExchange(ref _operationRunning, 1, 0) != 0) return false;
+        lock (_operationGate)
+        {
+            running = _operationEnded.Task;
+            if (_operationRunning != 0) return false;
+            // The gate and its signal change together, so no waiter can hold a signal that
+            // belongs to no operation.
+            _operationEnded = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            Volatile.Write(ref _operationRunning, 1);
+        }
         Notify(nameof(CanRunOperation));
         Notify(nameof(CanActivate));
         RaiseCommandStates();
@@ -452,10 +486,17 @@ public sealed class CloudAccountViewModel : ViewModelBase
 
     private void EndOperation()
     {
-        if (Interlocked.Exchange(ref _operationRunning, 0) == 0) return;
+        TaskCompletionSource ended;
+        lock (_operationGate)
+        {
+            if (_operationRunning == 0) return;
+            ended = _operationEnded;
+            Volatile.Write(ref _operationRunning, 0);
+        }
         Notify(nameof(CanRunOperation));
         Notify(nameof(CanActivate));
         RaiseCommandStates();
+        ended.TrySetResult();
     }
 
     private void NotifyLicenseState()

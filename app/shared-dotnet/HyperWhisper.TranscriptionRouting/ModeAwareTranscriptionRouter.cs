@@ -96,6 +96,7 @@ public sealed class ModeAwareTranscriptionRouter :
             {
                 // HyperWhisper Cloud's own X-STT-Provider wording (transcribe-completion.ts).
                 ServedByFallback = result.Transcript.RawProvider?.Contains("(fallback from ", StringComparison.Ordinal) == true,
+                AnsweredBy = provider == CloudTranscriptionProvider.HyperWhisperCloud ? result.Transcript.RawProvider : null,
             };
         }
 

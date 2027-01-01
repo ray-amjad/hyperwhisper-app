@@ -1307,6 +1307,29 @@ try
         // #1489: the cleared field holds no key, so Activate stays off until one is typed.
         Assert(gatedAccount.DeactivateCommand.CanExecute(null) && !gatedAccount.ActivateCommand.CanExecute(null),
             "account operation gate did not re-enable commands after completion");
+        // #2931: the credit fetch at launch holds the gate. A confirmed removal waits for it and
+        // then runs; it used to be dropped without a word.
+        var heldFetch = new BlockingCloudAccountHttpHandler();
+        var heldStore = new MemoryCredentialStore();
+        using (var heldService = new PortableCloudAccountService(
+            heldStore,
+            new PortableLicenseStateStore(heldStore, new MemoryPrivateFileService(), "/held-license-state.json"),
+            new HttpClient(heldFetch) { Timeout = Timeout.InfiniteTimeSpan }))
+        {
+            var held = new CloudAccountViewModel(
+                heldService, new StaticDeviceIdentity(), "Ray Linux", _ => PlatformResult.Success())
+            { AccountKey = "HW-0000-0000-0009" };
+            var running = held.ActivateAsync();
+            await heldFetch.Started.Task;
+            var removal = held.DeactivateAsync();
+            var again = held.DeactivateAsync();
+            Assert(!removal.IsCompleted, "a removal ran beside another operation");
+            heldFetch.Release.TrySetResult();
+            await Task.WhenAll(running, removal, again).WaitAsync(TimeSpan.FromSeconds(20));
+            Assert(!held.HasAccount && !heldStore.HasAccount("LicenseKey") && !held.Status.HasError,
+                $"a confirmed removal was dropped: {held.AccountState}, '{held.Status.Message}'");
+            Assert(held.CanRunOperation, "the operation gate stayed closed after the removal");
+        }
         gatedAccount.AccountKey = "HW-0000-0000-0003";
         Assert(gatedAccount.ActivateCommand.CanExecute(null),
             "account operation gate did not re-enable Activate after completion");
@@ -4499,13 +4522,15 @@ static async Task RunTranscriptionWorkflowTestsAsync(string root)
 
     // HyperWhisper Cloud failed over: the row must not name the model that failed. Its label is
     // cleared, so History shows the provider text, which names who answered. A direct answer keeps it.
-    foreach (var (served, isFallback) in new[]
+    foreach (var (served, labelled) in new (string, string?)[]
     {
-        ("deepgram/nova-3-general (fallback from elevenlabs/scribe_v2)", true),
-        ("elevenlabs/scribe_v2", false),
+        ("deepgram/nova-3-general (fallback from elevenlabs/scribe_v2)", null),
+        // The region cannot reach ElevenLabs: a sibling answers with no "(fallback from …)" (#3388).
+        ("deepgram/nova-3-general", "nova-3-general"),
+        ("elevenlabs/scribe_v2", "scribe_v2"),
     })
     {
-        var servedStore = await CreateStoreAsync(root, $"workflow-served-{isFallback}");
+        var servedStore = await CreateStoreAsync(root, $"workflow-served-{served.Replace('/', '-').Replace(' ', '-')}");
         var servedAudio = Path.Combine(root, "served.wav");
         await File.WriteAllBytesAsync(servedAudio, [1]);
         var servedMode = new Mode
@@ -4523,8 +4548,32 @@ static async Task RunTranscriptionWorkflowTestsAsync(string root)
         var row = (await servedStore.History.ListAsync()).Single();
         Assert(result.IsSuccess && row.TranscriptionProvider == $"HyperWhisper Cloud · {served}",
             $"the row lost the provider that answered: {row.TranscriptionProvider}");
-        Assert(HyperWhisper.PortableApplication.TranscriptionLabels.ForHistory(row)?.ModelId == (isFallback ? null : "scribe_v2"),
+        Assert(HyperWhisper.PortableApplication.TranscriptionLabels.ForHistory(row)?.ModelId == labelled,
             $"served by '{served}', History names '{HyperWhisper.PortableApplication.TranscriptionLabels.ForHistory(row)?.ModelName}'");
+    }
+
+    // #3388: the label of the model that really answered.
+    {
+        var asked = HyperWhisper.PortableApplication.TranscriptionLabels.ForCloud("hyperwhisper", "elevenLabs", "scribe_v2");
+        foreach (var reported in new[] { "deepgram/nova-3-general", "deepgram/nova-3-general (fallback from elevenlabs/scribe_v2)" })
+        {
+            var answered = HyperWhisper.PortableApplication.TranscriptionLabels.ForAnswer(asked, reported)!;
+            Assert(answered.IsHyperWhisperCloud && answered.VendorKey == "deepgram" && answered.VendorName == "Deepgram"
+                && answered.ModelId == "nova-3-general" && answered.ModelName.StartsWith("Nova", StringComparison.Ordinal),
+                $"'{reported}' was labelled {answered}");
+        }
+        foreach (var same in new string?[] { null, "", "elevenlabs/scribe_v2", "elevenlabs/scribe_v2_other", "someone-new/model" })
+            Assert(HyperWhisper.PortableApplication.TranscriptionLabels.ForAnswer(asked, same) == asked, $"'{same}' changed the label");
+        // A retired model is served as its replacement, inside the same company.
+        var whisper = HyperWhisper.PortableApplication.TranscriptionLabels.ForCloud("hyperwhisper", "openaiWhisper", "whisper-1");
+        Assert(HyperWhisper.PortableApplication.TranscriptionLabels.ForAnswer(whisper, "openai/gpt-transcribe")!.ModelName == "GPT Transcribe",
+            "a retired model kept its name");
+        var ownKey = HyperWhisper.PortableApplication.TranscriptionLabels.ForCloud("elevenlabs", null, "scribe_v2");
+        Assert(HyperWhisper.PortableApplication.TranscriptionLabels.ForAnswer(ownKey, "deepgram/nova-3-general") == ownKey,
+            "an own-key row took a HyperWhisper Cloud answer");
+        // A backup the catalog does not know still shows when the server names it.
+        var gemini = HyperWhisper.PortableApplication.TranscriptionLabels.ForAnswer(asked, "someone-new/model-x (fallback from elevenlabs/scribe_v2)")!;
+        Assert(gemini.ModelName == "model-x" && gemini.VendorName == "someone-new", $"an unknown backup was labelled {gemini}");
     }
 
     var outputStore = await CreateStoreAsync(root, "workflow-speech-output");

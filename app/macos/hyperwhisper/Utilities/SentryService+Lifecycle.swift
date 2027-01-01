@@ -166,17 +166,9 @@ extension SentryService {
             options.appHangTimeoutInterval = 10.0  // seconds (was 2.0 by default)
 
             // EXCLUDE LOCALHOST FROM AUTO-CAPTURED FAILED HTTP REQUESTS
-            // SentryNetworkTrackingIntegration swizzles URLSessionTask and reports every
-            // 5xx response as an HTTPClientError. The local llama.cpp runtime returns 503
-            // on GET http://127.0.0.1:<port>/health during model warmup - this is expected
-            // and already handled by LlamaServerController.waitForReadiness() which polls
-            // every 250ms for up to 25s. Default failedRequestTargets = [".*"] was capturing
-            // every one of those 503s, flooding Sentry with 7000+ events across 80+ users
-            // (HYPERWHISPER-EW). Keep auto-capture on for remote hosts (HyperWhisper Cloud,
-            // license server) but skip loopback URLs.
-            options.failedRequestTargets = [
-                #"^(?!https?://(127\.0\.0\.1|localhost|\[?::1\]?)(:|/|$)).*"#
-            ]
+            // SentryNetworkTrackingIntegration reports a 5xx answer as an HTTPClientError.
+            // Only our own servers are watched (`SentryRedaction.failedRequestTargets` says why).
+            options.failedRequestTargets = SentryRedaction.failedRequestTargets
 
             // SHUTDOWN FLUSH
             // shutdownTimeInterval is only read by SentrySDK.close(), and the
