@@ -132,7 +132,7 @@ const html = `
 <p>This page is the umbrella comparison. Use a narrower guide when the operating system or the job is the whole question:</p>
 
 <ul>
-  <li><a href="/en/blog/mac-voice-dictation-software">Best dictation app for Mac</a> — Apple Dictation vs third-party apps.</li>
+  <li><a href="/en/blog/mac-voice-dictation-software">Best dictation software for Mac</a> — Apple Dictation vs third-party apps.</li>
   <li><a href="/en/blog/best-dictation-software-for-windows">Windows dictation vs Dragon</a> — Win+H, Voice Access, Speech Recognition, and Dragon Professional.</li>
   <li><a href="/en/blog/best-dictation-software-for-writers">Dictation for writers and authors</a> — drafting novels, articles, and books by voice.</li>
   <li><a href="/en/blog/best-dictation-programs">AI dictation programs that work in any app</a> — local, private, system-wide tools.</li>
@@ -147,7 +147,7 @@ const html = `
 
 <h2>FAQ</h2>
 
-<h3>What is the best dictation software in 2026?</h3>
+<h3>What is the best dictation software in {{YEAR}}?</h3>
 <p>For a dedicated desktop app that runs on Mac, Windows, and Linux, with unlimited local transcription and no account, use <a href="/en/download">HyperWhisper</a>. For short notes on a computer you already own, start with Apple Dictation or Windows Win+H. For all-day Windows dictation with a large command language, look at Dragon Professional and confirm the current edition with Nuance.</p>
 
 <h3>What is the best dictation app if I need Mac, Windows, and Linux?</h3>
@@ -167,9 +167,9 @@ export const bestDictationSoftware: BlogPost = {
   locale: "en",
   slug: "best-dictation-software",
   frontMatter: {
-    title: "Best Dictation Software and Apps (2026)",
+    title: "Best Dictation Software and Apps ({{YEAR}})",
     description:
-      "The best dictation software and dictation apps in 2026. Compare Mac, Windows, and Linux tools — built-in vs dedicated, free vs paid, local vs cloud.",
+      "The best dictation software and dictation apps in {{YEAR}}. Compare Mac, Windows, and Linux tools — built-in vs dedicated, free vs paid, local vs cloud.",
     date: "2026-11-25T18:00:00.000Z",
     tags: ["Dictation", "Speech to text", "Comparison"],
     slug: "best-dictation-software",

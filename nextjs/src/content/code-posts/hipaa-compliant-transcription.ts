@@ -139,7 +139,7 @@ export const hipaaCompliantTranscription: BlogPost = {
   locale: "en",
   slug: "hipaa-compliant-transcription",
   frontMatter: {
-    title: "HIPAA Compliant Transcription (2026)",
+    title: "HIPAA Compliant Transcription ({{YEAR}})",
     description:
       "HIPAA-compliant transcription, dictation software, and speech to text: what to check, local vs cloud, and BAAs. HyperWhisper is not HIPAA certified.",
     date: "2026-12-01T16:00:00.000Z",

@@ -446,6 +446,29 @@ describe("POST /api/license/validate", () => {
     ]);
   });
 
+  test("limits device names to 255 Unicode characters without shortening device ids", async () => {
+    storeRow(accountKeyRow({ key: GRANTED_KEY }));
+    const deviceId = "d".repeat(300);
+    for (const [path, route, prefix] of [
+      [VALIDATE_PATH, await loadValidateRoute(), "a".repeat(255)],
+      ["/api/account/validate", await loadAccountValidateRoute(), "a".repeat(254) + "💻"],
+    ] as const) {
+      const response = await route.POST(
+        postRequest(path, {
+          license_key: GRANTED_KEY,
+          device_id: deviceId,
+          device_name: prefix + "y".repeat(10_000),
+        }),
+      );
+
+      assert.equal(response.status, 200);
+      assert.deepEqual(await readJson(response), { valid: true });
+      const recorded = calls.upsertDeviceValidation.pop();
+      assert.equal(recorded?.deviceId, deviceId);
+      assert.equal(recorded?.deviceName, prefix);
+    }
+  });
+
   test("records the device with no name when device_name is not a string", async () => {
     storeRow(accountKeyRow({ key: GRANTED_KEY, id: "key_row_9" }));
     const { POST } = await loadValidateRoute();

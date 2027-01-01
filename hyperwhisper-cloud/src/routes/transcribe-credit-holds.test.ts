@@ -8,6 +8,8 @@
 
 import { afterEach, beforeEach, describe, expect, mock, test } from 'bun:test';
 import { Hono } from 'hono';
+import { creditsForCost } from '../lib/cost-calculator';
+import { computeLLMChatCost } from '../lib/llm-models';
 import { pcm16Wav } from '../test-support/wav';
 import { opusOgg } from '../test-support/ogg';
 import { createMemoryCreditHoldStore, type MemoryCreditHoldStore } from '../lib/credit-hold-store-memory';
@@ -334,10 +336,100 @@ describe('Redis unavailable fails open (#2008)', () => {
 });
 
 describe('concurrent /post-process shares the same hold rule (#2008)', () => {
-  test('a balance that covers one post-process serves one', async () => {
+  test.each([
+    { credits: 1.5, prompt: 'Clean it up.', input: 24 },
+    { credits: 1000, prompt: 'Clean it up.', input: 24 },
+    { credits: 1000, prompt: '1 '.repeat(1000), input: 1024 },
+  ])('Gemini reserves the full output including thinking with $credits credits and $input inputs', async ({ credits, prompt, input }) => {
+    const restore = stubEnv('GEMINI_API_KEY', 'test-key');
+    cachedCredits = credits;
+    const baseFetch = globalThis.fetch;
+    let held = 0;
+    let limit = 0;
+    const usage = { prompt_tokens: input, completion_tokens: 5, total_tokens: input + 5 + 3000 };
+    globalThis.fetch = mock(async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (!String(input).includes('generativelanguage')) return baseFetch(input, init);
+      upstreamCalls++;
+      held = store.outstandingMilli(ACCOUNT) / 1000;
+      limit = JSON.parse(String(init?.body)).max_tokens;
+      return Response.json({ choices: [{ message: { content: 'Cleaned.' }, finish_reason: 'stop' }], usage });
+    }) as unknown as typeof fetch;
+    try {
+      const body = JSON.stringify({ account_key: ACCOUNT, text: 'raw text', prompt });
+      const response = await buildApp().request('/post-process', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Content-Length': String(body.length), 'X-LLM-Provider': 'gemini' },
+        body,
+      });
+      await settle();
+      expect(store.outstandingMilli(ACCOUNT)).toBe(0);
+      if (credits === 1.5) {
+        expect(response.status).toBe(402);
+        expect(upstreamCalls).toBe(0);
+        expect(charges).toHaveLength(0);
+      } else {
+        expect(response.status).toBe(200);
+        expect(limit).toBeGreaterThanOrEqual(3005);
+        const price = (total_tokens: number) => creditsForCost(computeLLMChatCost('gemini', 'gemini-3.8-flash', { ...usage, total_tokens }));
+        expect(held).toBeGreaterThanOrEqual(price(usage.prompt_tokens + limit));
+        expect(charges.map((charge) => charge.amount)).toEqual([price(usage.total_tokens)]);
+      }
+    } finally {
+      restore();
+    }
+  });
+
+  test.each<[string, number, number, number, number]>([
+    // A failed Groq call costs nothing. A leaked reply already cost 7.5 credits.
+    ['fallback', 8, 402, 0, 0],
+    ['fallback', 12, 200, 11_100, 11],
+    ['leakage', 12, 200, 0, 7.5],
+    ['leakage', 20, 200, 18_600, 18.5],
+  ])('%s with %i credits covers the full cost before calling Cerebras', async (reason, credits, status, held, charged) => {
     process.env.GROQ_API_KEY = 'test-groq-key';
-    // The post-process estimate is a flat 1 credit.
-    cachedCredits = 1.5;
+    const restore = stubEnv('CEREBRAS_API_KEY', 'test-cerebras-key');
+    cachedCredits = credits;
+    const baseFetch = globalThis.fetch;
+    const holds: number[] = [];
+    const reply = (content: string) => Response.json({
+      choices: [{ message: { content }, finish_reason: 'stop' }],
+      usage: { prompt_tokens: 10_000, completion_tokens: 10_000, total_tokens: 20_000 },
+    });
+    globalThis.fetch = mock(async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (String(input).includes('api.groq.com')) {
+        return reason === 'fallback' ? new Response('busy', { status: 429 }) : reply('--TRANSCRIPT--');
+      }
+      if (String(input).includes('api.cerebras.ai')) {
+        holds.push(store.outstandingMilli(ACCOUNT));
+        return reply('Cleaned.');
+      }
+      return baseFetch(input, init);
+    }) as unknown as typeof fetch;
+    try {
+      const text = 'a'.repeat(40_000);
+      const body = JSON.stringify({ account_key: ACCOUNT, text, prompt: 'Clean it up.' });
+      const response = await buildApp().request('/post-process', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Content-Length': String(body.length), 'X-LLM-Provider': 'groq' },
+        body,
+      });
+      await settle();
+      expect(response.status).toBe(status);
+      expect(holds).toEqual(held ? [held] : []);
+      expect(charges.map((charge) => charge.amount)).toEqual(charged ? [charged] : []);
+      expect(store.outstandingMilli(ACCOUNT)).toBe(0);
+      if (status === 200) expect(await response.json()).toMatchObject({ corrected: held ? 'Cleaned.' : text });
+    } finally {
+      restore();
+    }
+  });
+
+  test.each<[string, number]>([
+    ['raw text', 1.5], // The 1-credit floor still applies to small requests.
+    ['a'.repeat(40_000), 10], // About 7.5 credits at Groq's input and output rates.
+  ])('a balance that covers one post-process serves one', async (text, credits) => {
+    process.env.GROQ_API_KEY = 'test-groq-key';
+    cachedCredits = credits;
     let llmCalls = 0;
     const baseFetch = globalThis.fetch;
     globalThis.fetch = mock(async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -353,7 +445,7 @@ describe('concurrent /post-process shares the same hold rule (#2008)', () => {
     }) as unknown as typeof fetch;
 
     const app = buildApp();
-    const body = JSON.stringify({ account_key: ACCOUNT, text: 'raw text', prompt: 'Clean it up.' });
+    const body = JSON.stringify({ account_key: ACCOUNT, text, prompt: 'Clean it up.' });
     const responses = await Promise.all(Array.from({ length: 4 }, () => app.fetch(new Request('http://localhost/post-process', {
       method: 'POST',
       headers: {

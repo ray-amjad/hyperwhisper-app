@@ -203,12 +203,14 @@ test("the models page targets Whisper vs Parakeet, sizes, and the latest Whisper
 
   assert.equal(
     data.title,
-    "Whisper & Parakeet Models: Sizes, Speed, Languages",
+    "Download Whisper Models Locally: Sizes & All Models",
   );
-  assert.match(data.description, /Whisper models/i);
-  assert.match(data.description, /Parakeet vs Whisper/i);
-  assert.match(data.description, /latest Whisper model/i);
-  assert.match(data.description, /DirectML/i);
+  assert.match(data.description, /Download Whisper models/i);
+  assert.match(data.description, /78 MB/);
+  assert.match(data.description, /3\.1 GB/);
+  assert.match(data.description, /on-device/i);
+  assert.match(data.description, /Model Library/i);
+  assert.match(data.description, /click Download/i);
   assert.ok(ids.has("models-hyperwhisper-ships-at-a-glance"));
   assert.ok(ids.has("whisper-vs-parakeet"), "missing Whisper vs Parakeet heading");
   assert.ok(ids.has("latest-whisper-model"), "missing latest Whisper model heading");
@@ -216,6 +218,11 @@ test("the models page targets Whisper vs Parakeet, sizes, and the latest Whisper
   assert.match(raw, /https:\/\/www\.hyperwhisper\.com\/en\/download/);
   assert.match(raw, /ggml-large-v3-turbo\.bin/);
   assert.match(raw, /DirectML/);
+  assert.match(raw, /\| Size on disk \| Speed \/ accuracy \| Local vs cloud \|/);
+  assert.match(raw, /\*\*Whisper Base\*\* \| 148 MB/);
+  assert.match(raw, /\*\*Whisper Medium\*\* \| 1\.5 GB/);
+  assert.match(raw, /\*\*HyperWhisper Cloud\*\*.*\| Cloud \|/);
+  assert.match(raw, /How to download/);
 });
 
 test("every docs page emits Organization, WebSite, TechArticle and BreadcrumbList JSON-LD", async () => {

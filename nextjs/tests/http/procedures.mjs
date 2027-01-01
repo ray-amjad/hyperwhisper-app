@@ -124,13 +124,13 @@ export default async function procedures(ctx) {
   assert.deepEqual(stripe.calls, []);
   for (const person of people) {
     const { credits, keyId, mask, grant } = person;
-    const minutesRemaining = Math.floor(credits / 1.67);
+    const minutesRemaining = Math.floor(credits / 9.83);
     const hasStripe = person === user;
     const query = (name, expected) =>
       expect("customer." + name, undefined, person, expected);
     await query(
       "credits",
-      ok({ totalCredits: credits, minutesRemaining, creditsPerMinute: 1.67 }),
+      ok({ totalCredits: credits, minutesRemaining, creditsPerMinute: 9.83 }),
     );
     await query(
       "licensesWithCredits",
@@ -149,7 +149,7 @@ export default async function procedures(ctx) {
             createdAt: iso(created),
           },
         ],
-        creditsPerMinute: 1.67,
+        creditsPerMinute: 9.83,
         totalCredits: credits,
         totalMinutesRemaining: minutesRemaining,
       }),
@@ -253,7 +253,7 @@ export default async function procedures(ctx) {
   const result = await call("admin.customers.grant", { email }, admin.cookie);
   const licenseKey = result.data?.licenseKey;
   assert.match(licenseKey, keyPattern);
-  assert.deepEqual(result, ok({ email, licenseKey }));
+  assert.deepEqual(result, ok({ email, licenseKey, emailSent: true }));
   assert.deepEqual(
     await sql(
       `select k.key,k.status,g.source_type,g.original_amount,g.remaining_amount,b.balance from account_keys k

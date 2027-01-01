@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useLocation } from "react-router";
 import { useTranslations } from "use-intl";
 import {
   LicenseKeysCard,
@@ -48,6 +49,8 @@ export default function UserDashboardClient({
   user,
   canRotateKeys,
 }: UserDashboardClientProps) {
+  const { search } = useLocation();
+  const code = new URLSearchParams(search).get("code") || undefined;
   // Always fetch customer data (licenses, credits)
   const {
     data,
@@ -242,6 +245,7 @@ export default function UserDashboardClient({
                 />
                 <div className="mt-6">
                   <CloudCreditsCard
+                    code={code}
                     totalCredits={totalCredits}
                     totalMinutesRemaining={totalMinutesRemaining}
                     creditsPerMinute={data.creditsPerMinute}

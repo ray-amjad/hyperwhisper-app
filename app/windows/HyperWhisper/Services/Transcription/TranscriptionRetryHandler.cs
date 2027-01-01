@@ -153,6 +153,7 @@ public class TranscriptionRetryHandler : IDisposable
         // again after it could run a cloud retry under an on-device label.
         mode = WindowsOnboardingRestorePoint.Clone(mode);
 
+        string? convertedPath = null;
         var modelLabel = HyperWhisper.Models.WindowsTranscriptionLabels.CaptureForHistory(mode);
         if (!ActiveRetries.TryAdd(transcript.Id, transcript))
             throw new InvalidOperationException("Transcript is already being retried");
@@ -185,9 +186,20 @@ public class TranscriptionRetryHandler : IDisposable
                 ? VocabularyService.Instance.GetVocabularyWords(100)
                 : null;
 
+            var audioPath = transcript.AudioFilePath!;
+            if (FileTranscriptionService.RetryNeedsWav(mode, audioPath))
+            {
+                var converted = await FileTranscriptionService.ConvertToWhisperFormatAsync(audioPath, cancellationToken);
+                if (converted.IsFailure)
+                {
+                    throw new InvalidOperationException(converted.Error);
+                }
+                convertedPath = audioPath = converted.Value!;
+            }
+
             var recordingId = await EnsureRecordingIdAsync(transcript, cancellationToken);
             var result = await _transcribe(
-                transcript.AudioFilePath!,
+                audioPath,
                 mode,
                 vocabulary,
                 localProvider,
@@ -212,6 +224,10 @@ public class TranscriptionRetryHandler : IDisposable
         }
         finally
         {
+            if (convertedPath != null)
+            {
+                FileTranscriptionService.DeleteTempFile(convertedPath);
+            }
             ActiveRetries.TryRemove(transcript.Id, out _);
             transcript.IsRetrying = false;
         }

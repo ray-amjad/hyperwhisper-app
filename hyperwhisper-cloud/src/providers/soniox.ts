@@ -339,6 +339,9 @@ export async function transcribeWithSoniox(
     const transcript = (transcriptData.text || '').trim();
     const language_ = transcriptData.tokens?.find((t) => t.language)?.language;
 
+    // Completed jobs always bill the audio and the context actually submitted.
+    const billedSeconds = billableSeconds(durationSeconds, audio.byteLength);
+    const contextTextTokens = estimateSonioxContextTokens(terms.join(' '));
     if (!transcript) {
       logProviderEvent(provider, 'no_speech', {
         model,
@@ -349,12 +352,12 @@ export async function transcribeWithSoniox(
           ? durationSeconds
           : null,
       }, context);
-      return { text: '', language: language_, durationSeconds: 0, costUsd: 0, source: 'no_speech' };
+      return {
+        text: '', language: language_, durationSeconds: billedSeconds,
+        costUsd: computeSonioxTranscriptionCost(billedSeconds, contextTextTokens, 'no_speech'),
+        source: 'no_speech',
+      };
     }
-
-    // Fail-closed: a successful transcript with a missing/non-positive duration
-    // falls back to a byte-size estimate so we never bill $0.
-    const billedSeconds = billableSeconds(durationSeconds, audio.byteLength);
 
     logProviderEvent(provider, 'success', {
       model, polls,
@@ -364,10 +367,6 @@ export async function transcribeWithSoniox(
       language: language_,
     }, context);
 
-    // Soniox bills the custom-context terms as async input-text tokens on top
-    // of the audio/output blend — include them so we don't under-charge a clip
-    // sent with a large vocabulary context.
-    const contextTextTokens = estimateSonioxContextTokens(terms.join(' '));
     return {
       text: transcript,
       language: language_,

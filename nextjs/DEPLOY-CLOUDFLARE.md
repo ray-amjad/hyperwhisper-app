@@ -158,6 +158,32 @@ npx wrangler tail hyperwhisper-web-prod --status error --format pretty   # strea
 
 Past logs: Workers & Pages -> `hyperwhisper-web-prod` -> Logs (observability is on).
 
+### Optional website log export to Axiom
+
+The standalone tail Worker is disconnected by default. It sends one row per
+console entry with the time, severity and a fixed category. Known failures
+also include a fixed event name and, when recognized, a database error kind
+and code. It drops raw console text, exceptions and request data.
+Leave raw Logpush and other drains off.
+
+1. Before enabling, decide which website environments to attach, review the
+   volume, retention and privacy disclosure, and approve the destination.
+2. Create a separate website dataset in Axiom. Configure an Infisical sync
+   for the tail Worker alone with `AXIOM_DATASET` and an ingest-only
+   `AXIOM_TOKEN` scoped to that dataset. Without both, the tail sends nothing.
+3. From `nextjs/`, deploy the consumer with
+   `npx wrangler deploy --config wrangler.axiom-tail.jsonc`. Confirm the sync.
+4. Only after approval, add
+   `"tail_consumers": [{ "service": "website-axiom-tail" }]` to the approved
+   producer's Wrangler configuration and redeploy that producer. The website
+   uses the top level of `wrangler.jsonc` for production.
+5. After a console entry, substitute the dataset name in
+   `['DATASET'] | where _time > ago(1h) | summarize n=count(), last=max(_time) by level, category`.
+   Confirm a recent row and check the column list for unexpected fields.
+
+To stop export, remove the consumer binding and redeploy the producer.
+Leave stored events intact.
+
 ## 7. Admin MCP endpoint
 
 `POST /api/mcp/admin` is a stateless MCP server (Streamable HTTP, JSON replies,

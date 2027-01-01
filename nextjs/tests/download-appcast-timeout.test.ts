@@ -29,6 +29,7 @@ moduleMock.module(moduleUrl("../src/lib/db-layer.ts"), {
   namedExports: {
     upsertEmail: async () => {
       sideEffects.push("upsertEmail");
+      return true;
     },
   },
 });

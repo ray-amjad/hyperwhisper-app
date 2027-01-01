@@ -1,20 +1,25 @@
 import { key } from "../input";
 
+import { settlementHeaders, settlementRef } from "./settlement";
 import { logCallerCheck } from "./caller-check";
 import { validateCreditDeductionAmount } from "./validation";
 
 import {
   deductCreditBalance,
+  findAccountById,
   findAccountByKey,
   getCreditBalance,
 } from "@/src/lib/db-layer";
+import { timingSafeEqualSecret } from "@/lib/security/timing-safe-secret";
+import { USE_D1 } from "@/src/db/backend";
+import { findCreditReceipt } from "@/src/lib/d1/ledger";
 import { isLookupableLicenseKey } from "@/src/lib/license-key-input";
 import { licenseErrorCode, licenseErrorDocs } from "@/src/lib/license-error-code";
 import { isRecord } from "@/src/lib/type-guards";
 import { readBoundedText } from "@/src/lib/bounded-body";
 import { unparseableRequestFields } from "@/src/lib/unparseable-request-fields";
 import { creditPoolIdFor } from "@/src/lib/credit-pool-id";
-import { describeDbError } from "@/lib/shared/db-error";
+import { reportRouteFailure } from "@/src/server/http/route-failure";
 import { licenseCreditsRateLimiter } from "@/lib/rate-limit";
 import { rateLimitGate } from "@/lib/rate-limit-gate";
 import { getClientIPFromHeaders } from "@/server/api/routers/download-ip";
@@ -30,8 +35,8 @@ import { getClientIPFromHeaders } from "@/server/api/routers/download-ip";
  * - POST: Deduct credits (record usage)
  *
  * SECURITY:
- * - The license key itself acts as authentication
  * - Only valid license keys can query/deduct credits
+ * - Charges with an idempotency_key also require the verified Cloud secret.
  * - GET answers "is this key real, and what is it worth" to anyone, so it is
  *   rate limited per IP before any DB lookup (`licenseCreditsRateLimiter`,
  *   300/min on its own budget, #2010). POST is not limited here;
@@ -118,14 +123,19 @@ export async function GET(req: Request) {
     // Opaque and per user, never the user id (#2026). Omitted when unset.
     const creditPoolId = creditPoolIdFor(license.userId);
 
-    return Response.json({
-      credits,
-      stripe_customer_id: license.stripeCustomerId,
-      ...(creditPoolId ? { credit_pool_id: creditPoolId } : {}),
-      ...(license.expiresAt ? { expires_at: license.expiresAt.toISOString() } : {}),
-    });
+    return Response.json(
+      {
+        credits,
+        stripe_customer_id: license.stripeCustomerId,
+        ...(creditPoolId ? { credit_pool_id: creditPoolId } : {}),
+        ...(license.expiresAt
+          ? { expires_at: license.expiresAt.toISOString() }
+          : {}),
+      },
+      { headers: settlementHeaders(req, license) },
+    );
   } catch (error) {
-    console.error("Credits balance error:", describeDbError(error));
+    reportRouteFailure(req, "credits", "Credits balance error:", error);
 
     return creditsError("Failed to get credit balance", 500);
   }
@@ -137,11 +147,13 @@ const MAX_BODY_BYTES = 16 * 1024;
 /**
  * POST /api/license/credits
  *
- * Deduct credits from a license (record usage).
+ * Deduct credits from a license (record usage). On D1 an idempotency_key
+ * replays the original amounts for seven days. Changing the amount or
+ * account within that window returns 409.
+ * Cloud can also settle a rotated key with its signed admission reference.
  */
 export async function POST(req: Request) {
-  // Logs only; every call goes on to the same answer.
-  logCallerCheck(req);
+  const cloud = logCallerCheck(req);
 
   let body: unknown;
 
@@ -162,12 +174,29 @@ export async function POST(req: Request) {
   try {
     const {
       license_key: rawLicenseKey,
+      admitted_key: admittedKey,
+      settlement_ref: reference,
+      idempotency_key: idempotencyKey,
       amount,
       metadata,
     } = isRecord(body) ? body : {};
-    // Trimmed before the required check, so a blank key is never looked up (#2319).
-    const license_key =
-      key.safeParse(rawLicenseKey).data;
+
+    // A retryable Cloud charge deliberately omits license_key. An older
+    // Worker cannot accidentally apply either send as an unkeyed deduction.
+    const settlement = admittedKey !== undefined || reference !== undefined;
+    const secret = cloud ? req.headers.get("x-internal-secret") : null;
+
+    if (
+      (settlement || idempotencyKey !== undefined) &&
+      (typeof idempotencyKey !== "string" ||
+        !/^[A-Za-z0-9._:-]{16,100}$/.test(idempotencyKey))
+    ) {
+      return creditsError("Invalid idempotency_key", 400);
+    }
+
+    const license_key = key.safeParse(
+      settlement ? admittedKey : rawLicenseKey,
+    ).data;
 
     if (!license_key) {
       // Same wire-format event as activate (#1299): pathname and type only.
@@ -199,31 +228,98 @@ export async function POST(req: Request) {
       return creditsError("License key not found", 400);
     }
 
-    const license = await findAccountByKey(license_key);
+    let license;
+
+    if (settlement) {
+      if (
+        !secret ||
+        rawLicenseKey !== undefined ||
+        typeof reference !== "string" ||
+        !/^[a-f0-9-]{36}\.[a-f0-9]{64}$/.test(reference)
+      ) {
+        return creditsError("Invalid settlement reference", 403);
+      }
+      license = await findAccountById(reference.split(".")[0]);
+      if (
+        license &&
+        !timingSafeEqualSecret(
+          reference,
+          settlementRef(license, license_key, secret),
+        )
+      ) {
+        return creditsError("Invalid settlement reference", 403);
+      }
+    } else {
+      if (idempotencyKey !== undefined && !cloud) {
+        return creditsError("Unauthorized", 403);
+      }
+      license = await findAccountByKey(license_key);
+    }
 
     if (!license) {
       return creditsError("License key not found", 400);
     }
 
-    if (license.status !== "granted") {
-      return creditsError(`License is ${license.status}`, 400);
-    }
-
-    let newCredits: number;
+    const invalid = license.status !== "granted";
+    let result: Awaited<ReturnType<typeof deductCreditBalance>>;
 
     try {
-      // Atomic SQL decrement (floored at 0) — concurrent POSTs cannot
-      // double-spend via a read-then-write race.
-      newCredits = await deductCreditBalance(license.userId, amount);
+      if (invalid) {
+        // A signed Cloud retry can acknowledge a charge committed before
+        // revocation. Never enter the spend path for an invalid key.
+        const receipt =
+          settlement && USE_D1 && typeof idempotencyKey === "string"
+            ? await findCreditReceipt(license.id, amount, idempotencyKey)
+            : null;
+
+        if (!receipt) return creditsError(`License is ${license.status}`, 400);
+        result = receipt;
+      } else {
+        result = await deductCreditBalance(
+          license.userId,
+          amount,
+          typeof idempotencyKey === "string"
+            ? { accountKeyId: license.id, idempotencyKey }
+            : undefined,
+        );
+      }
     } catch (updateError) {
-      console.error("Credit deduction failed:", describeDbError(updateError));
+      reportRouteFailure(
+        req,
+        "credits",
+        "Credit deduction failed:",
+        updateError,
+      );
+
       return creditsError("Failed to deduct credits. Please retry.", 409);
     }
 
-    console.log(`Credits deducted: ${amount} from license ${license_key.substring(0, 7)}...`, {
-      remaining: newCredits,
-      metadata,
-    });
+    if (result.status === "conflict") {
+      return creditsError(
+        "idempotency_key was already used for a different charge",
+        409,
+      );
+    }
+
+    const replayed = result.status === "replayed";
+    // Cloud already reads this header as "do not admit the old key again".
+    const invalidateKey =
+      invalid || (settlement && license.key !== license_key);
+    const headers: Record<string, string> = invalidateKey
+      ? { "X-Credit-Key-Rotated": "true" }
+      : cloud
+        ? settlementHeaders(req, license)
+        : {};
+
+    if (replayed) headers["Idempotency-Replayed"] = "true";
+
+    console.log(
+      `Credits ${replayed ? "replayed" : "deducted"}: ${result.deductedAmount} from license ${license_key.substring(0, 7)}...`,
+      {
+        remaining: result.balance,
+        metadata,
+      },
+    );
 
     // The cloud rewrites its licence cache from this reply, so it carries the
     // pool id too: a key cached without one (or under a rotated secret) gets
@@ -231,14 +327,19 @@ export async function POST(req: Request) {
     // (#2026). Omitted when unset.
     const creditPoolId = creditPoolIdFor(license.userId);
 
-    return Response.json({
-      credits_remaining: newCredits,
-      credits_deducted: amount,
-      ...(creditPoolId ? { credit_pool_id: creditPoolId } : {}),
-      ...(license.expiresAt ? { expires_at: license.expiresAt.toISOString() } : {}),
-    });
+    return Response.json(
+      {
+        credits_remaining: result.balance,
+        credits_deducted: result.deductedAmount,
+        ...(creditPoolId ? { credit_pool_id: creditPoolId } : {}),
+        ...(license.expiresAt
+          ? { expires_at: license.expiresAt.toISOString() }
+          : {}),
+      },
+      { headers },
+    );
   } catch (error) {
-    console.error("Credits deduction error:", describeDbError(error));
+    reportRouteFailure(req, "credits", "Credits deduction error:", error);
 
     return creditsError("Failed to deduct credits", 500);
   }

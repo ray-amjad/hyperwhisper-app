@@ -148,7 +148,7 @@ export const dictationNotWorkingOnMac: BlogPost = {
   locale: "en",
   slug: "dictation-not-working-on-mac",
   frontMatter: {
-    title: "Dictation Not Working on Mac? Checklist (2026)",
+    title: "Dictation Not Working on Mac? Checklist ({{YEAR}})",
     description:
       "Dictation not working on Mac? Mic, shortcut, language, network, then corespeechd. Offline Mac dictation that does not cut out.",
     date: "2026-12-19T18:00:00.000Z",

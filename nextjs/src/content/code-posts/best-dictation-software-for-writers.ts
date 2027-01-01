@@ -81,7 +81,7 @@ const html = `
 
 <p><a href="/en/download">Download HyperWhisper</a> for Mac, Windows, or Linux.</p>
 
-<p>Platform details: <a href="/en/blog/mac-voice-dictation-software">best dictation app for Mac</a> and <a href="/en/blog/best-dictation-software-for-windows">Windows dictation vs Dragon</a>.</p>
+<p>Platform details: <a href="/en/blog/mac-voice-dictation-software">best dictation software for Mac</a> and <a href="/en/blog/best-dictation-software-for-windows">Windows dictation vs Dragon</a>.</p>
 
 <h2>FAQ</h2>
 
@@ -99,7 +99,7 @@ export const bestDictationSoftwareForWriters: BlogPost = {
   locale: "en",
   slug: "best-dictation-software-for-writers",
   frontMatter: {
-    title: "Best Dictation App for Writers (2026)",
+    title: "Best Dictation App for Writers ({{YEAR}})",
     description:
       "Best dictation software for writers and the best dictation app for writers. HyperWhisper is a desktop app for Mac, Windows, and Linux.",
     date: "2026-11-25T12:00:00.000Z",

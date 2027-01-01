@@ -108,6 +108,10 @@ describe('couldRouteThroughSync', () => {
     expect(couldRouteThroughSync({ ...eligible, language: 'AUTO' })).toBe(false);
   });
 
+  test.each(['-en', ' _en '])('an empty primary subtag in %s excludes sync', (language) => {
+    expect(couldRouteThroughSync({ ...eligible, language })).toBe(false);
+  });
+
   test('false for the medical domain', () => {
     expect(couldRouteThroughSync({ ...eligible, medical: true })).toBe(false);
   });
@@ -131,6 +135,7 @@ describe('transcribeWithAssemblyAI — sync fast path eligibility', () => {
     expect(calls).toEqual([{ url: SYNC_URL, method: 'POST' }]);
     expect(result.source).toBe('assemblyai');
     expect(result.model).toBe('universal-3-5-pro');
+    expect(result.language).toBe('en-US');
   });
 
   // The remaining eligibility gates are asserted by which endpoint gets hit
