@@ -25,6 +25,53 @@ Generate the correct date with PowerShell:
 -->
 
 <!-- ================================================================== -->
+<!-- VERSION 1.18.0 -->
+<!-- ================================================================== -->
+
+<!-- 1.18.0 - ARM64 -->
+<item>
+<title>1.18.0 (ARM64)</title>
+<pubDate>Sat, 02 Jan 2027 10:45:31 +0000</pubDate>
+<sparkle:version>1.18.0</sparkle:version>
+<sparkle:shortVersionString>1.18.0</sparkle:shortVersionString>
+<sparkle:minimumSystemVersion>10.0</sparkle:minimumSystemVersion>
+<sparkle:os>windows-arm64</sparkle:os>
+<enclosure
+url="https://builds.hyperwhisper.com/HyperWhisper-1.18.0-arm64-Setup.exe"
+length="158648240"
+type="application/octet-stream"
+sparkle:edSignature="MWKKjIaWZwakhE8rX8ULSIGrl+nYYaleMMi8yC/afG4RfMXHAw9A8TXuwat7kf8qjsu+IJ/Vp1nGi1eWQ9zLDg=="
+/>
+<description><![CDATA[
+<h2>What's New in 1.18.0</h2>
+<ul>
+<li>Transcribe video, FLAC and AIFF files</li><li>Use mouse button 4 or 5 as a shortcut</li><li>AI clean-up no longer drops whole sentences from a long dictation</li><li>Faster first dictation, and an option to free local speech models after 1 minute without use</li><li>Gemini 3.8 Flash on HyperWhisper Cloud now shows its current price, about 6 credits a minute</li><li>The last English texts are now translated in every language</li><li>Fixed a shortcut that is already in use being half saved, push-to-talk getting stuck when released early, and small text faults</li>
+</ul>
+]]></description>
+</item>
+
+<!-- 1.18.0 - x64 -->
+<item>
+<title>1.18.0 (x64)</title>
+<pubDate>Sat, 02 Jan 2027 10:45:31 +0000</pubDate>
+<sparkle:version>1.18.0</sparkle:version>
+<sparkle:shortVersionString>1.18.0</sparkle:shortVersionString>
+<sparkle:minimumSystemVersion>10.0</sparkle:minimumSystemVersion>
+<sparkle:os>windows-x64</sparkle:os>
+<enclosure
+url="https://builds.hyperwhisper.com/HyperWhisper-1.18.0-x64-Setup.exe"
+length="230460720"
+type="application/octet-stream"
+sparkle:edSignature="y5+7APlJZOm6BuKr3JCTakCx02P2pGoUq+wFnzaOnO2w7i2q8LGYiXSNM8Wpx2KNzoq81Uuz3NkuRLK8jaDFAg=="
+/>
+<description><![CDATA[
+<h2>What's New in 1.18.0</h2>
+<ul>
+<li>Transcribe video, FLAC and AIFF files</li><li>Use mouse button 4 or 5 as a shortcut</li><li>AI clean-up no longer drops whole sentences from a long dictation</li><li>Faster first dictation, and an option to free local speech models after 1 minute without use</li><li>Gemini 3.8 Flash on HyperWhisper Cloud now shows its current price, about 6 credits a minute</li><li>The last English texts are now translated in every language</li><li>Fixed a shortcut that is already in use being half saved, push-to-talk getting stuck when released early, and small text faults</li>
+</ul>
+]]></description>
+</item>
+<!-- ================================================================== -->
 <!-- VERSION 1.17.0 -->
 <!-- ================================================================== -->
 
