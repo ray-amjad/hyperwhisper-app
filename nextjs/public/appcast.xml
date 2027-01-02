@@ -3,6 +3,21 @@
     <channel>
         <title>hyperwhisper</title>
         <item>
+            <title>2.55.0</title>
+            <pubDate>Sat, 02 Jan 2027 10:20:59 +0000</pubDate>
+            <sparkle:version>125</sparkle:version>
+            <sparkle:shortVersionString>2.55.0</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.6</sparkle:minimumSystemVersion>
+            <enclosure url="https://builds.hyperwhisper.com/hyperwhisper-2.55.0.dmg" length="40949951" type="application/octet-stream" sparkle:edSignature="XyYDT9dMA8d0LWcpHtFMHP6Yhg7zj3WGykflH7U3Q8KtifKMpNCzTAFhLy3Pb6O/vC5oabRMh7dLZR6BigPeBg=="/>
+            <description>
+                <![CDATA[
+                <ul>
+                    <li>Added Right Command as a shortcut key</li><li>AI clean-up no longer drops whole sentences from a long dictation</li><li>A recording cut short by a quit or crash now appears in History with its sound, and can be tried again</li><li>Gemini 3.8 Flash on HyperWhisper Cloud now shows its current price, about 6 credits a minute</li><li>History names the model that really wrote the text, and shows what a silent recording cost</li><li>Fixed cancelled dictations still being pasted, and push-to-talk getting stuck when released early</li><li>Fixed small text faults: new lines start with a capital letter, and the word ER is kept</li>
+                </ul>
+                ]]>
+            </description>
+        </item>
+        <item>
             <title>2.54.0</title>
             <pubDate>Fri, 01 Jan 2027 07:36:03 +0000</pubDate>
             <sparkle:version>124</sparkle:version>
