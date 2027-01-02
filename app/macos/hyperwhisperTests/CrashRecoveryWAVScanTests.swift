@@ -3,6 +3,7 @@
 //  hyperwhisperTests
 //
 
+import AVFoundation
 import CoreData
 import Foundation
 import Testing
@@ -20,6 +21,61 @@ struct CrashRecoveryWAVScanTests {
             .appendingPathComponent("CrashRecoveryWAVScanTests-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         return directory
+    }
+
+    /// A quit while recording leaves the sizes at 0 with all the sound behind them.
+    @MainActor
+    @Test func wavThatWasNeverClosedKeepsItsSound() async throws {
+        let directory = try makeTemporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let openURL = directory.appendingPathComponent("open.wav")
+        let copyURL = directory.appendingPathComponent("copy.wav")
+
+        // The recorder's own file, copied while it is still open.
+        let file = try DeviceAudioRecorder.makeOutputFile(url: openURL)
+        let frames: AVAudioFrameCount = 32_000
+        let buffer = try #require(AVAudioPCMBuffer(pcmFormat: file.processingFormat, frameCapacity: frames))
+        buffer.frameLength = frames
+        try file.write(from: buffer)
+        try FileManager.default.copyItem(at: openURL, to: copyURL)
+        #expect(try AVAudioFile(forReading: copyURL).length == 0)
+
+        // Through the real recovery: the History row and the saved file have the sound.
+        let persistence = PersistenceController(inMemory: true)
+        let session = RecordingSession(context: persistence.container.viewContext)
+        session.id = UUID()
+        session.deviceId = "unknown"
+        session.deviceName = "unknown"
+        session.startTime = Date()
+        session.audioFilePath = copyURL.path
+        let recovery = CrashRecoveryManager(audioFileConverter: AudioFileConverter())
+        let finalURL = try #require(
+            await recovery.recoverAndConvertRecording(session: session, rawURL: copyURL, in: directory)
+        )
+        let recovered = try AVAudioFile(forReading: finalURL).length
+        #expect(recovered > 0 && recovered <= AVAudioFramePosition(frames))
+        #expect(session.transcript?.duration == Double(recovered) / 16_000)
+
+        // A finished file is not touched.
+        let before = try Data(contentsOf: finalURL)
+        #expect(await CrashRecoveryManager.repairUnfinishedWAVHeader(at: finalURL) == false)
+        #expect(try Data(contentsOf: finalURL) == before)
+        withExtendedLifetime(file) {}
+    }
+
+    @Test func finishedEmptyWAVIsLeftAlone() async throws {
+        let directory = try makeTemporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let url = directory.appendingPathComponent("empty.wav")
+        func uint32(_ value: UInt32) -> Data { withUnsafeBytes(of: value.littleEndian) { Data($0) } }
+        // 16 kHz, 16-bit mono; no sound, then a 64-byte LIST chunk.
+        let format = Data([1, 0, 1, 0]) + uint32(16_000) + uint32(32_000) + Data([2, 0, 16, 0])
+        let chunks = Data("WAVEfmt ".utf8) + uint32(16) + format + Data("data".utf8) + uint32(0)
+            + Data("LIST".utf8) + uint32(64) + Data(repeating: 0x58, count: 64)
+        let wav = Data("RIFF".utf8) + uint32(UInt32(chunks.count)) + chunks
+        try wav.write(to: url)
+        #expect(await CrashRecoveryManager.repairUnfinishedWAVHeader(at: url) == false)
+        #expect(try Data(contentsOf: url) == wav)
     }
 
     @MainActor

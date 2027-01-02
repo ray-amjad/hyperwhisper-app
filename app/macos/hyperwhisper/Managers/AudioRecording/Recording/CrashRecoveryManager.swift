@@ -791,6 +791,72 @@ class CrashRecoveryManager {
 
     // MARK: - Recovery
 
+    /// Writes the real length into a WAV the app never closed.
+    ///
+    /// `AVAudioFile` fills in the sizes only when it closes the file. After a quit
+    /// while recording, the sound is on disk but the `data` chunk still says 0 bytes:
+    /// the file opens, lasts 0 seconds, and every retry of it fails. Only that one
+    /// case is changed: a `data` chunk of size 0 with sound after it.
+    ///
+    /// Returns true when the header was changed.
+    @discardableResult
+    nonisolated static func repairUnfinishedWAVHeader(at url: URL) async -> Bool {
+        await Task.detached(priority: .userInitiated) { () -> Bool in
+            guard let handle = try? FileHandle(forUpdating: url) else { return false }
+            defer { try? handle.close() }
+            do {
+                func read(_ count: Int, at offset: UInt64) throws -> [UInt8]? {
+                    try handle.seek(toOffset: offset)
+                    guard let data = try handle.read(upToCount: count), data.count == count else { return nil }
+                    return [UInt8](data)
+                }
+                func uint32(_ bytes: ArraySlice<UInt8>) -> UInt32 {
+                    bytes.reversed().reduce(0) { $0 << 8 | UInt32($1) }
+                }
+                func write(_ value: UInt32, at offset: UInt64) throws {
+                    try handle.seek(toOffset: offset)
+                    try handle.write(contentsOf: withUnsafeBytes(of: value.littleEndian) { Data($0) })
+                }
+
+                let fileSize = try handle.seekToEnd()
+                guard let riff = try read(12, at: 0),
+                      Array(riff[0..<4]) == Array("RIFF".utf8),
+                      Array(riff[8..<12]) == Array("WAVE".utf8) else { return false }
+
+                var offset: UInt64 = 12
+                var frameSize: UInt64 = 0
+                while let chunk = try read(8, at: offset) {
+                    let size = UInt64(uint32(chunk[4..<8]))
+                    let body = offset + 8
+                    switch Array(chunk[0..<4]) {
+                    case Array("fmt ".utf8):
+                        guard let format = try read(16, at: body) else { return false }
+                        frameSize = UInt64(format[12]) | UInt64(format[13]) << 8
+                    case Array("data".utf8):
+                        // The RIFF size of an unfinished file ends here too. When it reaches
+                        // further, the rest is other chunks of a finished, empty file.
+                        guard size == 0, UInt64(uint32(riff[4..<8])) + 8 <= body,
+                              frameSize > 0, fileSize > body else { return false }
+                        let dataSize = (fileSize - body) / frameSize * frameSize
+                        guard dataSize > 0,
+                              let newDataSize = UInt32(exactly: dataSize),
+                              let newRiffSize = UInt32(exactly: body + dataSize - 8) else { return false }
+                        try write(newDataSize, at: offset + 4)
+                        try write(newRiffSize, at: 4)
+                        return true
+                    default:
+                        break
+                    }
+                    // Chunks start on an even byte.
+                    offset = body + size + (size & 1)
+                }
+                return false
+            } catch {
+                return false
+            }
+        }.value
+    }
+
     /// Recover an orphaned WAV recording
     ///
     /// **What This Does:**
@@ -831,6 +897,8 @@ class CrashRecoveryManager {
 
         // Ensure recordings directory exists
         try? fm.createDirectory(at: recordingsDir, withIntermediateDirectories: true)
+
+        await Self.repairUnfinishedWAVHeader(at: rawURL)
 
         do {
             // Get audio info from source file
