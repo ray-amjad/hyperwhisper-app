@@ -57,6 +57,32 @@
   <data name="linux.modes.provider.manageInLibrary" xml:space="preserve">
     <value>Gestiona a la biblioteca →</value>
   </data>
+  <data name="linux.models.delete.inUse.title" xml:space="preserve">
+    <value>No es pot eliminar el model</value>
+  </data>
+  <data name="linux.models.delete.inUse.voice" xml:space="preserve">
+    <value>Aquest model no es pot eliminar perquè és usat per:
+
+{0}
+
+Actualitza aquests modes per utilitzar un model diferent abans d'eliminar-lo.</value>
+  </data>
+  <data name="linux.models.delete.inUse.cleanup" xml:space="preserve">
+    <value>Aquest model local s'utilitza actualment per al postprocessament per:
+
+{0}
+
+Edita aquests modes per seleccionar un model diferent abans de eliminar-lo.</value>
+  </data>
+  <data name="linux.models.delete.inUse.localApi" xml:space="preserve">
+    <value>Una sol·licitud de la Local API està utilitzant aquest model ara mateix. Torna-ho a provar quan acabi.</value>
+  </data>
+  <data name="linux.models.delete.inUse.mode" xml:space="preserve">
+    <value>• {0}</value>
+  </data>
+  <data name="linux.models.delete.inUse.unnamed" xml:space="preserve">
+    <value>Desconegut</value>
+  </data>
   <data name="linux.modes.provider.needsKey" xml:space="preserve">
     <value>El {0} necessita una clau vàlida.</value>
   </data>

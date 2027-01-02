@@ -57,6 +57,32 @@
   <data name="linux.modes.provider.manageInLibrary" xml:space="preserve">
     <value>在库中管理 →</value>
   </data>
+  <data name="linux.models.delete.inUse.title" xml:space="preserve">
+    <value>无法删除模型</value>
+  </data>
+  <data name="linux.models.delete.inUse.voice" xml:space="preserve">
+    <value>此模型无法删除，因为它正在被以下模式使用：
+
+{0}
+
+请先将这些模式更新为使用其他模型，然后再删除。</value>
+  </data>
+  <data name="linux.models.delete.inUse.cleanup" xml:space="preserve">
+    <value>此本地模型当前正被以下功能用于后处理：
+
+{0}
+
+请先编辑这些模式以选择其他模型，再将其移除。</value>
+  </data>
+  <data name="linux.models.delete.inUse.localApi" xml:space="preserve">
+    <value>一个 Local API 请求正在使用此模型。请在它完成后重试。</value>
+  </data>
+  <data name="linux.models.delete.inUse.mode" xml:space="preserve">
+    <value>• {0}</value>
+  </data>
+  <data name="linux.models.delete.inUse.unnamed" xml:space="preserve">
+    <value>未知</value>
+  </data>
   <data name="linux.modes.provider.needsKey" xml:space="preserve">
     <value>{0} 需要一个有效的密钥。</value>
   </data>

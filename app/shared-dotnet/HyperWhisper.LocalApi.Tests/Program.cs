@@ -55,6 +55,7 @@ var tests = new (string Name, Func<Task> Run)[]
     ,("host options validate eagerly", HostOptionsValidation)
     ,("application backend resolves modes and vocabulary", ApplicationBackendModeRouting)
     ,("recording toggle records with the selected mode", ApplicationBackendToggleUsesSelectedMode)
+    ,("a running /transcribe request holds its model, and lets go however it ends", TranscribeHoldsItsModel)
     ,("application backend validates mode catalogs", ApplicationBackendModeValidation)
     ,("mode wire contract matches the shared core", ApplicationBackendModeContract)
     ,("/transcribe runs the deterministic text passes", ApplicationBackendTextPasses)
@@ -1992,6 +1993,35 @@ static async Task PortableTranscriptionFailuresReachTheWire()
 // The selected mode now wins; a selection that names no saved mode, or none at
 // all, still falls back to `IsDefault`. A `/transcribe` upload with no mode id
 // is not a recording and keeps `IsDefault`.
+static async Task TranscribeHoldsItsModel()
+{
+    using var paths = new TempPaths();
+    var database = new ApplicationDb(paths);
+    await using (var context = database.CreateContext()) await context.Database.EnsureCreatedAsync();
+    var history = new HistoryRepository(database);
+    var inFlight = new LocalApiInFlightModes();
+    foreach (var (end, engine) in new (Func<PortableTranscriptionResult>, string?)[]
+    {
+        (() => PortableTranscriptionResult.Success("done", "Test"), "whisper"),
+        (() => PortableTranscriptionResult.Failed(PortableTranscriptionErrorCode.TranscriptionFailed, "failed", "Test"), "whisper"),
+        (() => throw new OperationCanceledException(), "whisper"),
+        // No engine and no saved mode: the request runs the default local model.
+        (() => PortableTranscriptionResult.Success("done", "Test"), null),
+    })
+    {
+        IReadOnlyList<HyperWhisper.Data.Entities.Mode> during = [];
+        var transcriber = new CallbackTranscriber(() => { during = inFlight.Current; return end(); });
+        using var workflow = new TranscriptionWorkflow(new NoRecorder(), new NoDevices(), transcriber, history);
+        var backend = new ApplicationLocalApiBackend(new ModeRepository(database), history, workflow, new EmptyCatalog(),
+            new DiskPrivateFiles(), paths, "1.0", inFlightModes: inFlight);
+        try { _ = await backend.TranscribeAsync(new("a.wav", "audio/wav", new byte[] { 1, 2 }, null, engine, engine is null ? null : "tiny", "en"), CancellationToken.None); }
+        catch (Exception ex) when (ex is LocalApiFailureException or OperationCanceledException) { }
+        Assert(during is [{ ProviderType: "local" } mode] && mode.ModelType == (engine is null ? null : "tiny"),
+            $"the running request was not registered with its model: {during.Count}");
+        Assert(inFlight.Current.Count == 0, "a finished request still holds its model");
+    }
+}
+
 static async Task ApplicationBackendToggleUsesSelectedMode()
 {
     using var paths = new TempPaths();
@@ -3923,6 +3953,13 @@ sealed class UnavailableTranscriber : IRecordedAudioTranscriber
     public TranscriptionBackendCapability Capability { get; } = new(false, "Unavailable", "Not configured");
     public Task<PortableTranscriptionResult> TranscribeAsync(string audioPath, string? language, CancellationToken cancellationToken = default)
         => Task.FromResult(PortableTranscriptionResult.Failed(PortableTranscriptionErrorCode.BackendUnavailable, "Not configured"));
+}
+
+sealed class CallbackTranscriber(Func<PortableTranscriptionResult> run) : IRecordedAudioTranscriber
+{
+    public TranscriptionBackendCapability Capability { get; } = new(true, "Callback");
+    public Task<PortableTranscriptionResult> TranscribeAsync(string audioPath, string? language, CancellationToken cancellationToken = default)
+        => Task.FromResult(run());
 }
 
 sealed class StaticTranscriber(bool success) : IRecordedAudioTranscriber

@@ -57,6 +57,32 @@
   <data name="linux.modes.provider.manageInLibrary" xml:space="preserve">
     <value>Управление в библиотеката →</value>
   </data>
+  <data name="linux.models.delete.inUse.title" xml:space="preserve">
+    <value>Моделът не може да бъде изтрит</value>
+  </data>
+  <data name="linux.models.delete.inUse.voice" xml:space="preserve">
+    <value>Този модел не може да бъде изтрит, защото се използва от:
+
+{0}
+
+Актуализирайте тези режими, за да използват различен модел, преди да изтриете.</value>
+  </data>
+  <data name="linux.models.delete.inUse.cleanup" xml:space="preserve">
+    <value>Този локален модел в момента се използва за последваща обработка от:
+
+{0}
+
+Редактирайте тези режими, за да изберете друг модел преди да го премахнете.</value>
+  </data>
+  <data name="linux.models.delete.inUse.localApi" xml:space="preserve">
+    <value>Заявка към Local API използва този модел в момента. Опитайте отново, когато приключи.</value>
+  </data>
+  <data name="linux.models.delete.inUse.mode" xml:space="preserve">
+    <value>• {0}</value>
+  </data>
+  <data name="linux.models.delete.inUse.unnamed" xml:space="preserve">
+    <value>Неизвестен</value>
+  </data>
   <data name="linux.modes.provider.needsKey" xml:space="preserve">
     <value>{0} изисква работещ ключ.</value>
   </data>

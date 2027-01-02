@@ -57,6 +57,32 @@
   <data name="linux.modes.provider.manageInLibrary" xml:space="preserve">
     <value>Управљај у библиотеци →</value>
   </data>
+  <data name="linux.models.delete.inUse.title" xml:space="preserve">
+    <value>Не Могу Обрисати Модел</value>
+  </data>
+  <data name="linux.models.delete.inUse.voice" xml:space="preserve">
+    <value>Ovaj model ne može biti obrisan jer ga koriste:
+
+{0}
+
+Pre brisanja ažurirajte ove režime da koriste drugi model.</value>
+  </data>
+  <data name="linux.models.delete.inUse.cleanup" xml:space="preserve">
+    <value>Овај локални модел се тренутно користи за пост-обраду од стране:
+
+{0}
+
+Уреди те режиме да би одабрао другачији модел пре уклањања.</value>
+  </data>
+  <data name="linux.models.delete.inUse.localApi" xml:space="preserve">
+    <value>Захтев Local API-ја тренутно користи овај модел. Покушајте поново када се заврши.</value>
+  </data>
+  <data name="linux.models.delete.inUse.mode" xml:space="preserve">
+    <value>• {0}</value>
+  </data>
+  <data name="linux.models.delete.inUse.unnamed" xml:space="preserve">
+    <value>Непознато</value>
+  </data>
   <data name="linux.modes.provider.needsKey" xml:space="preserve">
     <value>{0} захтева функционалан кључ.</value>
   </data>

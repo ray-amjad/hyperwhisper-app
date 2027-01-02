@@ -57,6 +57,32 @@
   <data name="linux.modes.provider.manageInLibrary" xml:space="preserve">
     <value>إدارة في المكتبة ←</value>
   </data>
+  <data name="linux.models.delete.inUse.title" xml:space="preserve">
+    <value>لا يمكن حذف النموذج</value>
+  </data>
+  <data name="linux.models.delete.inUse.voice" xml:space="preserve">
+    <value>لا يمكن حذف هذا النموذج لأنه مستخدم من قِبَل:
+
+{0}
+
+قم بتحديث هذه الأوضاع لاستخدام نموذج مختلف قبل الحذف.</value>
+  </data>
+  <data name="linux.models.delete.inUse.cleanup" xml:space="preserve">
+    <value>هذا النموذج المحلي يُستخدم حالياً للمعالجة اللاحقة بواسطة:
+
+{0}
+
+قم بتحرير تلك الأوضاع لاختيار نموذج مختلف قبل إزالته.</value>
+  </data>
+  <data name="linux.models.delete.inUse.localApi" xml:space="preserve">
+    <value>يستخدم طلب من واجهة Local API هذا النموذج الآن. حاول مرة أخرى عند انتهائه.</value>
+  </data>
+  <data name="linux.models.delete.inUse.mode" xml:space="preserve">
+    <value>• {0}</value>
+  </data>
+  <data name="linux.models.delete.inUse.unnamed" xml:space="preserve">
+    <value>غير معروف</value>
+  </data>
   <data name="linux.modes.provider.needsKey" xml:space="preserve">
     <value>يحتاج {0} إلى مفتاح صالح.</value>
   </data>

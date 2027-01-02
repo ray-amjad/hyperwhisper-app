@@ -57,6 +57,32 @@
   <data name="linux.modes.provider.manageInLibrary" xml:space="preserve">
     <value>Stjórna í safninu →</value>
   </data>
+  <data name="linux.models.delete.inUse.title" xml:space="preserve">
+    <value>Get ekki eytt líkani</value>
+  </data>
+  <data name="linux.models.delete.inUse.voice" xml:space="preserve">
+    <value>Ekki er hægt að eyða þessu líkani vegna þess að það er notað af:
+
+{0}
+
+Upperfærðu þessar stillingar til að nota annað líkan áður en þú eyðir.</value>
+  </data>
+  <data name="linux.models.delete.inUse.cleanup" xml:space="preserve">
+    <value>Þetta staðbundna líkan er notað í aukavinnslu af:
+
+{0}
+
+Breyttu þessum stillingum til að velja annað líkan áður en þú fjarlægir það.</value>
+  </data>
+  <data name="linux.models.delete.inUse.localApi" xml:space="preserve">
+    <value>Local API-beiðni er að nota þetta líkan núna. Reyndu aftur þegar henni lýkur.</value>
+  </data>
+  <data name="linux.models.delete.inUse.mode" xml:space="preserve">
+    <value>• {0}</value>
+  </data>
+  <data name="linux.models.delete.inUse.unnamed" xml:space="preserve">
+    <value>Óþekkt</value>
+  </data>
   <data name="linux.modes.provider.needsKey" xml:space="preserve">
     <value>{0} þarf virkan lykil.</value>
   </data>

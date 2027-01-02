@@ -85,6 +85,7 @@ public sealed partial class ApplicationLocalApiBackend : ILocalApiBackend
     private readonly Func<CancellationToken, Task<PortableTranscriptionResult>?>? _stopAppRecording;
     private readonly Func<CancellationToken, Task?>? _cancelAppRecording;
     private readonly Action? _modesChanged;
+    private readonly LocalApiInFlightModes? _inFlightModes;
     private readonly string _recordingsDirectory;
     private readonly string _appVersion;
     private readonly SemaphoreSlim _recordingToggle = new(1, 1);
@@ -105,7 +106,8 @@ public sealed partial class ApplicationLocalApiBackend : ILocalApiBackend
         Func<Guid?>? selectedModeId = null,
         Action? modesChanged = null,
         Func<CancellationToken, Task<PortableTranscriptionResult>?>? stopAppRecording = null,
-        Func<CancellationToken, Task?>? cancelAppRecording = null)
+        Func<CancellationToken, Task?>? cancelAppRecording = null,
+        LocalApiInFlightModes? inFlightModes = null)
     {
         _modes = modes ?? throw new ArgumentNullException(nameof(modes));
         _history = history ?? throw new ArgumentNullException(nameof(history));
@@ -134,6 +136,8 @@ public sealed partial class ApplicationLocalApiBackend : ILocalApiBackend
         // mode list it holds in memory (issue #3000). Only the Linux head supplies it; Windows
         // reloads through ModeService.ModeChanged.
         _modesChanged = modesChanged;
+        // Read by the Linux Model Library before it deletes a model.
+        _inFlightModes = inFlightModes;
     }
 
     public ValueTask<HealthSnapshot> GetHealthAsync(CancellationToken cancellationToken)

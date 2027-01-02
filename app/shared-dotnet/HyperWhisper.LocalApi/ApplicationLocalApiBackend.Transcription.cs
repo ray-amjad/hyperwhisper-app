@@ -90,6 +90,7 @@ public sealed partial class ApplicationLocalApiBackend
         var localParakeet = IsLocalParakeet(mode);
         if (localParakeet && ParakeetDaemonTranscriber.FindModel(mode!.LocalParakeetModel) is null)
             throw LocalApiFailureException.ParakeetModelNotFound(mode.LocalParakeetModel?.Trim() ?? string.Empty);
+        using var inFlight = _inFlightModes?.Begin(mode);
         var convert = _audioImport is not null && localParakeet && !IsWave(upload.Content.Span);
         var extension = Path.GetExtension(upload.FileName);
         if (extension.Length > 12 || extension.Any(ch => !char.IsAsciiLetterOrDigit(ch) && ch != '.')) extension = ".audio";

@@ -48,6 +48,10 @@ internal sealed class LinuxPostProcessingRouter : ITranscriptionPostProcessor, I
         return result;
     }
 
+    /// <summary>True when the mode's clean-up is on and runs on this computer.</summary>
+    internal static bool RunsLocally(Mode mode) => mode.PostProcessingMode == 2
+        && string.Equals(mode.PostProcessingProvider, "local_llm", StringComparison.OrdinalIgnoreCase);
+
     private async Task<PortablePostProcessingResult> ProcessProviderAsync(
         string transcript,
         Mode mode,
@@ -55,8 +59,7 @@ internal sealed class LinuxPostProcessingRouter : ITranscriptionPostProcessor, I
         Guid? recordingId,
         CancellationToken cancellationToken)
     {
-        if (mode.PostProcessingMode == 2
-            && string.Equals(mode.PostProcessingProvider, "local_llm", StringComparison.OrdinalIgnoreCase))
+        if (RunsLocally(mode))
             return await _local.ProcessAsync(transcript, mode, applicationContext, cancellationToken).ConfigureAwait(false);
         if (mode.PostProcessingMode != 1 || !TryResolveProvider(mode.PostProcessingProvider, out var provider, out var endpointId))
             return PortablePostProcessingResult.Skipped(transcript);

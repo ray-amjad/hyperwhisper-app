@@ -57,6 +57,32 @@
   <data name="linux.modes.provider.manageInLibrary" xml:space="preserve">
     <value>Urus dalam Pustaka →</value>
   </data>
+  <data name="linux.models.delete.inUse.title" xml:space="preserve">
+    <value>Tidak Boleh Padam Model</value>
+  </data>
+  <data name="linux.models.delete.inUse.voice" xml:space="preserve">
+    <value>Model ini tidak boleh dipadamkan kerana ia digunakan oleh:
+
+{0}
+
+Kemas kini mod-mod ini untuk menggunakan model yang berbeza sebelum memadam.</value>
+  </data>
+  <data name="linux.models.delete.inUse.cleanup" xml:space="preserve">
+    <value>Model tempatan ini sedang digunakan untuk pasca-pemprosesan oleh:
+
+{0}
+
+Edit mod tersebut untuk memilih model yang berbeza sebelum mengalihkannya.</value>
+  </data>
+  <data name="linux.models.delete.inUse.localApi" xml:space="preserve">
+    <value>Permintaan Local API sedang menggunakan model ini. Cuba lagi apabila ia selesai.</value>
+  </data>
+  <data name="linux.models.delete.inUse.mode" xml:space="preserve">
+    <value>• {0}</value>
+  </data>
+  <data name="linux.models.delete.inUse.unnamed" xml:space="preserve">
+    <value>Tidak Diketahui</value>
+  </data>
   <data name="linux.modes.provider.needsKey" xml:space="preserve">
     <value>{0} memerlukan kunci yang berfungsi.</value>
   </data>

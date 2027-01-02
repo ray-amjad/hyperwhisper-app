@@ -57,6 +57,32 @@
   <data name="linux.modes.provider.manageInLibrary" xml:space="preserve">
     <value>Керувати в бібліотеці →</value>
   </data>
+  <data name="linux.models.delete.inUse.title" xml:space="preserve">
+    <value>Не вдалося видалити модель</value>
+  </data>
+  <data name="linux.models.delete.inUse.voice" xml:space="preserve">
+    <value>Цю модель неможливо видалити, оскільки вона використовується в:
+
+{0}
+
+Перед видаленням оновіть ці режими, щоб вони використовували іншу модель.</value>
+  </data>
+  <data name="linux.models.delete.inUse.cleanup" xml:space="preserve">
+    <value>Ця локальна модель наразі використовується для постобробки:
+
+{0}
+
+Відредагуйте ці режими, щоб вибрати іншу модель перед видаленням.</value>
+  </data>
+  <data name="linux.models.delete.inUse.localApi" xml:space="preserve">
+    <value>Цю модель зараз використовує запит Local API. Спробуйте ще раз, коли він завершиться.</value>
+  </data>
+  <data name="linux.models.delete.inUse.mode" xml:space="preserve">
+    <value>• {0}</value>
+  </data>
+  <data name="linux.models.delete.inUse.unnamed" xml:space="preserve">
+    <value>Невідомо</value>
+  </data>
   <data name="linux.modes.provider.needsKey" xml:space="preserve">
     <value>Для {0} потрібен робочий ключ.</value>
   </data>

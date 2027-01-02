@@ -57,6 +57,32 @@
   <data name="linux.modes.provider.manageInLibrary" xml:space="preserve">
     <value>Kütüphanede Yönet →</value>
   </data>
+  <data name="linux.models.delete.inUse.title" xml:space="preserve">
+    <value>Model Silinemez</value>
+  </data>
+  <data name="linux.models.delete.inUse.voice" xml:space="preserve">
+    <value>Bu model kullanımda olduğu için silinemez:
+
+{0}
+
+Silmeden önce bu modları farklı bir model kullanacak şekilde güncelleyin.</value>
+  </data>
+  <data name="linux.models.delete.inUse.cleanup" xml:space="preserve">
+    <value>Bu yerel model şu anda şunlar tarafından son işleme için kullanılıyor:
+
+{0}
+
+Kaldırmadan önce farklı bir model seçmek için o modları düzenleyin.</value>
+  </data>
+  <data name="linux.models.delete.inUse.localApi" xml:space="preserve">
+    <value>Bir Local API isteği şu anda bu modeli kullanıyor. İstek bittiğinde tekrar deneyin.</value>
+  </data>
+  <data name="linux.models.delete.inUse.mode" xml:space="preserve">
+    <value>• {0}</value>
+  </data>
+  <data name="linux.models.delete.inUse.unnamed" xml:space="preserve">
+    <value>Bilinmiyor</value>
+  </data>
   <data name="linux.modes.provider.needsKey" xml:space="preserve">
     <value>{0} çalışan bir anahtar gerektiriyor.</value>
   </data>

@@ -192,11 +192,13 @@ internal sealed class LinuxLocalApiCapabilityCatalog(
 
 internal sealed class LinuxLocalApiPostProcessor(
     ITranscriptionPostProcessor processor,
-    ModeRepository modes) : ILocalApiPostProcessor
+    ModeRepository modes,
+    LocalApiInFlightModes? inFlightModes = null) : ILocalApiPostProcessor
 {
     public async ValueTask<PostProcessResult> ProcessAsync(PostProcessRequest request, CancellationToken cancellationToken)
     {
         var mode = await BuildWorkingModeAsync(request, cancellationToken).ConfigureAwait(false);
+        using var inFlight = inFlightModes?.Begin(mode);
         var started = Stopwatch.GetTimestamp();
         var result = await processor.ProcessAsync(
             request.Text, mode, request.ApplicationContext?.ToSnapshot(), cancellationToken);
