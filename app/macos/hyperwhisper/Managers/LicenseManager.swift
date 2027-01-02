@@ -22,6 +22,81 @@
 import Foundation
 import SwiftUI
 
+/// The web page that sells credits. Its address names the account by the reference the
+/// website gives for it, never by the account key. Windows counterparts:
+/// `LicenseManager.BuildAccountCreditsUrl` and `LicenseNetworkService.GetAccountReferenceAsync`.
+enum CreditsPage {
+    /// What the page expects when the account's reference could not be read.
+    static let unknownAccount = "unknown"
+
+    /// Limit for the whole reference request. The user waits for it after the click.
+    static let referenceTimeout: TimeInterval = 4
+
+    /// The page for a licensed user. Anything but a UUID opens it for an unknown account.
+    static func accountURL(reference: String?) -> URL? {
+        url(name: "account", value: reference.flatMap(accepted) ?? unknownAccount)
+    }
+
+    /// The page for a guest.
+    static func guestURL(deviceID: String) -> URL? {
+        url(name: "device_id", value: deviceID)
+    }
+
+    /// The request that asks for the reference. Nil for text that cannot be a key:
+    /// it is not a legal header value either.
+    static func referenceRequest(licenseKey: String) -> URLRequest? {
+        guard LicenseKeyFormat.isPlausible(licenseKey),
+              var request = NetworkConfig.createRequest(
+                for: NetworkConfig.licenseCreditsEndpoint,
+                method: "GET",
+                timeout: referenceTimeout
+              ) else { return nil }
+        request.setValue(
+            "Bearer \(LicenseKeyFormat.normalized(licenseKey))",
+            forHTTPHeaderField: "Authorization"
+        )
+        return request
+    }
+
+    /// The `account_ref` of a 200 reply, or nil.
+    static func reference(in data: Data, response: URLResponse) -> String? {
+        guard (response as? HTTPURLResponse)?.statusCode == 200 else { return nil }
+        return (try? JSONDecoder().decode(Reply.self, from: data))?.accountRef
+    }
+
+    static func makeSessionConfiguration() -> URLSessionConfiguration {
+        let config = URLSessionConfiguration.credentialBearing
+        config.timeoutIntervalForRequest = referenceTimeout
+        config.timeoutIntervalForResource = referenceTimeout
+        return config
+    }
+
+    /// Built on the first click; a redirect never carries the account key.
+    static let session = URLSession(
+        configuration: makeSessionConfiguration(),
+        delegate: AccountKeyRedirectGuard(),
+        delegateQueue: nil
+    )
+
+    private struct Reply: Decodable {
+        let accountRef: String?
+
+        enum CodingKeys: String, CodingKey {
+            case accountRef = "account_ref"
+        }
+    }
+
+    private static func accepted(_ reference: String) -> String? {
+        reference.utf8.count == 36 && UUID(uuidString: reference) != nil ? reference : nil
+    }
+
+    private static func url(name: String, value: String) -> URL? {
+        var components = URLComponents(string: "\(NetworkConfig.baseURL)/credits")
+        components?.queryItems = [URLQueryItem(name: name, value: value)]
+        return components?.url
+    }
+}
+
 /// Orchestrates license operations and maintains UI state.
 /// @MainActor because it updates @Published properties for SwiftUI.
 @MainActor
@@ -82,14 +157,28 @@ class LicenseManager: ObservableObject {
     /// between CI runs.
     private let notificationCenter: NotificationCenter
 
+    /// Sends the request for the account's reference. Tests pass a scripted reply.
+    private let creditsPageTransport: (URLRequest) async throws -> (Data, URLResponse)
+
+    /// Opens an address in the browser. Tests record it instead.
+    private let openURL: (URL) -> Void
+
+    /// Whether a click on "buy credits" is still being handled.
+    private var isOpeningCreditsPage = false
+
     // MARK: - Initialization
 
     init(
         networkService: (any LicenseNetworkServing)? = nil,
         loadStoredLicenseOnInit: Bool = true,
-        notificationCenter: NotificationCenter = .default
+        notificationCenter: NotificationCenter = .default,
+        creditsPageTransport: ((URLRequest) async throws -> (Data, URLResponse))? = nil,
+        openURL: ((URL) -> Void)? = nil
     ) {
         self.notificationCenter = notificationCenter
+        self.creditsPageTransport = creditsPageTransport
+            ?? { try await CreditsPage.session.data(for: $0) }
+        self.openURL = openURL ?? { url in _ = NSWorkspace.shared.open(url) }
         if let networkService {
             self.store = nil
             self.networkService = networkService
@@ -496,24 +585,45 @@ class LicenseManager: ObservableObject {
         }
     }
 
-    /// Builds the identifier-aware credits purchase URL — `/credits` tagged
-    /// with the caller's license key (licensed) or device ID (guest) so the
-    /// purchase is attributed to the right wallet. Mirrors Windows
-    /// `LicenseManager.GetCreditsPurchaseUrl()`; single source of truth for
-    /// the credits URL on macOS.
-    func creditsPurchaseURL() -> URL? {
+    /// Opens the credits purchase page in the browser, so the purchase goes to the
+    /// right wallet: a guest's page has the device ID, a licensed user's page has the
+    /// account's reference, which is asked for first. When that request fails, the
+    /// page opens for an unknown account and the website asks.
+    ///
+    /// - Returns: the work a licensed click started; nil for a guest, and for a
+    ///   second click while the first is being handled.
+    @discardableResult
+    func openCreditsPurchasePage() -> Task<Void, Never>? {
         let (identifier, isLicensed) = getTranscriptionIdentifier()
-        var components = URLComponents(string: "\(NetworkConfig.baseURL)/credits")
-        components?.queryItems = [
-            URLQueryItem(name: isLicensed ? "license_key" : "device_id", value: identifier)
-        ]
-        return components?.url
+        guard isLicensed else {
+            if let url = CreditsPage.guestURL(deviceID: identifier) { openURL(url) }
+            return nil
+        }
+        guard !isOpeningCreditsPage else { return nil }
+        isOpeningCreditsPage = true
+        return Task {
+            defer { isOpeningCreditsPage = false }
+            let reference = await accountReference(licenseKey: identifier)
+            if let url = CreditsPage.accountURL(reference: reference) { openURL(url) }
+            // A quick reply can arrive between the two halves of a double click.
+            try? await Task.sleep(for: .milliseconds(500))
+        }
     }
 
-    /// Opens the credits purchase page in the browser.
-    func openCreditsPurchasePage() {
-        if let url = creditsPurchaseURL() {
-            NSWorkspace.shared.open(url)
+    /// The website's reference for the account of `licenseKey`, or nil on any failure.
+    private func accountReference(licenseKey: String) async -> String? {
+        guard let request = CreditsPage.referenceRequest(licenseKey: licenseKey) else { return nil }
+        do {
+            let (data, response) = try await creditsPageTransport(request)
+            let reference = CreditsPage.reference(in: data, response: response)
+            if reference == nil {
+                let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+                AppLogger.network.warning("Credits page · no account reference in the reply · status=\(status, privacy: .public)")
+            }
+            return reference
+        } catch {
+            AppLogger.network.warning("Credits page · account reference request failed · error=\(AppLogger.errorSummary(error), privacy: .public)")
+            return nil
         }
     }
 

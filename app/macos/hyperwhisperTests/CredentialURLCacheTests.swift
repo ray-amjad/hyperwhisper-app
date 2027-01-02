@@ -56,12 +56,20 @@ struct CredentialURLCacheTests {
         #expect(config.timeoutIntervalForResource == 15.0)
     }
 
+    @Test func creditsPageSessionHasNoURLCacheAndALimitForTheWholeRequest() {
+        let config = CreditsPage.makeSessionConfiguration()
+        #expect(config.urlCache == nil)
+        #expect(config.timeoutIntervalForRequest == 4)
+        #expect(config.timeoutIntervalForResource == 4)
+    }
+
     // MARK: - Siblings
 
     /// Every file whose session sends the account key or a BYOK API key. The
     /// providers' sessions are `private lazy var`s, so this reads the wiring
     /// from source (see `ProductionSource` for why that is the last resort).
     static let credentialBearingSources = [
+        "app/macos/hyperwhisper/Managers/LicenseManager.swift",
         "app/macos/hyperwhisper/Managers/LicenseNetworkService.swift",
         "app/macos/hyperwhisper/Managers/HyperWhisperCloudManager.swift",
         "app/macos/hyperwhisper/Managers/CustomPostProcessingManager.swift",
