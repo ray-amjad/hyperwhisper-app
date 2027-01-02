@@ -25,6 +25,7 @@ using System;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
+using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 using HyperWhisper.Data.Entities;
@@ -429,17 +430,37 @@ public sealed class LicenseManager : INotifyPropertyChanged
     }
 
     /// <summary>
-    /// Builds the identifier-aware credits purchase URL — the same `/credits`
-    /// destination as <see cref="OpenPurchasePage()"/>, tagged with the caller's
-    /// license key (licensed) or device ID (guest) so the buy is attributed to the
-    /// right wallet. Single source of truth for the credits URL.
+    /// The credits purchase URL — the same `/credits` destination as
+    /// <see cref="OpenPurchasePage()"/>, for the right wallet: a guest's URL has the
+    /// device ID, a licensed user's URL has the account's reference, which is asked
+    /// for first. Single source of truth for the credits URL. macOS counterpart:
+    /// <c>CreditsPage</c> in LicenseManager.swift.
     /// </summary>
-    public string GetCreditsPurchaseUrl()
+    public Task<string> GetCreditsPurchaseUrlAsync()
     {
         var (identifier, isLicensed) = GetTranscriptionIdentifier();
-        var paramName = isLicensed ? "license_key" : "device_id";
-        return $"{PurchaseUrl}?{paramName}={Uri.EscapeDataString(identifier)}";
+        return CreditsPurchaseUrlAsync(identifier, isLicensed, LicenseNetworkService.Instance);
     }
+
+    internal static async Task<string> CreditsPurchaseUrlAsync(
+        string identifier, bool isLicensed, LicenseNetworkService network)
+        => isLicensed
+            ? BuildAccountCreditsUrl(await network.GetAccountReferenceAsync(identifier).ConfigureAwait(false))
+            : $"{PurchaseUrl}?device_id={Uri.EscapeDataString(identifier)}";
+
+    /// <summary>
+    /// The credits page for a licensed user. Anything but a UUID, such as the null of
+    /// a failed request, opens it for an unknown account and the website asks.
+    /// </summary>
+    internal static string BuildAccountCreditsUrl(string? reference)
+    {
+        var account = reference is not null && AccountReferencePattern.IsMatch(reference) ? reference : "unknown";
+        return $"{PurchaseUrl}?account={account}";
+    }
+
+    private static readonly Regex AccountReferencePattern = new(
+        @"\A[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}\z",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
     // =========================================================================
     // EXTERNAL LINKS

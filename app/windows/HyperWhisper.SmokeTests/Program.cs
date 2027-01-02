@@ -28238,6 +28238,95 @@ internal static class Program
             var licenceSeamPreviousContext = SynchronizationContext.Current;
             SynchronizationContext.SetSynchronizationContext(null);
 
+            const string creditsPageUrl = "https://www.hyperwhisper.com/credits";
+            const string creditsPageReference = "3f0e4c1a-0000-4000-8000-000000000042";
+
+            Run("credits page: the URL names a UUID reference, and anything else is an unknown account", () =>
+            {
+                Assert(LicenseManager.BuildAccountCreditsUrl(creditsPageReference) == $"{creditsPageUrl}?account={creditsPageReference}",
+                    "the reference is not in the URL");
+                foreach (var reference in new[]
+                {
+                    null, "", "unknown", licenceSeamProbeKey, creditsPageReference + "\n", " " + creditsPageReference,
+                    "{" + creditsPageReference + "}", creditsPageReference + "&license_key=" + licenceSeamProbeKey,
+                })
+                {
+                    var url = LicenseManager.BuildAccountCreditsUrl(reference);
+                    Assert(url == $"{creditsPageUrl}?account=unknown", $"'{reference}' gave {url}");
+                }
+            });
+
+            RunAsync("credits page: a licensed user's URL has the reference the website gave for the key", async () =>
+            {
+                var handler = new CapturingHandler
+                {
+                    Next = () => Respond(HttpStatusCode.OK, $"{{\"credits\":5,\"account_ref\":\"{creditsPageReference}\"}}")
+                };
+                using var service = new LicenseNetworkService(new HttpClient(handler));
+                var url = await LicenseManager.CreditsPurchaseUrlAsync(" " + licenceSeamProbeKey + "\r\n", isLicensed: true, service);
+
+                Assert(url == $"{creditsPageUrl}?account={creditsPageReference}", $"got {url}");
+                Assert(handler.Sends == 1, $"sent {handler.Sends} requests");
+                Assert(handler.LastRequestUri?.AbsoluteUri == "https://www.hyperwhisper.com/api/license/credits",
+                    $"asked {handler.LastRequestUri}");
+                Assert(handler.LastAuthorizationScheme == "Bearer" && handler.LastAuthorizationParameter == licenceSeamProbeKey,
+                    "the trimmed key is not in the Authorization header");
+            });
+
+            RunAsync("credits page: no usable reference gives the URL for an unknown account", async () =>
+            {
+                // A website without the field, a wrong field, a refusal, a page that is not JSON.
+                foreach (var (status, body) in new[]
+                {
+                    (HttpStatusCode.OK, "{\"credits\":5}"),
+                    (HttpStatusCode.OK, "{\"account_ref\":null}"),
+                    (HttpStatusCode.OK, "{\"account_ref\":42}"),
+                    (HttpStatusCode.OK, $"{{\"account_ref\":\"{licenceSeamProbeKey}\"}}"),
+                    (HttpStatusCode.OK, "<html><body>Please log in to Hotel WiFi</body></html>"),
+                    (HttpStatusCode.OK, ""),
+                    (HttpStatusCode.BadRequest, "{\"error\":\"License key not found\"}"),
+                    (HttpStatusCode.InternalServerError, $"{{\"account_ref\":\"{creditsPageReference}\"}}"),
+                })
+                {
+                    using var service = new LicenseNetworkService(
+                        new HttpClient(new CapturingHandler { Next = () => Respond(status, body) }));
+                    var url = await LicenseManager.CreditsPurchaseUrlAsync(licenceSeamProbeKey, isLicensed: true, service);
+                    Assert(url == $"{creditsPageUrl}?account=unknown", $"{(int)status} '{body}' gave {url}");
+                }
+
+                using var offline = new LicenseNetworkService(
+                    new HttpClient(new CapturingHandler { Next = () => throw new HttpRequestException("offline") }));
+                var offlineUrl = await LicenseManager.CreditsPurchaseUrlAsync(licenceSeamProbeKey, isLicensed: true, offline);
+                Assert(offlineUrl == $"{creditsPageUrl}?account=unknown", $"a network error gave {offlineUrl}");
+            });
+
+            RunAsync("credits page: a website that does not answer is given up after about 4 seconds", async () =>
+            {
+                var handler = new LicenceSeamReplyHandler(async token =>
+                {
+                    await Task.Delay(Timeout.Infinite, token);
+                    return new HttpResponseMessage(HttpStatusCode.OK);
+                });
+                using var service = new LicenseNetworkService(new HttpClient(handler));
+                var waited = System.Diagnostics.Stopwatch.StartNew();
+                var url = await LicenseManager.CreditsPurchaseUrlAsync(licenceSeamProbeKey, isLicensed: true, service);
+
+                Assert(url == $"{creditsPageUrl}?account=unknown", $"got {url}");
+                Assert(waited.Elapsed < TimeSpan.FromSeconds(8), $"waited {waited.Elapsed}");
+            });
+
+            RunAsync("credits page: a guest's URL has the device id, and text that cannot be a key sends nothing", async () =>
+            {
+                var handler = new CapturingHandler();
+                using var service = new LicenseNetworkService(new HttpClient(handler));
+
+                var guest = await LicenseManager.CreditsPurchaseUrlAsync("device 1", isLicensed: false, service);
+                Assert(guest == $"{creditsPageUrl}?device_id=device%201", $"got {guest}");
+                var bad = await LicenseManager.CreditsPurchaseUrlAsync("bad\r\nX-Other: 1", isLicensed: true, service);
+                Assert(bad == $"{creditsPageUrl}?account=unknown", $"got {bad}");
+                Assert(handler.Sends == 0, $"sent {handler.Sends} requests");
+            });
+
             RunAsync("probe: a 429 reports unavailable, not an invalid key", async () =>
             {
                 var handler = new LicenceSeamReplyHandler(HttpStatusCode.TooManyRequests, "{\"valid\":false,\"error\":\"rate limited\"}");

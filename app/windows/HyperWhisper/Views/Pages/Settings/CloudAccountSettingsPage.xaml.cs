@@ -30,6 +30,7 @@ public partial class CloudAccountSettingsPage : Page
     private const string CheckGlyph = "\uE73E";  // CheckMark — brief copy confirmation
 
     private bool _keyRevealed;
+    private bool _isOpeningCreditsPage;
 
     public CloudAccountSettingsPage()
     {
@@ -357,19 +358,27 @@ public partial class CloudAccountSettingsPage : Page
         await FetchAndDisplayCreditsAsync(forceRefresh: true);
     }
 
-    private void CreditsAddCredits_Click(object sender, RoutedEventArgs e)
+    private async void CreditsAddCredits_Click(object sender, RoutedEventArgs e)
     {
-        var url = LicenseManager.Instance.GetCreditsPurchaseUrl();
+        // A licensed user's URL needs a request first, so a second click can land meanwhile.
+        if (_isOpeningCreditsPage)
+        {
+            return;
+        }
 
+        _isOpeningCreditsPage = true;
         LoggingService.Info("CloudAccountSettingsPage: Opening credits purchase page");
 
         try
         {
+            var url = await LicenseManager.Instance.GetCreditsPurchaseUrlAsync();
             Process.Start(new ProcessStartInfo
             {
                 FileName = url,
                 UseShellExecute = true
             });
+            // A quick reply can arrive between the two halves of a double click.
+            await Task.Delay(500);
         }
         catch (Exception ex)
         {
@@ -379,6 +388,10 @@ public partial class CloudAccountSettingsPage : Page
                 Loc.S("common.error"),
                 MessageBoxButton.OK,
                 MessageBoxImage.Error);
+        }
+        finally
+        {
+            _isOpeningCreditsPage = false;
         }
     }
 

@@ -40,12 +40,14 @@
 using System;
 using System.Collections.Generic;
 using System.Net.Http;
+using System.Net.Http.Headers;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Threading;
 using System.Threading.Tasks;
 using HyperWhisper.Models;
 using uniffi.hyperwhisper_core;
+using AccountKeyFormat = HyperWhisper.CloudAccount.AccountKeyFormat;
 
 namespace HyperWhisper.Services;
 
@@ -64,6 +66,17 @@ public sealed class LicenseNetworkService : IDisposable
     /// Timeout for license validation requests (10 seconds).
     /// </summary>
     private const int ValidationTimeoutSeconds = 10;
+
+    /// <summary>
+    /// Limit for the whole account-reference request. The user waits for it after
+    /// the click on "buy credits".
+    /// </summary>
+    private const int AccountReferenceTimeoutSeconds = 4;
+
+    /// <summary>
+    /// The website's balance endpoint, read for the account's reference.
+    /// </summary>
+    private const string LicenseCreditsUrl = "https://www.hyperwhisper.com/api/license/credits";
 
     // =========================================================================
     // SINGLETON INSTANCE
@@ -382,6 +395,51 @@ public sealed class LicenseNetworkService : IDisposable
             LoggingService.Warn($"LicenseNetworkService: Probe failed - {ex.Message}");
             return LicenseValidationResult.Failed(ProbeUnavailableMessage);
         }
+    }
+
+    /// <summary>
+    /// Asks the website for the reference that names this key's account in the
+    /// address of the credits page (<c>account_ref</c>). Returns it as received, or
+    /// null on any failure: a refusal, a timeout, or a reply without the field.
+    /// The key goes in the Authorization header, which HttpClient drops on a redirect.
+    /// </summary>
+    internal async Task<string?> GetAccountReferenceAsync(string licenseKey)
+    {
+        // Text that cannot be a key is not a legal header value either.
+        if (!AccountKeyFormat.IsPlausible(licenseKey))
+        {
+            LoggingService.Warn("LicenseNetworkService: No account reference, the stored text cannot be a key");
+            return null;
+        }
+
+        try
+        {
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(AccountReferenceTimeoutSeconds));
+            using var request = new HttpRequestMessage(System.Net.Http.HttpMethod.Get, LicenseCreditsUrl);
+            request.Headers.Authorization =
+                new AuthenticationHeaderValue("Bearer", AccountKeyFormat.Normalize(licenseKey));
+
+            using var response = await _httpClient.SendAsync(request, timeout.Token).ConfigureAwait(false);
+            if (!response.IsSuccessStatusCode)
+            {
+                LoggingService.Warn($"LicenseNetworkService: Account reference refused (HTTP {(int)response.StatusCode})");
+                return null;
+            }
+
+            var json = await response.Content.ReadAsStringAsync(timeout.Token).ConfigureAwait(false);
+            return JsonSerializer.Deserialize<AccountReferenceBody>(json)?.AccountRef;
+        }
+        catch (Exception ex)
+        {
+            LoggingService.Warn($"LicenseNetworkService: Account reference request failed ({ex.GetType().Name})");
+            return null;
+        }
+    }
+
+    private sealed class AccountReferenceBody
+    {
+        [JsonPropertyName("account_ref")]
+        public string? AccountRef { get; set; }
     }
 
     private const string ProbeUnavailableMessage = "Unable to verify license while offline";
