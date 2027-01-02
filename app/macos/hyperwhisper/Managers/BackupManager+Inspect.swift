@@ -26,7 +26,13 @@ extension BackupManager {
             return nil
         }
 
-        // Universal v2 file (cross-platform) — macOS supports only its vocabulary section.
+        // The keys sealed with a password, in either format.
+        let protectedContents = BackupProtectedKeys.contents(inFile: obj)
+        let apiKeysNeedPassword = protectedContents.contains(.apiKeys)
+        let licenseNeedsPassword = protectedContents.contains(.licenseKey)
+
+        // Universal v2 file (cross-platform) — macOS supports only its vocabulary section
+        // and its password-protected keys.
         if let schemaVersion = obj["schemaVersion"] as? Int {
             if schemaVersion > UniversalVocabBackup.universalSchemaVersion {
                 lastError = NSLocalizedString("settings.backup.import.error.version", value: "Backup file is from a newer version", comment: "")
@@ -39,9 +45,11 @@ extension BackupManager {
                 hasModes: false,
                 hasVocabulary: vocabArray != nil,
                 vocabularyCount: vocabArray?.count ?? 0,
-                hasAPIKeys: false,
-                hasLicense: false,
-                appVersion: obj["appVersion"] as? String
+                hasAPIKeys: apiKeysNeedPassword,
+                hasLicense: licenseNeedsPassword,
+                appVersion: obj["appVersion"] as? String,
+                apiKeysNeedPassword: apiKeysNeedPassword,
+                licenseNeedsPassword: licenseNeedsPassword
             )
         }
 
@@ -60,14 +68,29 @@ extension BackupManager {
                 hasModes: obj["modes"] is [Any],
                 hasVocabulary: vocabArray != nil,
                 vocabularyCount: vocabArray?.count ?? 0,
-                hasAPIKeys: !(apiKeys?.isEmpty ?? true),
-                hasLicense: !(license?.isEmpty ?? true),
-                appVersion: obj["appVersion"] as? String
+                hasAPIKeys: apiKeysNeedPassword || !(apiKeys?.isEmpty ?? true),
+                hasLicense: licenseNeedsPassword || !(license?.isEmpty ?? true),
+                appVersion: obj["appVersion"] as? String,
+                apiKeysNeedPassword: apiKeysNeedPassword,
+                licenseNeedsPassword: licenseNeedsPassword
             )
         }
 
         lastError = NSLocalizedString("settings.backup.import.error.decode", value: "Invalid backup file format", comment: "")
         return nil
+    }
+
+    /// Opens the password-protected keys of a backup file, for `importSettings`. Changes
+    /// nothing. Throws `BackupKeyProtectionError`; the key derivation runs off the main thread.
+    func unlockKeys(at url: URL, password: String) async throws -> BackupKeys {
+        guard let data = try? Data(contentsOf: url),
+              let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let sealed = BackupProtectedKeys.read(fromFile: obj) else {
+            throw BackupKeyProtectionError.unreadable
+        }
+        return try await Task.detached(priority: .userInitiated) {
+            try BackupKeyProtection.open(sealed, password: password)
+        }.value
     }
 
     /// Computes how many vocabulary words in a backup file are new vs. already present (matched by

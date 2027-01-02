@@ -20,7 +20,7 @@ extension BackupManager {
     /// Order: validate-first (reject before mutating) -> settings (REJOIN platformExtensions ->
     /// core inverse mapping -> applySettings UNCHANGED) -> modes (DTO -> present-only migrations ->
     /// existing importModes -> defaultModelByMode from parked extensions) -> vocab/keys/license.
-    func importUniversalV2(jsonData: Data, rawString: String?, topLevel: [String: Any], options: ImportOptions) async -> ImportResult {
+    func importUniversalV2(jsonData: Data, rawString: String?, topLevel: [String: Any], options: ImportOptions, unlockedKeys: BackupKeys? = nil) async -> ImportResult {
         // 1. VALIDATE FIRST with the core — reject before mutating any state.
         guard let raw = rawString else {
             let message = NSLocalizedString("settings.backup.import.error.decode", value: "Invalid backup file format", comment: "")
@@ -108,10 +108,10 @@ extension BackupManager {
             store: store,
             settingsBefore: settingsBefore,
             settingsApplied: settingsApplied,
-            licenseKey: dto.licenseKey,
+            licenseKey: unlockedKeys?.licenseKey ?? dto.licenseKey,
             options: options,
             apiKeysStep: {
-                guard options.importAPIKeys, let apiKeys = dto.apiKeys, !apiKeys.isEmpty else { return nil }
+                guard options.importAPIKeys, let apiKeys = unlockedKeys?.apiKeys ?? dto.apiKeys, !apiKeys.isEmpty else { return nil }
                 return importUniversalAPIKeys(apiKeys)
             }
         )
