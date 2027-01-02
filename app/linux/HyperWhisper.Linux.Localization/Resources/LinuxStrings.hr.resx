@@ -360,4 +360,34 @@
   <data name="linux.uiStatus.clipboard.copy_failed" xml:space="preserve">
     <value>Nije moguće kopirati u međuspremnik.</value>
   </data>
+  <data name="linux.keyStorage.title" xml:space="preserve">
+    <value>Gdje čuvati vaš ključ</value>
+  </data>
+  <data name="linux.keyStorage.noKeyring" xml:space="preserve">
+    <value>Ovo računalo nema spremište lozinki (keyring) koje HyperWhisper može koristiti.</value>
+  </data>
+  <data name="linux.keyStorage.file" xml:space="preserve">
+    <value>HyperWhisper može čuvati vaše ključeve u datoteci. Može je otvoriti samo vaš korisnički račun u Linuxu. Datoteka nije šifrirana.</value>
+  </data>
+  <data name="linux.keyStorage.install" xml:space="preserve">
+    <value>Da biste to izbjegli, instalirajte GNOME Keyring ili KWallet, uz secret-tool. Zatim ponovno pokrenite HyperWhisper.</value>
+  </data>
+  <data name="linux.keyStorage.keepInFile" xml:space="preserve">
+    <value>Čuvaj u datoteci</value>
+  </data>
+  <data name="linux.keyStorage.doNotSave" xml:space="preserve">
+    <value>Ne spremaj</value>
+  </data>
+  <data name="linux.keyStorage.settings" xml:space="preserve">
+    <value>Spremljeni ključevi čuvaju se u datoteci na ovom računalu. Može je otvoriti samo vaš korisnički račun u Linuxu. Datoteka nije šifrirana.</value>
+  </data>
+  <data name="linux.uiStatus.credential.file_consent_required" xml:space="preserve">
+    <value>Vaš ključ nije spremljen. Pokušajte ponovno da biste ga čuvali u datoteci ili instalirajte spremište lozinki i ponovno pokrenite HyperWhisper.</value>
+  </data>
+  <data name="linux.uiStatus.credentials.saved_file" xml:space="preserve">
+    <value>Ključ je spremljen u datoteku na ovom računalu</value>
+  </data>
+  <data name="linux.uiStatus.backup.key_file_choice_required" xml:space="preserve">
+    <value>Ništa nije uvezeno. Poništite odabir API ključeva da biste uvezli ostalo ili pokušajte ponovno i čuvajte ključeve u datoteci.</value>
+  </data>
 </root>

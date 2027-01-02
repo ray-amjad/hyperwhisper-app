@@ -360,4 +360,34 @@
   <data name="linux.uiStatus.clipboard.copy_failed" xml:space="preserve">
     <value>Nem sikerült a vágólapra másolni.</value>
   </data>
+  <data name="linux.keyStorage.title" xml:space="preserve">
+    <value>Hol tároljuk a kulcsot</value>
+  </data>
+  <data name="linux.keyStorage.noKeyring" xml:space="preserve">
+    <value>Ezen a számítógépen nincs olyan jelszótároló (keyring), amelyet a HyperWhisper használni tud.</value>
+  </data>
+  <data name="linux.keyStorage.file" xml:space="preserve">
+    <value>A HyperWhisper fájlban is tárolhatja a kulcsokat. Csak a saját Linux-felhasználói fiókja nyithatja meg. A fájl nincs titkosítva.</value>
+  </data>
+  <data name="linux.keyStorage.install" xml:space="preserve">
+    <value>Ennek elkerüléséhez telepítse a GNOME Keyring vagy a KWallet programot a secret-tool eszközzel együtt. Ezután indítsa újra a HyperWhispert.</value>
+  </data>
+  <data name="linux.keyStorage.keepInFile" xml:space="preserve">
+    <value>Tárolás fájlban</value>
+  </data>
+  <data name="linux.keyStorage.doNotSave" xml:space="preserve">
+    <value>Ne mentse</value>
+  </data>
+  <data name="linux.keyStorage.settings" xml:space="preserve">
+    <value>A mentett kulcsok egy fájlban vannak ezen a számítógépen. Csak a saját Linux-felhasználói fiókja nyithatja meg. A fájl nincs titkosítva.</value>
+  </data>
+  <data name="linux.uiStatus.credential.file_consent_required" xml:space="preserve">
+    <value>A kulcs nem lett mentve. Próbálja újra, ha fájlban szeretné tárolni, vagy telepítsen jelszótárolót, és indítsa újra a HyperWhispert.</value>
+  </data>
+  <data name="linux.uiStatus.credentials.saved_file" xml:space="preserve">
+    <value>A kulcs egy fájlba mentve ezen a számítógépen</value>
+  </data>
+  <data name="linux.uiStatus.backup.key_file_choice_required" xml:space="preserve">
+    <value>Semmi sem lett importálva. A többi importálásához törölje az API-kulcsok jelölését, vagy próbálja újra, és tárolja a kulcsokat fájlban.</value>
+  </data>
 </root>

@@ -197,6 +197,8 @@ public partial class MainWindow : Window
         _viewModel.Settings.Status.Localize = _localization.StatusMessage;
         _viewModel.Modes.Status.Localize = _localization.StatusMessage;
         if (_viewModel.Credentials is { } credentials) credentials.Status.Localize = _localization.StatusMessage;
+        if (_viewModel.Account is { } account) account.Status.Localize = _localization.StatusMessage;
+        if (_platformServices.CredentialStore is IKeyFileConsent consent) consent.AskUser = AskToKeepKeysInFileAsync;
         var history = new HistoryRepository(_database, _platformServices.Paths);
         var contextCapture = new LinuxContextCaptureCoordinator(
             _platformServices.ApplicationContext, _platformServices.ScreenOcr);
@@ -3732,22 +3734,39 @@ public partial class MainWindow : Window
     {
         if (Program.IsSmokeTest) return;
         if (_viewModel.CustomEndpoints is not { } store) return;
-        await new CustomEndpointWindow((name, url, model, apiKey) =>
-            Task.FromResult(EndpointSaveFailure(store.Add(name, url, model, apiKey).Error,
-                L("linux.endpoint.validation.saveFailed.keyLeft")))).ShowDialog(this);
+        await new CustomEndpointWindow(async (name, url, model, apiKey) =>
+            EndpointSaveFailure((await store.SaveAsync(endpoints => endpoints.Add(name, url, model, apiKey))).Error,
+                L("linux.endpoint.validation.saveFailed.keyLeft"))).ShowDialog(this);
     }
 
     /// <summary>What to tell the user, or null when there is no error. The store could not undo a partial failure.</summary>
     private string? EndpointSaveFailure(PlatformError? error, string partial) => error is null ? null
-        : error.Code == CustomEndpointStore.PartialCode ? partial : L("linux.endpoint.validation.saveFailed");
+        : error.Code == CustomEndpointStore.PartialCode ? partial
+        : error.Code == KeyFileConsent.RequiredCode ? _localization.StatusMessage(error.Code, error.Message)
+        : L("linux.endpoint.validation.saveFailed");
+
+    private Task<bool>? _keyFileQuestion;
+
+    /// <summary>
+    /// The credential store's question, over whichever dialog is open. Two saves that wait at the same
+    /// time share one question. A hidden window cannot ask, which answers "do not save".
+    /// </summary>
+    private Task<bool> AskToKeepKeysInFileAsync() => Dispatcher.UIThread.InvokeAsync(() =>
+    {
+        if (_keyFileQuestion is { IsCompleted: false } open) return open;
+        if (!IsVisible) return Task.FromResult(false);
+        Window owner = this;
+        while (owner.OwnedWindows.LastOrDefault(window => window is { IsVisible: true, IsDialog: true }) is { } dialog) owner = dialog;
+        return _keyFileQuestion = ConfirmWindow.ShowKeyFileChoiceAsync(owner);
+    });
 
     private async void OnModelRowEditEndpoint(object? sender, RoutedEventArgs e)
     {
         if (SelectModelRow(sender)?.CustomEndpoint is not { } endpoint
             || _viewModel.CustomEndpoints is not { } store) return;
-        await new CustomEndpointWindow(endpoint, store.ReadApiKey(endpoint.Id), (name, url, model, apiKey) =>
-            Task.FromResult(EndpointSaveFailure(store.Update(endpoint.Id, name, url, model, apiKey).Error,
-                L("linux.endpoint.validation.saveFailed.keyChanged")))).ShowDialog(this);
+        await new CustomEndpointWindow(endpoint, store.ReadApiKey(endpoint.Id), async (name, url, model, apiKey) =>
+            EndpointSaveFailure((await store.SaveAsync(endpoints => endpoints.Update(endpoint.Id, name, url, model, apiKey))).Error,
+                L("linux.endpoint.validation.saveFailed.keyChanged"))).ShowDialog(this);
         FocusEndpointRow(endpoint.Id, "ModelRowEditEndpoint");
     }
 
@@ -3757,7 +3776,7 @@ public partial class MainWindow : Window
             || _viewModel.CustomEndpoints is not { } store) return;
         // macOS keeps a copy whose key could not be stored and only logs it. Here, as on Windows, the
         // copy is refused and the user is told: without its key it looks identical and fails later.
-        if (EndpointSaveFailure(store.Duplicate(endpoint.Id).Error,
+        if (EndpointSaveFailure((await store.SaveAsync(endpoints => endpoints.Duplicate(endpoint.Id))).Error,
                 L("linux.endpoint.validation.saveFailed.keyLeft")) is { } failure)
             await ConfirmWindow.ShowNoticeAsync(this, L("common.error"), failure);
         FocusEndpointRow(endpoint.Id, "ModelRowDuplicateEndpoint");

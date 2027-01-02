@@ -360,4 +360,34 @@
   <data name="linux.uiStatus.clipboard.copy_failed" xml:space="preserve">
     <value>Није могуће копирати у оставу.</value>
   </data>
+  <data name="linux.keyStorage.title" xml:space="preserve">
+    <value>Где чувати ваш кључ</value>
+  </data>
+  <data name="linux.keyStorage.noKeyring" xml:space="preserve">
+    <value>Овај рачунар нема складиште лозинки (keyring) које HyperWhisper може да користи.</value>
+  </data>
+  <data name="linux.keyStorage.file" xml:space="preserve">
+    <value>HyperWhisper може да чува ваше кључеве у датотеци. Може да је отвори само ваш Linux кориснички налог. Датотека није шифрована.</value>
+  </data>
+  <data name="linux.keyStorage.install" xml:space="preserve">
+    <value>Да бисте то избегли, инсталирајте GNOME Keyring или KWallet, уз secret-tool. Затим поново покрените HyperWhisper.</value>
+  </data>
+  <data name="linux.keyStorage.keepInFile" xml:space="preserve">
+    <value>Чувај у датотеци</value>
+  </data>
+  <data name="linux.keyStorage.doNotSave" xml:space="preserve">
+    <value>Не чувај</value>
+  </data>
+  <data name="linux.keyStorage.settings" xml:space="preserve">
+    <value>Сачувани кључеви налазе се у датотеци на овом рачунару. Може да је отвори само ваш Linux кориснички налог. Датотека није шифрована.</value>
+  </data>
+  <data name="linux.uiStatus.credential.file_consent_required" xml:space="preserve">
+    <value>Ваш кључ није сачуван. Покушајте поново да бисте га чували у датотеци или инсталирајте складиште лозинки и поново покрените HyperWhisper.</value>
+  </data>
+  <data name="linux.uiStatus.credentials.saved_file" xml:space="preserve">
+    <value>Кључ је сачуван у датотеци на овом рачунару</value>
+  </data>
+  <data name="linux.uiStatus.backup.key_file_choice_required" xml:space="preserve">
+    <value>Ништа није увезено. Поништите избор API кључева да бисте увезли остало или покушајте поново и чувајте кључеве у датотеци.</value>
+  </data>
 </root>

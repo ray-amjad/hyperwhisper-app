@@ -360,4 +360,34 @@
   <data name="linux.uiStatus.clipboard.copy_failed" xml:space="preserve">
     <value>Nepavyko nukopijuoti į iškarpinę.</value>
   </data>
+  <data name="linux.keyStorage.title" xml:space="preserve">
+    <value>Kur laikyti jūsų raktą</value>
+  </data>
+  <data name="linux.keyStorage.noKeyring" xml:space="preserve">
+    <value>Šiame kompiuteryje nėra slaptažodžių saugyklos (keyring), kurią HyperWhisper galėtų naudoti.</value>
+  </data>
+  <data name="linux.keyStorage.file" xml:space="preserve">
+    <value>HyperWhisper gali laikyti jūsų raktus faile. Jį atidaryti gali tik jūsų Linux naudotojo paskyra. Failas nėra užšifruotas.</value>
+  </data>
+  <data name="linux.keyStorage.install" xml:space="preserve">
+    <value>Kad to išvengtumėte, įdiekite GNOME Keyring arba KWallet kartu su secret-tool. Tada paleiskite HyperWhisper iš naujo.</value>
+  </data>
+  <data name="linux.keyStorage.keepInFile" xml:space="preserve">
+    <value>Laikyti faile</value>
+  </data>
+  <data name="linux.keyStorage.doNotSave" xml:space="preserve">
+    <value>Neįrašyti</value>
+  </data>
+  <data name="linux.keyStorage.settings" xml:space="preserve">
+    <value>Įrašyti raktai laikomi faile šiame kompiuteryje. Jį atidaryti gali tik jūsų Linux naudotojo paskyra. Failas nėra užšifruotas.</value>
+  </data>
+  <data name="linux.uiStatus.credential.file_consent_required" xml:space="preserve">
+    <value>Jūsų raktas neįrašytas. Bandykite dar kartą ir laikykite jį faile arba įdiekite slaptažodžių saugyklą ir paleiskite HyperWhisper iš naujo.</value>
+  </data>
+  <data name="linux.uiStatus.credentials.saved_file" xml:space="preserve">
+    <value>Raktas įrašytas į failą šiame kompiuteryje</value>
+  </data>
+  <data name="linux.uiStatus.backup.key_file_choice_required" xml:space="preserve">
+    <value>Niekas nebuvo importuota. Atžymėkite API raktus, kad importuotumėte kitką, arba bandykite dar kartą ir laikykite raktus faile.</value>
+  </data>
 </root>

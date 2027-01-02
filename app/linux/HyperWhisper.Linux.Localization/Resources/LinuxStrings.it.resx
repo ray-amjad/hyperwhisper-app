@@ -360,4 +360,34 @@
   <data name="linux.uiStatus.clipboard.copy_failed" xml:space="preserve">
     <value>Impossibile copiare negli appunti.</value>
   </data>
+  <data name="linux.keyStorage.title" xml:space="preserve">
+    <value>Dove conservare la tua chiave</value>
+  </data>
+  <data name="linux.keyStorage.noKeyring" xml:space="preserve">
+    <value>Questo computer non ha un archivio di password (portachiavi) che HyperWhisper possa usare.</value>
+  </data>
+  <data name="linux.keyStorage.file" xml:space="preserve">
+    <value>HyperWhisper può conservare le tue chiavi in un file. Solo il tuo account utente Linux può aprirlo. Il file non è cifrato.</value>
+  </data>
+  <data name="linux.keyStorage.install" xml:space="preserve">
+    <value>Per evitarlo, installa GNOME Keyring o KWallet, con secret-tool. Poi riavvia HyperWhisper.</value>
+  </data>
+  <data name="linux.keyStorage.keepInFile" xml:space="preserve">
+    <value>Conserva in un file</value>
+  </data>
+  <data name="linux.keyStorage.doNotSave" xml:space="preserve">
+    <value>Non salvare</value>
+  </data>
+  <data name="linux.keyStorage.settings" xml:space="preserve">
+    <value>Le chiavi che salvi sono conservate in un file su questo computer. Solo il tuo account utente Linux può aprirlo. Il file non è cifrato.</value>
+  </data>
+  <data name="linux.uiStatus.credential.file_consent_required" xml:space="preserve">
+    <value>La tua chiave non è stata salvata. Riprova per conservarla in un file, oppure installa un portachiavi e riavvia HyperWhisper.</value>
+  </data>
+  <data name="linux.uiStatus.credentials.saved_file" xml:space="preserve">
+    <value>Chiave salvata in un file su questo computer</value>
+  </data>
+  <data name="linux.uiStatus.backup.key_file_choice_required" xml:space="preserve">
+    <value>Non è stato importato nulla. Deseleziona le chiavi API per importare il resto, oppure riprova e conserva le chiavi in un file.</value>
+  </data>
 </root>

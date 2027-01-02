@@ -360,4 +360,34 @@
   <data name="linux.uiStatus.clipboard.copy_failed" xml:space="preserve">
     <value>Ni bilo mogoče kopirati v odložišče.</value>
   </data>
+  <data name="linux.keyStorage.title" xml:space="preserve">
+    <value>Kje hraniti vaš ključ</value>
+  </data>
+  <data name="linux.keyStorage.noKeyring" xml:space="preserve">
+    <value>Ta računalnik nima shrambe gesel (keyring), ki bi jo HyperWhisper lahko uporabil.</value>
+  </data>
+  <data name="linux.keyStorage.file" xml:space="preserve">
+    <value>HyperWhisper lahko hrani vaše ključe v datoteki. Odpre jo lahko samo vaš uporabniški račun v Linuxu. Datoteka ni šifrirana.</value>
+  </data>
+  <data name="linux.keyStorage.install" xml:space="preserve">
+    <value>Da se temu izognete, namestite GNOME Keyring ali KWallet skupaj s secret-tool. Nato znova zaženite HyperWhisper.</value>
+  </data>
+  <data name="linux.keyStorage.keepInFile" xml:space="preserve">
+    <value>Hrani v datoteki</value>
+  </data>
+  <data name="linux.keyStorage.doNotSave" xml:space="preserve">
+    <value>Ne shrani</value>
+  </data>
+  <data name="linux.keyStorage.settings" xml:space="preserve">
+    <value>Shranjeni ključi so v datoteki na tem računalniku. Odpre jo lahko samo vaš uporabniški račun v Linuxu. Datoteka ni šifrirana.</value>
+  </data>
+  <data name="linux.uiStatus.credential.file_consent_required" xml:space="preserve">
+    <value>Vaš ključ ni bil shranjen. Poskusite znova in ga hranite v datoteki ali namestite shrambo gesel in znova zaženite HyperWhisper.</value>
+  </data>
+  <data name="linux.uiStatus.credentials.saved_file" xml:space="preserve">
+    <value>Ključ je shranjen v datoteki na tem računalniku</value>
+  </data>
+  <data name="linux.uiStatus.backup.key_file_choice_required" xml:space="preserve">
+    <value>Nič ni bilo uvoženo. Počistite izbiro ključev API, da uvozite preostalo, ali poskusite znova in hranite ključe v datoteki.</value>
+  </data>
 </root>

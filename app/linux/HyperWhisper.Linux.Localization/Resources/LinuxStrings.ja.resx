@@ -360,4 +360,34 @@
   <data name="linux.uiStatus.clipboard.copy_failed" xml:space="preserve">
     <value>クリップボードにコピーできませんでした。</value>
   </data>
+  <data name="linux.keyStorage.title" xml:space="preserve">
+    <value>キーの保存場所</value>
+  </data>
+  <data name="linux.keyStorage.noKeyring" xml:space="preserve">
+    <value>このコンピューターには、HyperWhisper が使えるパスワード保管機能（キーリング）がありません。</value>
+  </data>
+  <data name="linux.keyStorage.file" xml:space="preserve">
+    <value>HyperWhisper はキーをファイルに保存できます。開けるのはあなたの Linux ユーザーアカウントだけです。ファイルは暗号化されません。</value>
+  </data>
+  <data name="linux.keyStorage.install" xml:space="preserve">
+    <value>これを避けるには、GNOME Keyring または KWallet と secret-tool をインストールし、HyperWhisper を再起動してください。</value>
+  </data>
+  <data name="linux.keyStorage.keepInFile" xml:space="preserve">
+    <value>ファイルに保存</value>
+  </data>
+  <data name="linux.keyStorage.doNotSave" xml:space="preserve">
+    <value>保存しない</value>
+  </data>
+  <data name="linux.keyStorage.settings" xml:space="preserve">
+    <value>保存したキーは、このコンピューターのファイルに保管されます。開けるのはあなたの Linux ユーザーアカウントだけです。ファイルは暗号化されません。</value>
+  </data>
+  <data name="linux.uiStatus.credential.file_consent_required" xml:space="preserve">
+    <value>キーは保存されませんでした。もう一度試してファイルに保存するか、キーリングをインストールして HyperWhisper を再起動してください。</value>
+  </data>
+  <data name="linux.uiStatus.credentials.saved_file" xml:space="preserve">
+    <value>キーをこのコンピューターのファイルに保存しました</value>
+  </data>
+  <data name="linux.uiStatus.backup.key_file_choice_required" xml:space="preserve">
+    <value>何もインポートされませんでした。API キーの選択を外して残りをインポートするか、もう一度試してキーをファイルに保存してください。</value>
+  </data>
 </root>

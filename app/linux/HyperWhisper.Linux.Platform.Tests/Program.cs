@@ -229,6 +229,9 @@ var tests = new (string Name, Func<Task> Run)[]
     ("streaming audio groups reads into 100 ms chunks and flushes the tail", StreamingAudioGroupsHundredMillisecondChunks),
     ("streaming audio level survives a clipped -32768 sample", StreamingAudioLevelSurvivesClipping),
     ("private credential fallback is owner-only", PrivateCredentialFallback),
+    ("the key file is written only after the user chose it", KeyFileNeedsTheChoice),
+    ("the key file choice survives a restart and is private", KeyFileChoiceSurvivesRestart),
+    ("a keyring never needs the key file choice", KeyringNeverNeedsTheChoice),
     ("Secret Service keeps credential out of argv", SecretServiceArgvPrivacy),
     ("Secret Service tells a failed lookup from no stored credential", SecretServiceLookupFailure),
     ("external process runner keeps stderr only when asked", ExternalProcessCapturesErrorOnlyWhenAsked),
@@ -4218,7 +4221,9 @@ static async Task StreamingAudioBlockedStop()
 static Task PrivateCredentialFallback() => WithTemporaryDirectory(directory =>
 {
     var backend = new PrivateFileCredentialBackend(new LinuxPrivateFileService(), directory);
-    var store = new LinuxCredentialStore(backend, new("private-file-0600", false, true));
+    var choice = new KeyFileChoice(new LinuxPrivateFileService(), Path.Combine(directory, "state"));
+    Assert.Success(choice.AllowFile());
+    var store = new LinuxCredentialStore(backend, new("private-file-0600", false, true), choice);
     Assert.Success(store.Write("service", "account", [4, 5, 6]));
     Assert.SequenceEqual([4, 5, 6], store.Read("service", "account").Value!);
     var file = Directory.GetFiles(directory).Single();
@@ -4226,6 +4231,66 @@ static Task PrivateCredentialFallback() => WithTemporaryDirectory(directory =>
     Assert.True(!Path.GetFileName(file).Contains("service", StringComparison.Ordinal));
     Assert.Success(store.Delete("service", "account"));
 });
+
+static LinuxCredentialStore FileStore(string directory) => new(
+    new PrivateFileCredentialBackend(new LinuxPrivateFileService(), Path.Combine(directory, "config")),
+    new("private-file-0600", false, true),
+    new KeyFileChoice(new LinuxPrivateFileService(), Path.Combine(directory, "state")));
+
+static Task KeyFileNeedsTheChoice() => WithTemporaryDirectory(directory =>
+{
+    var store = FileStore(directory);
+    Assert.True(store.KeepsKeysInFile && store.IsConsentRequired);
+    Assert.Equal(KeyFileConsent.RequiredCode, store.Write("service", "account", [1]).Error?.Code);
+    Assert.True(!Directory.Exists(Path.Combine(directory, "config")) && !Directory.Exists(Path.Combine(directory, "state")));
+
+    // Asking: a "no" writes nothing and is asked again; nobody to ask is a "no" as well.
+    Assert.Equal(KeyFileConsent.RequiredCode, store.EnsureKeyFileConsentAsync().GetAwaiter().GetResult().Error?.Code);
+    var asked = 0;
+    store.AskUser = () => { asked++; return Task.FromResult(asked > 1); };
+    Assert.Equal(KeyFileConsent.RequiredCode, store.EnsureKeyFileConsentAsync().GetAwaiter().GetResult().Error?.Code);
+    Assert.True(store.IsConsentRequired && !Directory.Exists(Path.Combine(directory, "state")));
+    Assert.Success(store.EnsureKeyFileConsentAsync().GetAwaiter().GetResult());
+    Assert.Success(store.Write("service", "account", [1]));
+    Assert.Success(store.EnsureKeyFileConsentAsync().GetAwaiter().GetResult());
+    Assert.Equal(2, asked);
+
+    // Keys from before the choice existed: read and delete work, a new write asks.
+    File.Delete(Path.Combine(directory, "state", KeyFileChoice.FileName));
+    var existing = FileStore(directory);
+    Assert.SequenceEqual([1], existing.Read("service", "account").Value!);
+    Assert.Equal(KeyFileConsent.RequiredCode, existing.Write("service", "account", [2]).Error?.Code);
+    Assert.SequenceEqual([1], existing.Read("service", "account").Value!);
+    Assert.Success(existing.Delete("service", "account"));
+    Assert.True(existing.Read("service", "account") is { IsSuccess: true, Value: null });
+
+    // A store built without a place for the choice never writes a file.
+    var unset = new LinuxCredentialStore(new PrivateFileCredentialBackend(new LinuxPrivateFileService(), directory),
+        new("private-file-0600", false, true));
+    Assert.True(unset.AllowKeyFile().IsFailure && unset.Write("service", "account", [1]).IsFailure);
+});
+
+static Task KeyFileChoiceSurvivesRestart() => WithTemporaryDirectory(directory =>
+{
+    Assert.Success(FileStore(directory).AllowKeyFile());
+    var file = Directory.GetFiles(Path.Combine(directory, "state")).Single();
+    Assert.Equal(UnixFileMode.UserRead | UnixFileMode.UserWrite, File.GetUnixFileMode(file));
+    var restarted = FileStore(directory);
+    Assert.True(!restarted.IsConsentRequired);
+    Assert.Success(restarted.Write("service", "account", [3]));
+    File.WriteAllText(file, "something else");
+    Assert.True(FileStore(directory).IsConsentRequired);
+});
+
+static async Task KeyringNeverNeedsTheChoice()
+{
+    var runner = new FakeDesktopCommandRunner(new ExternalProcessResult(0, []));
+    var store = new LinuxCredentialStore(new SecretToolCredentialBackend(runner, "/usr/bin/secret-tool"),
+        new("secret-service", true, false)) { AskUser = () => throw new InvalidOperationException("the keyring asked") };
+    Assert.True(!store.KeepsKeysInFile && !store.IsConsentRequired);
+    Assert.Success(await store.EnsureKeyFileConsentAsync());
+    Assert.Success(store.Write("service", "account", [1]));
+}
 
 static Task SecretServiceArgvPrivacy()
 {

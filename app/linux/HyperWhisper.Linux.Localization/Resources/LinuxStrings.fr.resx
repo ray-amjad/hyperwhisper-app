@@ -360,4 +360,34 @@
   <data name="linux.uiStatus.clipboard.copy_failed" xml:space="preserve">
     <value>Impossible de copier dans le presse-papiers.</value>
   </data>
+  <data name="linux.keyStorage.title" xml:space="preserve">
+    <value>Où conserver votre clé</value>
+  </data>
+  <data name="linux.keyStorage.noKeyring" xml:space="preserve">
+    <value>Cet ordinateur n’a pas de stockage de mots de passe (trousseau) que HyperWhisper puisse utiliser.</value>
+  </data>
+  <data name="linux.keyStorage.file" xml:space="preserve">
+    <value>HyperWhisper peut conserver vos clés dans un fichier. Seul votre compte utilisateur Linux peut l’ouvrir. Le fichier n’est pas chiffré.</value>
+  </data>
+  <data name="linux.keyStorage.install" xml:space="preserve">
+    <value>Pour éviter cela, installez GNOME Keyring ou KWallet, avec secret-tool. Redémarrez ensuite HyperWhisper.</value>
+  </data>
+  <data name="linux.keyStorage.keepInFile" xml:space="preserve">
+    <value>Conserver dans un fichier</value>
+  </data>
+  <data name="linux.keyStorage.doNotSave" xml:space="preserve">
+    <value>Ne pas enregistrer</value>
+  </data>
+  <data name="linux.keyStorage.settings" xml:space="preserve">
+    <value>Les clés que vous enregistrez sont conservées dans un fichier sur cet ordinateur. Seul votre compte utilisateur Linux peut l’ouvrir. Le fichier n’est pas chiffré.</value>
+  </data>
+  <data name="linux.uiStatus.credential.file_consent_required" xml:space="preserve">
+    <value>Votre clé n’a pas été enregistrée. Réessayez pour la conserver dans un fichier, ou installez un trousseau et redémarrez HyperWhisper.</value>
+  </data>
+  <data name="linux.uiStatus.credentials.saved_file" xml:space="preserve">
+    <value>Clé enregistrée dans un fichier sur cet ordinateur</value>
+  </data>
+  <data name="linux.uiStatus.backup.key_file_choice_required" xml:space="preserve">
+    <value>Rien n’a été importé. Décochez les clés API pour importer le reste, ou réessayez et conservez les clés dans un fichier.</value>
+  </data>
 </root>

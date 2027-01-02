@@ -360,4 +360,34 @@
   <data name="linux.uiStatus.clipboard.copy_failed" xml:space="preserve">
     <value>Kopieren in die Zwischenablage fehlgeschlagen.</value>
   </data>
+  <data name="linux.keyStorage.title" xml:space="preserve">
+    <value>Wo dein Schlüssel gespeichert wird</value>
+  </data>
+  <data name="linux.keyStorage.noKeyring" xml:space="preserve">
+    <value>Dieser Computer hat keinen Passwortspeicher (Schlüsselbund), den HyperWhisper nutzen kann.</value>
+  </data>
+  <data name="linux.keyStorage.file" xml:space="preserve">
+    <value>HyperWhisper kann deine Schlüssel in einer Datei speichern. Nur dein Linux-Benutzerkonto kann sie öffnen. Die Datei ist nicht verschlüsselt.</value>
+  </data>
+  <data name="linux.keyStorage.install" xml:space="preserve">
+    <value>Um das zu vermeiden, installiere GNOME Keyring oder KWallet mit secret-tool. Starte HyperWhisper danach neu.</value>
+  </data>
+  <data name="linux.keyStorage.keepInFile" xml:space="preserve">
+    <value>In Datei speichern</value>
+  </data>
+  <data name="linux.keyStorage.doNotSave" xml:space="preserve">
+    <value>Nicht speichern</value>
+  </data>
+  <data name="linux.keyStorage.settings" xml:space="preserve">
+    <value>Gespeicherte Schlüssel liegen in einer Datei auf diesem Computer. Nur dein Linux-Benutzerkonto kann sie öffnen. Die Datei ist nicht verschlüsselt.</value>
+  </data>
+  <data name="linux.uiStatus.credential.file_consent_required" xml:space="preserve">
+    <value>Dein Schlüssel wurde nicht gespeichert. Versuche es erneut, um ihn in einer Datei zu speichern, oder installiere einen Schlüsselbund und starte HyperWhisper neu.</value>
+  </data>
+  <data name="linux.uiStatus.credentials.saved_file" xml:space="preserve">
+    <value>Schlüssel in einer Datei auf diesem Computer gespeichert</value>
+  </data>
+  <data name="linux.uiStatus.backup.key_file_choice_required" xml:space="preserve">
+    <value>Es wurde nichts importiert. Entferne das Häkchen bei den API-Schlüsseln, um den Rest zu importieren, oder versuche es erneut und speichere die Schlüssel in einer Datei.</value>
+  </data>
 </root>

@@ -360,4 +360,34 @@
   <data name="linux.uiStatus.clipboard.copy_failed" xml:space="preserve">
     <value>Lõikelauale kopeerimine nurjus.</value>
   </data>
+  <data name="linux.keyStorage.title" xml:space="preserve">
+    <value>Kus sinu võtit hoida</value>
+  </data>
+  <data name="linux.keyStorage.noKeyring" xml:space="preserve">
+    <value>Selles arvutis pole paroolihoidlat (keyring), mida HyperWhisper saaks kasutada.</value>
+  </data>
+  <data name="linux.keyStorage.file" xml:space="preserve">
+    <value>HyperWhisper saab hoida sinu võtmeid failis. Seda saab avada ainult sinu Linuxi kasutajakonto. Fail pole krüptitud.</value>
+  </data>
+  <data name="linux.keyStorage.install" xml:space="preserve">
+    <value>Selle vältimiseks paigalda GNOME Keyring või KWallet koos tööriistaga secret-tool. Seejärel taaskäivita HyperWhisper.</value>
+  </data>
+  <data name="linux.keyStorage.keepInFile" xml:space="preserve">
+    <value>Hoia failis</value>
+  </data>
+  <data name="linux.keyStorage.doNotSave" xml:space="preserve">
+    <value>Ära salvesta</value>
+  </data>
+  <data name="linux.keyStorage.settings" xml:space="preserve">
+    <value>Salvestatud võtmeid hoitakse selles arvutis failis. Seda saab avada ainult sinu Linuxi kasutajakonto. Fail pole krüptitud.</value>
+  </data>
+  <data name="linux.uiStatus.credential.file_consent_required" xml:space="preserve">
+    <value>Sinu võtit ei salvestatud. Proovi uuesti, et hoida seda failis, või paigalda paroolihoidla ja taaskäivita HyperWhisper.</value>
+  </data>
+  <data name="linux.uiStatus.credentials.saved_file" xml:space="preserve">
+    <value>Võti salvestati selle arvuti faili</value>
+  </data>
+  <data name="linux.uiStatus.backup.key_file_choice_required" xml:space="preserve">
+    <value>Midagi ei imporditud. Ülejäänu importimiseks eemalda API-võtmete märge või proovi uuesti ja hoia võtmeid failis.</value>
+  </data>
 </root>

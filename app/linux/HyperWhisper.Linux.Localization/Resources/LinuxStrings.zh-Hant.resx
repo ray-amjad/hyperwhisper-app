@@ -360,4 +360,34 @@
   <data name="linux.uiStatus.clipboard.copy_failed" xml:space="preserve">
     <value>無法複製到剪貼簿。</value>
   </data>
+  <data name="linux.keyStorage.title" xml:space="preserve">
+    <value>金鑰的儲存位置</value>
+  </data>
+  <data name="linux.keyStorage.noKeyring" xml:space="preserve">
+    <value>這台電腦沒有 HyperWhisper 可以使用的密碼儲存空間（金鑰圈）。</value>
+  </data>
+  <data name="linux.keyStorage.file" xml:space="preserve">
+    <value>HyperWhisper 可以將您的金鑰儲存在檔案中。只有您的 Linux 使用者帳號可以開啟它。該檔案未加密。</value>
+  </data>
+  <data name="linux.keyStorage.install" xml:space="preserve">
+    <value>若要避免這種情況，請安裝 GNOME Keyring 或 KWallet，以及 secret-tool，然後重新啟動 HyperWhisper。</value>
+  </data>
+  <data name="linux.keyStorage.keepInFile" xml:space="preserve">
+    <value>儲存在檔案中</value>
+  </data>
+  <data name="linux.keyStorage.doNotSave" xml:space="preserve">
+    <value>不儲存</value>
+  </data>
+  <data name="linux.keyStorage.settings" xml:space="preserve">
+    <value>您儲存的金鑰存放在這台電腦的檔案中。只有您的 Linux 使用者帳號可以開啟它。該檔案未加密。</value>
+  </data>
+  <data name="linux.uiStatus.credential.file_consent_required" xml:space="preserve">
+    <value>您的金鑰未儲存。請再試一次並將其儲存在檔案中，或安裝金鑰圈並重新啟動 HyperWhisper。</value>
+  </data>
+  <data name="linux.uiStatus.credentials.saved_file" xml:space="preserve">
+    <value>金鑰已儲存到這台電腦的檔案中</value>
+  </data>
+  <data name="linux.uiStatus.backup.key_file_choice_required" xml:space="preserve">
+    <value>未匯入任何內容。請取消勾選 API 金鑰以匯入其餘內容，或再試一次並將金鑰儲存在檔案中。</value>
+  </data>
 </root>

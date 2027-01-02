@@ -360,4 +360,34 @@
   <data name="linux.uiStatus.clipboard.copy_failed" xml:space="preserve">
     <value>Nie udało się skopiować do schowka.</value>
   </data>
+  <data name="linux.keyStorage.title" xml:space="preserve">
+    <value>Gdzie przechowywać klucz</value>
+  </data>
+  <data name="linux.keyStorage.noKeyring" xml:space="preserve">
+    <value>Na tym komputerze nie ma magazynu haseł (keyring), którego HyperWhisper może użyć.</value>
+  </data>
+  <data name="linux.keyStorage.file" xml:space="preserve">
+    <value>HyperWhisper może przechowywać klucze w pliku. Otworzyć go może tylko Twoje konto użytkownika systemu Linux. Plik nie jest zaszyfrowany.</value>
+  </data>
+  <data name="linux.keyStorage.install" xml:space="preserve">
+    <value>Aby tego uniknąć, zainstaluj GNOME Keyring lub KWallet wraz z narzędziem secret-tool. Następnie uruchom ponownie HyperWhisper.</value>
+  </data>
+  <data name="linux.keyStorage.keepInFile" xml:space="preserve">
+    <value>Przechowuj w pliku</value>
+  </data>
+  <data name="linux.keyStorage.doNotSave" xml:space="preserve">
+    <value>Nie zapisuj</value>
+  </data>
+  <data name="linux.keyStorage.settings" xml:space="preserve">
+    <value>Zapisane klucze są przechowywane w pliku na tym komputerze. Otworzyć go może tylko Twoje konto użytkownika systemu Linux. Plik nie jest zaszyfrowany.</value>
+  </data>
+  <data name="linux.uiStatus.credential.file_consent_required" xml:space="preserve">
+    <value>Klucz nie został zapisany. Spróbuj ponownie, aby przechowywać go w pliku, lub zainstaluj magazyn haseł i uruchom ponownie HyperWhisper.</value>
+  </data>
+  <data name="linux.uiStatus.credentials.saved_file" xml:space="preserve">
+    <value>Klucz zapisano w pliku na tym komputerze</value>
+  </data>
+  <data name="linux.uiStatus.backup.key_file_choice_required" xml:space="preserve">
+    <value>Nic nie zaimportowano. Odznacz klucze API, aby zaimportować resztę, lub spróbuj ponownie i przechowuj klucze w pliku.</value>
+  </data>
 </root>

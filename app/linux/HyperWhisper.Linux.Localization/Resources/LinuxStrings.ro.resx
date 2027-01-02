@@ -360,4 +360,34 @@
   <data name="linux.uiStatus.clipboard.copy_failed" xml:space="preserve">
     <value>Nu s-a putut copia în clipboard.</value>
   </data>
+  <data name="linux.keyStorage.title" xml:space="preserve">
+    <value>Unde se păstrează cheia ta</value>
+  </data>
+  <data name="linux.keyStorage.noKeyring" xml:space="preserve">
+    <value>Acest computer nu are un spațiu de stocare a parolelor (keyring) pe care HyperWhisper să îl poată folosi.</value>
+  </data>
+  <data name="linux.keyStorage.file" xml:space="preserve">
+    <value>HyperWhisper îți poate păstra cheile într-un fișier. Doar contul tău de utilizator Linux îl poate deschide. Fișierul nu este criptat.</value>
+  </data>
+  <data name="linux.keyStorage.install" xml:space="preserve">
+    <value>Pentru a evita acest lucru, instalează GNOME Keyring sau KWallet, împreună cu secret-tool. Apoi repornește HyperWhisper.</value>
+  </data>
+  <data name="linux.keyStorage.keepInFile" xml:space="preserve">
+    <value>Păstrează într-un fișier</value>
+  </data>
+  <data name="linux.keyStorage.doNotSave" xml:space="preserve">
+    <value>Nu salva</value>
+  </data>
+  <data name="linux.keyStorage.settings" xml:space="preserve">
+    <value>Cheile salvate sunt păstrate într-un fișier pe acest computer. Doar contul tău de utilizator Linux îl poate deschide. Fișierul nu este criptat.</value>
+  </data>
+  <data name="linux.uiStatus.credential.file_consent_required" xml:space="preserve">
+    <value>Cheia ta nu a fost salvată. Încearcă din nou pentru a o păstra într-un fișier sau instalează un keyring și repornește HyperWhisper.</value>
+  </data>
+  <data name="linux.uiStatus.credentials.saved_file" xml:space="preserve">
+    <value>Cheie salvată într-un fișier pe acest computer</value>
+  </data>
+  <data name="linux.uiStatus.backup.key_file_choice_required" xml:space="preserve">
+    <value>Nu s-a importat nimic. Debifează cheile API pentru a importa restul sau încearcă din nou și păstrează cheile într-un fișier.</value>
+  </data>
 </root>

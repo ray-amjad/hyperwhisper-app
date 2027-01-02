@@ -1001,4 +1001,34 @@
   <data name="linux.uiStatus.clipboard.copy_failed" xml:space="preserve">
     <value>Could not copy to the clipboard.</value>
   </data>
+  <data name="linux.keyStorage.title" xml:space="preserve">
+    <value>Where to keep your key</value>
+  </data>
+  <data name="linux.keyStorage.noKeyring" xml:space="preserve">
+    <value>This computer has no password storage (keyring) that HyperWhisper can use.</value>
+  </data>
+  <data name="linux.keyStorage.file" xml:space="preserve">
+    <value>HyperWhisper can keep your keys in a file. Only your Linux user account can open it. The file is not encrypted.</value>
+  </data>
+  <data name="linux.keyStorage.install" xml:space="preserve">
+    <value>To avoid this, install GNOME Keyring or KWallet, with secret-tool. Then restart HyperWhisper.</value>
+  </data>
+  <data name="linux.keyStorage.keepInFile" xml:space="preserve">
+    <value>Keep in a file</value>
+  </data>
+  <data name="linux.keyStorage.doNotSave" xml:space="preserve">
+    <value>Do not save</value>
+  </data>
+  <data name="linux.keyStorage.settings" xml:space="preserve">
+    <value>Keys you save are kept in a file on this computer. Only your Linux user account can open it. The file is not encrypted.</value>
+  </data>
+  <data name="linux.uiStatus.credential.file_consent_required" xml:space="preserve">
+    <value>Your key was not saved. Try again to keep it in a file, or install a keyring and restart HyperWhisper.</value>
+  </data>
+  <data name="linux.uiStatus.credentials.saved_file" xml:space="preserve">
+    <value>Key saved in a file on this computer</value>
+  </data>
+  <data name="linux.uiStatus.backup.key_file_choice_required" xml:space="preserve">
+    <value>Nothing was imported. Untick API keys to import the rest, or try again and keep the keys in a file.</value>
+  </data>
 </root>

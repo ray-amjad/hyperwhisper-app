@@ -76,6 +76,14 @@ public sealed partial class ApplicationBackupService
             return PlatformResult<BackupImportSummary>.Failure(parsed.Error!.Code, parsed.Error.Message);
 
         var backup = parsed.Value!;
+        // Asked before the transaction opens, so a "no" leaves modes, settings and keys as they were.
+        if (selection.ImportCredentials && backup.Credentials.Count > 0 && _credentialStore is not null
+            && (await _credentialStore.EnsureKeyFileConsentAsync()).Error is { } refused)
+            return refused.Code == KeyFileConsent.RequiredCode
+                ? PlatformResult<BackupImportSummary>.Failure("backup.key_file_choice_required",
+                    "Nothing was imported. Untick API keys to import the rest, or try again and keep the keys in a file.")
+                : PlatformResult<BackupImportSummary>.Failure(refused.Code, refused.Message);
+
         await using var context = _database.CreateContext();
         await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
         var currentModes = await context.Modes.OrderBy(item => item.SortOrder).ThenBy(item => item.Id).ToListAsync(cancellationToken);

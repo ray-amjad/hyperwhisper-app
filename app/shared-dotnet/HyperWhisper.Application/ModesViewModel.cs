@@ -211,6 +211,13 @@ public sealed partial class ModesViewModel : ViewModelBase
         var customEndpointId = PostProcessingMode == "cloud" && PostProcessingProvider == "custom"
             ? _customEndpointId ?? Guid.NewGuid()
             : (Guid?)null;
+        var writesCredential = customEndpointId is not null && !string.IsNullOrWhiteSpace(CustomEndpointApiKey);
+        // Before anything is changed: without the user's choice the mode is not saved and the editor keeps its text.
+        if (writesCredential && (await _credentials!.EnsureKeyFileConsentAsync()).Error is { } refused)
+        {
+            Status.Failure(refused.Code, refused.Message);
+            return;
+        }
         // A create dialog must insert even though Selected still points at the mode the user had
         // active — Windows keeps that selection while the create window is open.
         var updating = !_isCreating && Selected is not null;
@@ -221,7 +228,6 @@ public sealed partial class ModesViewModel : ViewModelBase
         ApplyEditorTo(mode, customEndpointId);
         IReadOnlyDictionary<string, System.Text.Json.JsonElement>? settingsSnapshot = null;
         byte[]? previousCredential = null;
-        var writesCredential = customEndpointId is not null && !string.IsNullOrWhiteSpace(CustomEndpointApiKey);
         // Set only once the stored key has been read (issue #2236). A failed read leaves it false,
         // so the rollback does not take "nothing read" for "nothing stored" and delete the key.
         var credentialTouched = false;
