@@ -356,7 +356,7 @@ extension TranscriptionPipeline {
                 accuracyTier: outcome.sentAccuracyTier,
                 modelId: outcome.sentModelId
             ) {
-                modeLabel = label
+                modeLabel = label.forAnswer(reported: outcome.diagnostics?.backendSTTProvider)
             }
             let text = outcome.text
 

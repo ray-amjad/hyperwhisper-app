@@ -67,6 +67,12 @@ public sealed record PortableTranscriptionResult(
     /// <summary>The failed History row of a recording that can be tried again as it is.</summary>
     public Guid? FailedTranscriptId { get; init; }
 
+    /// <summary>
+    /// HyperWhisper Cloud's own name for the model that answered ("deepgram/nova-3-general"),
+    /// which the row's label follows (<see cref="TranscriptionLabels.ForAnswer"/>).
+    /// </summary>
+    public string? AnsweredBy { get; init; }
+
     /// <summary>Credits the server charged even though it detected no speech.</summary>
     public double? CreditsCharged { get; init; }
 

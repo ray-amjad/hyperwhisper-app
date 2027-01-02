@@ -584,6 +584,16 @@ describe('LLM chat costs', () => {
     total_tokens: prompt + completion,
   });
 
+  test('Luna switches both rates above 272,000 input tokens', () => {
+    const cost = (input: number, output: number) => computeLLMChatCost('openai', 'gpt-5.6-luna', usage(input, output));
+    expect(cost(272_000, 1000)).toBeCloseTo(0.0556, 9);
+    expect(cost(272_001, 0)).toBe(0.1088);
+    expect(cost(300_000, 1000)).toBe(0.1218);
+    // Cached tokens are already part of prompt_tokens, including for tier selection.
+    const cached = { ...usage(300_000, 1000), prompt_tokens_details: { cached_tokens: 50_000 } };
+    expect(computeLLMChatCost('openai', 'gpt-5.6-luna', cached)).toBe(0.1218);
+  });
+
   test('Anthropic bills prompt and completion tokens at the Haiku 5.5 base rates', () => {
     // Up to 100K input tokens: $0.10/1M input, $0.50/1M output.
     expect(computeAnthropicCost('claude-haiku-5-5', 100_000, 0)).toBeCloseTo(0.01, 9);
@@ -649,10 +659,7 @@ describe('LLM chat costs', () => {
   });
 
   test('the multi-model chat providers price each model separately', () => {
-    // OpenAI is not here: it is down to one model, gpt-5.6-luna (#1018), so it has
-    // no second rate to tell apart. Its one rate is pinned by the "bills every id
-    // at the one luna rate" test in src/providers/llm-dispatch.test.ts and by the
-    // catalog-parity block below. 2.5 Flash is no longer a row (#3009): it bills
+    // 2.5 Flash is no longer a row (#3009): it bills
     // as the default, 3.8 Flash, like any id without a row of its own.
     expect(computeLLMChatCost('gemini', 'gemini-2.5-flash', usage(1_000_000, 1_000_000)))
       .toBe(computeLLMChatCost('gemini', 'gemini-3.8-flash', usage(1_000_000, 1_000_000)));
@@ -661,9 +668,9 @@ describe('LLM chat costs', () => {
     // gemini-3.8-flash deliberately has NO hand-written price line here. Its
     // rate — and every other model's, including any added after it — is pinned
     // by the catalog-parity block below, which compares the two price copies to
-    // each other instead of restating the numbers a third time. That matters
-    // for 3.8 in particular: its $0.75/$3.75 is INTRODUCTORY and expires
-    // 2026-12-31, and the 2027 update should be a two-file edit, not a four.
+    // each other instead of restating the numbers a third time. Its
+    // absolute price is pinned once, on a whole minute of audio, in
+    // stt-models.test.ts.
     // The "never billed at the 2.5-flash default rate by accident" guard that
     // used to sit here could not fail on its own (the two assertions above it
     // already pinned both values exactly, and bun:test stops at the first
@@ -707,12 +714,12 @@ describe('LLM chat costs', () => {
 //   * GENERIC. It iterates every provider and every model the catalog ships, so
 //     a model added tomorrow is covered without anyone writing a new assertion.
 //   * It RESTATES NO PRICE. It asserts the two copies AGREE. A price change
-//     (gemini-3.8-flash's introductory $0.75/$3.75 expires 2026-12-31) stays a
+//     (gemini-3.8-flash doubled on 2027-01-01) stays a
 //     two-file edit — the catalog row and its llm-models.ts row — and this test
 //     needs no edit at all.
 //   * It goes through the EXPORTED billing entry points, not the module-private
 //     rate tables, so it needs no new export and it exercises the real billing
-//     path. Billing 1M input tokens yields exactly `pricePerMInput` dollars.
+//     path. Scale a base-tier prompt to 1M to compare `pricePerMInput`.
 //     That is also what makes a MISSING registry row visible: llmModelRow falls
 //     back to the provider default's row for an id it has no row for, and the
 //     default's price will not equal the new model's catalog price.
@@ -736,11 +743,12 @@ interface PpCatalogProvider {
 }
 
 const ONE_M = 1_000_000;
-const ONE_M_INPUT: GroqUsage = { prompt_tokens: ONE_M, completion_tokens: 0, total_tokens: ONE_M };
+// Scale a 100K prompt to keep both Anthropic and Luna at catalog base rates.
+const BASE_INPUT: GroqUsage = { prompt_tokens: ONE_M / 10, completion_tokens: 0, total_tokens: ONE_M / 10 };
 const ONE_M_OUTPUT: GroqUsage = { prompt_tokens: 0, completion_tokens: ONE_M, total_tokens: ONE_M };
 
 /**
- * USD actually billed for exactly 1M input / 1M output tokens for a
+ * Base USD billed per 1M input / 1M output tokens for a
  * (catalog `llmProvider`, model) pair — the registry rows in llm-models.ts
  * expressed in the catalog's own per-1M units. Undefined for a provider the
  * registry does not know.
@@ -754,7 +762,7 @@ function billedPerM(provider: string, model: string): { input: number; output: n
     return { input: computeAnthropicCost(model, ONE_M / 10, 0) * 10, output: computeAnthropicCost(model, 0, ONE_M) };
   }
   return {
-    input: computeLLMChatCost(llmProvider, model, ONE_M_INPUT),
+    input: roundUsd(computeLLMChatCost(llmProvider, model, BASE_INPUT) * 10),
     output: computeLLMChatCost(llmProvider, model, ONE_M_OUTPUT),
   };
 }

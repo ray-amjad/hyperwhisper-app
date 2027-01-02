@@ -9,7 +9,7 @@
 // isDefault row, base-tier prices): src/providers/llm-dispatch.test.ts and the
 // parity block in src/lib/cost-calculator.test.ts check it.
 
-import { roundUsd, type GroqUsage } from './cost-calculator';
+import { CHARS_PER_TOKEN_ESTIMATE, countCjkChars, roundUsd, type GroqUsage } from './cost-calculator';
 import {
   GEMINI_2_5_FLASH_LITE_PRICE,
   GEMINI_3_8_FLASH_PRICE,
@@ -31,20 +31,18 @@ export interface LLMModelRow {
   servedName: string;
   /** The provider's default: a missing or unknown X-LLM-Model resolves here. Exactly one per provider. */
   isDefault?: true;
-  /** USD per token. For Anthropic this is the base (<= longPrompt threshold) tier. */
+  /** Base USD per token, including prompts exactly at the longPrompt threshold. */
   rate: LLMChatRate;
   /**
-   * Anthropic only: above `thresholdTokens` TOTAL input tokens (uncached + cache
-   * write + cache read), EVERY token of the request bills at `rate`, output and
-   * both cache buckets included.
+   * Above this many total input tokens (including cached tokens), the
+   * whole request uses the higher rates, including output.
    */
   longPrompt?: { thresholdTokens: number; rate: LLMChatRate };
   /** Anthropic only: cache write / read multipliers on the tier's input rate. */
   cache?: { writeMultiplier: number; readMultiplier: number };
   /**
-   * Output ceiling sent upstream (`max_tokens` for Anthropic, which requires
-   * one; `max_completion_tokens` on the OpenAI-compatible wire). Omitted where
-   * the provider's own default fits a cleaned transcript.
+   * Minimum output budget for Groq and Anthropic. For Gemini, extra tokens
+   * added to the visible correction budget before applying the output ceiling.
    */
   maxOutputTokens?: number;
 }
@@ -67,10 +65,8 @@ export const LLM_MODELS: readonly LLMModelRow[] = [
   // is not a usable ceiling: when the request omits a cap it applies a low
   // default (its reasoning docs cite 1,024), and openai/gpt-oss-120b spends
   // reasoning tokens from that same budget. Long dictations therefore came back
-  // finish_reason=length, which the completion policy rejects — the caller falls
-  // back to the raw transcript and the user is still billed for the call. 4,096
-  // rather than 8,192 because Groq's TPM admission check counts prompt +
-  // requested cap, not actual usage.
+  // finish_reason=length. We return the raw transcript at no charge in that case.
+  // Keep short requests at 4,096 because Groq counts the requested cap for TPM.
   { provider: 'groq', model: 'openai/gpt-oss-120b', servedName: 'groq-gpt-oss-120b', isDefault: true,
     rate: { promptPerToken: 0.15 / M, completionPerToken: 0.60 / M }, maxOutputTokens: 4096 },
 
@@ -99,22 +95,23 @@ export const LLM_MODELS: readonly LLMModelRow[] = [
   // old client still sending either id resolves to luna and bills at its rate
   // (the open-mistral-nemo precedent).
   { provider: 'openai', model: 'gpt-5.6-luna', servedName: 'openai-gpt-5.6-luna', isDefault: true,
-    rate: { promptPerToken: 0.20 / M, completionPerToken: 1.20 / M } },
+    rate: { promptPerToken: 0.20 / M, completionPerToken: 1.20 / M },
+    longPrompt: { thresholdTokens: 272_000, rate: { promptPerToken: 0.40 / M, completionPerToken: 1.80 / M } } },
 
   // Google Gemini (OpenAI-compatible endpoint). https://ai.google.dev/gemini-api/docs/pricing
   // Google limits gemini-2.5-* to past users, so a request with no (or an
   // unknown) X-LLM-Model resolves to 3.8 Flash, the catalog isDefault row.
   // gemini-2.5-flash is no longer a row (deprecated 2026-11-02; Ray, #3009): an
   // old client still sending it resolves to 3.8 Flash and bills at its rate,
-  // the gpt-5-mini precedent above. 2.5 Flash Lite is not deprecated and stays. 3.8 Flash is INTRODUCTORY
-  // pricing — $0.75/$3.75 per 1M runs to 2026-12-31. The prices are shared
+  // the gpt-5-mini precedent above. 2.5 Flash Lite is not deprecated and stays. 3.8 Flash is
+  // $1.50/$7.50 per 1M since 2027-01-01. The prices are shared
   // with the STT rows for the same ids (gemini-prices.ts, which says what else
   // changes with them). An unknown id bills at 3.8 Flash, the dearest row here,
   // so drift never under-bills.
   { provider: 'gemini', model: 'gemini-3.8-flash', servedName: 'gemini-3.8-flash', isDefault: true,
-    rate: geminiChatRate(GEMINI_3_8_FLASH_PRICE) },
+    rate: geminiChatRate(GEMINI_3_8_FLASH_PRICE), maxOutputTokens: 4096 },
   { provider: 'gemini', model: 'gemini-2.5-flash-lite', servedName: 'gemini-2.5-flash-lite',
-    rate: geminiChatRate(GEMINI_2_5_FLASH_LITE_PRICE) },
+    rate: geminiChatRate(GEMINI_2_5_FLASH_LITE_PRICE), maxOutputTokens: 256 },
 
   // Mistral (chat/completions). https://mistral.ai/pricing + docs.mistral.ai
   // `mistral-small-latest` resolves to Mistral Small 4: the model-specific docs
@@ -166,11 +163,44 @@ export function servedLLMName(provider: LLMProvider, model: string): string {
   return llmModelRow(provider, model).servedName;
 }
 
+/** Budget one token per CJK character for holds and output limits only. */
+export function estimateCorrectionTokens(text: string): number {
+  const cjk = countCjkChars(text);
+  return cjk + (text.length - cjk) / CHARS_PER_TOKEN_ESTIMATE;
+}
+
+/** Leave 25% above the estimated correction for markers and edits. */
+export function correctionOutputLimit(provider: LLMProvider, model: string, transcript: string): number | undefined {
+  const cap = llmModelRow(provider, model).maxOutputTokens;
+  if (cap === undefined) return undefined;
+  const correction = Math.ceil(1.25 * estimateCorrectionTokens(transcript));
+  if (provider === 'groq') {
+    // Reasoning spends the same completion budget. Scale it down on short
+    // dictations so they keep the 4,096-token floor for Groq's TPM limit.
+    return Math.max(cap, correction + Math.min(8192, correction));
+  }
+  if (provider === 'gemini') {
+    // Flash needs room for thinking even on short requests. Lite disables it.
+    return Math.min(65_536, cap + correction);
+  }
+  return Math.max(cap, correction);
+}
+
+function rateForPrompt(row: LLMModelRow, totalInputTokens: number): LLMChatRate {
+  return row.longPrompt && totalInputTokens > row.longPrompt.thresholdTokens ? row.longPrompt.rate : row.rate;
+}
+
 /** USD for one OpenAI-compatible chat call, at the (provider, model) row's rate. */
 export function computeLLMChatCost(provider: LLMProvider, model: string, usage: GroqUsage): number {
-  const { rate } = llmModelRow(provider, model);
+  // OpenAI's prompt_tokens already includes cached input.
+  const rate = rateForPrompt(llmModelRow(provider, model), usage.prompt_tokens);
   const promptCost = usage.prompt_tokens * rate.promptPerToken;
-  const completionCost = usage.completion_tokens * rate.completionPerToken;
+  // Gemini can include thinking in the total alone. Never add it again
+  // when the completion count already covers the full output.
+  const outputTokens = provider === 'gemini' && Number.isFinite(usage.total_tokens)
+    ? Math.max(usage.completion_tokens, usage.total_tokens - usage.prompt_tokens)
+    : usage.completion_tokens;
+  const completionCost = outputTokens * rate.completionPerToken;
   return roundUsd(promptCost + completionCost);
 }
 
@@ -189,9 +219,7 @@ export function computeAnthropicCost(
 ): number {
   const row = llmModelRow('anthropic', model);
   const totalInputTokens = inputTokens + cacheCreationTokens + cacheReadTokens;
-  const rate = row.longPrompt && totalInputTokens > row.longPrompt.thresholdTokens
-    ? row.longPrompt.rate
-    : row.rate;
+  const rate = rateForPrompt(row, totalInputTokens);
   const cache = row.cache ?? { writeMultiplier: 1, readMultiplier: 1 };
   const promptCost = inputTokens * rate.promptPerToken;
   const completionCost = outputTokens * rate.completionPerToken;

@@ -46,7 +46,7 @@ ${infoPanel(`            <p style="margin: 0; color: #1e40af;">Credits added: <s
             <p style="margin: 8px 0 0 0; color: #1e40af;">New balance: <strong>${balance} credits</strong></p>
             <p style="margin: 8px 0 0 0; color: #1e40af; font-size: 14px;">Account Key: <span style="font-family: 'Courier New', monospace;">${keyHint}</span></p>`)}
 
-${noticePanel(`            <p style="margin: 0; color: #92400e; font-size: 14px;">These credits are valid for 12 months from this purchase. See your full balance and history on your <a href="${DASHBOARD_URL}" style="color: #92400e;">dashboard</a>.</p>`)}`)}
+${noticePanel(`            <p style="margin: 0; color: #92400e; font-size: 14px;">These credits are valid for 365 days from this purchase. See your full balance and history on your <a href="${DASHBOARD_URL}" style="color: #92400e;">dashboard</a>.</p>`)}`)}
 
 ${supportParagraph(supportEmail)}`,
     footerNote: purchaseFooterNote(data.customerEmail, productName),
@@ -70,7 +70,7 @@ Credits added: ${added}
 New balance: ${balance} credits
 Account Key: ${keyHint}
 
-These credits are valid for 12 months from this purchase. See your full balance and history on your dashboard at ${DASHBOARD_URL}.
+These credits are valid for 365 days from this purchase. See your full balance and history on your dashboard at ${DASHBOARD_URL}.
 
 ${supportText(supportEmail)}
 

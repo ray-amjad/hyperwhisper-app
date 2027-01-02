@@ -50,7 +50,7 @@ Each HyperWhisper Cloud provider has a different cost per minute. The backend se
 | AssemblyAI | ~3.5 |
 | Mistral Voxtral | ~3.0 |
 | Soniox | ~1.67 |
-| Google Gemini | ~3.0 |
+| Google Gemini | ~6.0 |
 | Meta Muse Voice Transcribe | 3.0 |
 
 The rates follow the current prices of the backend and can change.
@@ -65,7 +65,11 @@ The rates follow the current prices of the backend and can change.
 
 The rate in the table is the rate of the default model of each provider. Three things change the number of credits that a transcription costs.
 
-**A different model.** Each provider offers more than one model, and each model has its own rate. For example, OpenAI GPT-4o Mini Transcribe costs approximately half of OpenAI GPT-4o Transcribe. The Microsoft row gives a larger difference: **MAI-Transcribe 2** costs approximately **1.67 credits per minute**, and the older **MAI-Transcribe 1.5** costs approximately **6.0**. The AssemblyAI row gives the largest difference: **Universal-2** costs approximately **2.5**, **Universal-3.5 Pro** approximately **3.5**, and **Dictation** approximately **10.33**. Select the model in the Model row of the mode editor.
+**A different model.** Select a model in the mode editor to see its rate.
+
+- If you select **OpenAI Whisper** or **GPT-4o Transcribe**, HyperWhisper Cloud uses **GPT Transcribe**. Both choices cost **4.5 credits per minute**.
+- **Microsoft MAI-Transcribe 2** costs about **1.67 credits per minute**. The older **MAI-Transcribe 1.5** costs **6.0**.
+- **AssemblyAI Universal-2** costs **2.5 credits per minute**, **Universal-3.5 Pro** costs **3.5**, and **Dictation** costs about **10.33**.
 
 <Note>
   **AssemblyAI Dictation** is a flat rate of approximately **10.33 credits per minute**, or **\$0.62 per audio hour**. The built-in cleanup is in that rate. Neither custom vocabulary nor the Medical control changes it: Dictation refuses Medical Mode, and it adds no credits for vocabulary. **Grok Voice Transcribe 2** costs approximately **1.67 credits per minute**. A mode that you saved with the retired Grok Voice Transcribe 1 now uses Grok Voice Transcribe 2, at the same rate.
@@ -81,7 +85,7 @@ Every other provider charges the same rate with vocabulary and without it.
 **The Medical control.** The **Medical** control in the mode editor applies to AssemblyAI only. It adds approximately 2.5 credits per minute. The Deepgram medical models are models and not a domain, so they cost the standard Deepgram rate.
 
 <Note>
-  Three providers bill on **tokens** and not on minutes: **Google Gemini** (all models), **Google Gemini 3.5 Transcribe** (both the pre-recorded model and the live model), and **OpenAI GPT-4o Transcribe** and **GPT-4o Mini Transcribe**. For these models, the rate in the table is an estimate for one minute of speech. The true cost follows the length of your transcript, so speech that is fast or dense costs more than the estimate, and a quiet minute costs less. The other providers bill on the length of the audio, and the rate is exact.
+  **Google Gemini**, **Google Gemini 3.5 Transcribe** (including Live) and **OpenAI GPT-4o Mini Transcribe** bill by token. Their per-minute rates are estimates. Fast or dense speech can cost more.
 </Note>
 
 ## See your balance
@@ -103,7 +107,7 @@ Every other provider charges the same rate with vocabulary and without it.
 
     The credits page shows:
     - The estimated minutes that remain, and their value in dollars
-    - Your credit balance and a cost per minute. This cost is a fixed reference rate of approximately 1.67 credits, the same for every provider, that HyperWhisper uses to estimate the minutes that remain. A model with a higher rate uses credits faster.
+    - Your credit balance and the rate used to estimate minutes
 
     To get a new balance, click the **refresh button** (top-right of the page).
   </Tab>
@@ -121,7 +125,7 @@ Every other provider charges the same rate with vocabulary and without it.
 </Tabs>
 
 <Note>
-  The estimate of the minutes that remain uses a fixed rate of 1.67 credits per minute, which is the Grok STT rate. It does not use the rate of the provider that you select. On the default ElevenLabs Scribe v2 tier (about 9.83 credits per minute), you get about one sixth of the estimated minutes. The table of provider rates above gives a more exact estimate.
+  HyperWhisper estimates your remaining minutes using the default model, ElevenLabs Scribe v2 (9.83 credits per minute). The estimate stays the same when you switch models. Your actual cost depends on the model and options you use.
 </Note>
 
 ## Buy more credits

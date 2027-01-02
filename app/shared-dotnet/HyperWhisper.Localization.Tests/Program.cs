@@ -239,6 +239,8 @@ static void AllCatalogsLoad()
     // 871 -> 872: `home.stats.wordsThisYear` is new (Windows Home), macOS's translations.
     // 872 -> 877: `history.autoDelete.unit.minutes`, `.hours` and `.days`, and
     // `settings.storage.autoDelete.nextCheck` and `.nextCheck.now` (Windows Storage), macOS's.
+    // 858 -> 859: `errors.videoNoAudio` (Windows Transcribe File names a video that has no
+    // audio track, macOS's wording and translations).
     // The numbers above are per branch; joined, the English file holds 902.
     Equal(902, PortableLocalizer.BaseKeyCount, "base key count");
     var english = new PortableLocalizer(CultureInfo.InvariantCulture);

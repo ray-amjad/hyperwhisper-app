@@ -1130,9 +1130,8 @@ public partial class HistoryService
     }
 
     /// <summary>
-    /// An MP3 or M4A keeps its type, a user's own (#3268) as well as the MP3 the app makes
-    /// from a video: playback, a Whisper retry and the upload's MIME type all go by the
-    /// extension. Anything else is saved as .wav.
+    /// An MP3 or M4A keeps its type, a user's own file (#3268) or the MP3 taken from a video:
+    /// playback, a Whisper retry and the upload's MIME type all go by the extension. Anything else is saved as .wav.
     /// </summary>
     internal static string SavedAudioExtension(string sourcePath)
     {

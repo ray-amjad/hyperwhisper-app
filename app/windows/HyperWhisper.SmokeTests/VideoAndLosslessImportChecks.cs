@@ -178,6 +178,7 @@ internal static class VideoAndLosslessImportChecks
             Assert(HistoryService.SavedAudioExtension("made.mp3") == ".mp3", "the app's MP3 lost its type");
             Assert(HistoryService.SavedAudioExtension("recording.wav") == ".wav", "a recording is not a .wav");
             Assert(HistoryService.SavedAudioExtension("THEIRS.M4A") == ".m4a", "a user's own file lost its type (#3268)");
+            Assert(HistoryService.SavedAudioExtension("theirs.flac") == ".wav", "a FLAC copy changed how it is saved");
             Assert(!MainViewModel.ShouldConvertImportedAudioToM4A(true, "made.mp3", "history.mp3"), "Store-as-M4A re-encodes the MP3");
 
             // SaveAudioFile falls back to the temp path when the recordings folder fails.

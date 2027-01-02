@@ -88,7 +88,7 @@ test("the footer points at the blog index and key commercial posts", async () =>
   assert.deepEqual(hrefsOfLabel(html, "Best dictation software for Windows"), [
     "/en/blog/best-dictation-software-for-windows",
   ]);
-  assert.deepEqual(hrefsOfLabel(html, "Best dictation app for Mac"), [
+  assert.deepEqual(hrefsOfLabel(html, "Best dictation software for Mac"), [
     "/en/blog/mac-voice-dictation-software",
   ]);
   assert.deepEqual(hrefsOfLabel(html, "Best voice recognition software"), [

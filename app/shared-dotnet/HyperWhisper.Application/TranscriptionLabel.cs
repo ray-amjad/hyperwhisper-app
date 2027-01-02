@@ -287,6 +287,55 @@ public static class TranscriptionLabels
             ownModelName ?? (string.IsNullOrEmpty(ownModelId) ? vendorName : ownModelId));
     }
 
+    /// <summary>
+    /// The label for the model that really answered (#3388). HyperWhisper Cloud can answer with
+    /// another provider than the mode asks for: a backup after a failure (the reported name then
+    /// ends in "(fallback from …)"), a sibling when a region cannot reach the chosen provider, or
+    /// the replacement of a retired model (both without the note). <paramref name="reported"/> is its <c>X-STT-Provider</c> header,
+    /// "deepgram/nova-3-general". Returns <paramref name="asked"/> when that provider answered,
+    /// when nothing was reported, and for every route but HyperWhisper Cloud.
+    /// </summary>
+    public static TranscriptionLabel? ForAnswer(TranscriptionLabel? asked, string? reported)
+    {
+        if (asked is not { IsHyperWhisperCloud: true } || string.IsNullOrWhiteSpace(reported)) return asked;
+        var note = reported.IndexOf(FallbackNote, StringComparison.Ordinal);
+        var served = (note < 0 ? reported : reported[..note]).Trim();
+        var slash = served.IndexOf('/');
+        var provider = slash < 0 ? served : served[..slash];
+        var modelId = slash < 0 ? string.Empty : served[(slash + 1)..];
+        if (provider.Length == 0) return asked;
+
+        SharedCoreBridge.CloudSttVendorInfo? vendor = null;
+        string? modelName = null;
+        try
+        {
+            vendor = SharedCoreBridge.CloudSttVendorForProvider(provider);
+            if (vendor is not null && modelId.Length > 0)
+                modelName = SharedCoreBridge.CloudSttModelDisplayName(vendor.EntryId, modelId);
+        }
+        catch (Exception)
+        {
+            // The label is decoration: a catalog fault falls back to the reported ids.
+        }
+        // Without the note, the same company counts only when the catalog knows the served model
+        // under another name ("Whisper" is served as GPT Transcribe): the header may spell the
+        // model that was asked for in another way than the catalog does.
+        if (note < 0 && (vendor is null
+            || (string.Equals(vendor.VendorKey, asked.VendorKey, StringComparison.OrdinalIgnoreCase)
+                && (modelName is null || modelName == asked.ModelName))))
+            return asked;
+        var vendorName = vendor?.VendorDisplayName ?? provider;
+        return new TranscriptionLabel(
+            TranscriptionRoute.HyperWhisperCloud,
+            vendor?.VendorKey ?? provider,
+            vendorName,
+            modelId,
+            modelName ?? (modelId.Length > 0 ? modelId : vendorName));
+    }
+
+    /// <summary>HyperWhisper Cloud's own wording (transcribe-completion.ts).</summary>
+    private const string FallbackNote = "(fallback from ";
+
     /// <summary>The label for an on-device model id. The vendor follows the model family.</summary>
     public static TranscriptionLabel ForLocalModel(string modelId, string? displayName = null)
     {

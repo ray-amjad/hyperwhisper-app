@@ -140,7 +140,7 @@ export const depositionTranscription: BlogPost = {
   locale: "en",
   slug: "deposition-transcription",
   frontMatter: {
-    title: "Deposition Transcription: Private Drafts (2026)",
+    title: "Deposition Transcription: Private Drafts ({{YEAR}})",
     description:
       "Deposition transcription: certified court-reporter transcripts vs private on-device drafts of deposition audio and video. Privileged files stay local.",
     date: "2026-12-25T16:00:00.000Z",

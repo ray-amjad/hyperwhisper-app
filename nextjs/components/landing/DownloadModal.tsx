@@ -122,6 +122,7 @@ export default function DownloadModal() {
               size="lg"
               type="email"
               value={email}
+              variant="bordered"
               onChange={(e) => setEmail(e.target.value)}
               onKeyDown={(e) => {
                 if (e.key === "Enter" && email) {

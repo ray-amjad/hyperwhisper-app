@@ -494,7 +494,7 @@ public class TranscriptionRetryHandler : IDisposable
         entity.PostProcessingProvider = result.PostProcessingProvider;
         entity.Mode = mode.Name;
         // A retry is a new transcription: save the model it ran with (option A label).
-        HyperWhisper.Models.WindowsTranscriptionLabels.Stamp(entity, modelLabel);
+        HyperWhisper.Models.WindowsTranscriptionLabels.Stamp(entity, modelLabel, result.Diagnostics?.BackendSttProvider);
     }
 
     private static void ApplyFailure(Transcript entity, string failureMessage)

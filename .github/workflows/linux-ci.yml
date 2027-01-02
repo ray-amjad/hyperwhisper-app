@@ -26,7 +26,7 @@ jobs:
     # Build native artifacts on the oldest supported Ubuntu release so the
     # resulting glibc baseline remains compatible with the documented floor.
     runs-on: ubuntu-22.04
-    timeout-minutes: 45
+    timeout-minutes: 60
     env:
       DOTNET_CLI_TELEMETRY_OPTOUT: "1"
       DOTNET_NOLOGO: "1"
@@ -255,7 +255,8 @@ jobs:
         run: |
           set -euo pipefail
           python3 .github/scripts/test-dotnet-coverage-policy.py
-          app/linux/scripts/run-dotnet-coverage.sh
+          # Both harness sets were built in Release above. Run them again under coverage.
+          app/linux/scripts/run-dotnet-coverage.sh --no-build
 
       # The model is immutable and its digest is pinned below, so a cache hit is
       # always the same bytes. Caching matters because linux-release.yml gates
@@ -393,5 +394,6 @@ jobs:
         run: |
           set -euo pipefail
           python3 .github/scripts/test-linux-release-policy.py
+          python3 app/linux/scripts/test-linux-workflows.py
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           echo "sha=$GITHUB_SHA" >> "$GITHUB_OUTPUT"

@@ -41,6 +41,7 @@ var tests = new (string Name, Func<Task> Run)[]
     ("an offline status with no cached verdict reports the failure", OfflineWithoutACacheReportsTheFailure),
     ("the offline grace expires after seven days", OfflineGraceExpires),
     ("a cached verdict is not honoured for a different key", CachedVerdictIsKeyBound),
+    ("re-entering an expired key offline is not a rejection", OfflineReentryOfAnExpiredKeyIsNotARejection),
     ("a rejected replacement key cannot clobber the stored verdict", RejectedReplacementKeyCannotClobber),
     ("an unreadable expiry does not fail an active account", UnreadableExpiryIsNotAFailure),
     ("the server's own rejection message reaches the caller", ServerRejectionMessageIsSurfaced),
@@ -670,6 +671,31 @@ static async Task CachedVerdictIsKeyBound()
     var same = await service.ActivateAsync(new("first-key", "device", "host"));
     Assert(same.IsSuccess && same.Value?.Status == CloudAccountStatus.Active,
         "the stored key could not be re-entered offline");
+}
+
+static async Task OfflineReentryOfAnExpiredKeyIsNotARejection()
+{
+    // #2944: the user renewed the key and types it again while offline. The cache still says
+    // "expired", but the server was not reached, so nothing was rejected.
+    var store = new MemoryCredentialStore();
+    var state = LicenseState(store);
+    var clock = new TestClock();
+    var answer = "{\"status\":\"active\"}";
+    var reachable = true;
+    var handler = new StubHandler((_, _) => reachable
+        ? Task.FromResult(Json(HttpStatusCode.OK, answer))
+        : Task.FromException<HttpResponseMessage>(new HttpRequestException("no route to host")));
+    using var service = ServiceWith(store, handler, state, clock);
+    await service.ActivateAsync(new("first-key", "device", "host"));
+    answer = "{\"valid\":false,\"expired\":true}";
+    var expired = await service.GetStatusAsync("device", "host", forceRevalidate: true);
+    Assert(expired.Value?.Status == CloudAccountStatus.Expired, "setup: the key is not cached as expired");
+
+    reachable = false;
+    var offline = await service.ActivateAsync(new("first-key", "device", "host"));
+    Assert(offline.Failure?.Code == CloudAccountFailureCode.NetworkFailure,
+        $"an offline retry was reported as {offline.Failure?.Code}: {offline.Failure?.Message}");
+    Assert(store.StoredText == "first-key", "the key on file was lost");
 }
 
 static async Task RejectedReplacementKeyCannotClobber()

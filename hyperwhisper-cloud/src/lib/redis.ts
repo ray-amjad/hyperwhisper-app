@@ -38,6 +38,6 @@ export async function getCachedLicense(licenseKey: string): Promise<core.CachedL
   return core.getCachedLicense(getRedis, licenseKey);
 }
 
-export async function cacheLicense(licenseKey: string, license: core.CachedLicense): Promise<void> {
-  return core.cacheLicense(getRedis, licenseKey, license);
+export async function cacheLicense(licenseKey: string, license: core.CachedLicense, poolIssuedAtMs?: number): Promise<void> {
+  return core.cacheLicense(getRedis, licenseKey, license, undefined, poolIssuedAtMs);
 }

@@ -1134,7 +1134,7 @@ public sealed class TranscriptionWorkflow : IDisposable
         // The label names the mode's model. When a fallback answered, that is the model that
         // failed; the provider text above names both, so History shows that instead.
         if (result.ServedByFallback) TranscriptionLabels.Clear(transcript);
-        else TranscriptionLabels.Stamp(transcript, modelLabel);
+        else TranscriptionLabels.Stamp(transcript, TranscriptionLabels.ForAnswer(modelLabel, result.AnsweredBy));
     }
 
     /// <summary>
