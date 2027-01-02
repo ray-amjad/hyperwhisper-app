@@ -3787,7 +3787,10 @@ static async Task RunHistoryExperienceTestsAsync(string root)
     await viewModel.CopyAsync();
     Assert(injection.LastCopiedText == "raw first" && viewModel.IsCopiedRecently && viewModel.CopyLabel == "Copied!",
         "history copy did not use the displayed detail text or show feedback");
-    await Task.Delay(1600);
+    // The label resets on a 1.5 s timer that a loaded runner can fire late, so wait for it, with a limit.
+    var copyExpiry = System.Diagnostics.Stopwatch.StartNew();
+    while ((viewModel.IsCopiedRecently || viewModel.CopyLabel != "Copy") && copyExpiry.Elapsed < TimeSpan.FromSeconds(30))
+        await Task.Delay(50);
     Assert(!viewModel.IsCopiedRecently && viewModel.CopyLabel == "Copy", "history copy feedback did not expire");
 
     viewModel.SelectedRetryMode = modeA;
