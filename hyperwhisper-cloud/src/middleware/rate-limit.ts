@@ -37,7 +37,13 @@ import { createHash } from 'node:crypto';
 import type { Context, Next } from 'hono';
 import { Ratelimit } from '@upstash/ratelimit';
 import { errors, type Redis } from '@upstash/redis';
-import { IP_ADMISSION_SCRIPT, KEY_ADMISSION_SCRIPT, runScript, slidingWindowKeys } from '../lib/admission-scripts';
+import {
+  IP_ADMISSION_SCRIPT,
+  KEY_ADMISSION_SCRIPT,
+  TRANSCRIBE_ADMISSION_SCRIPT,
+  runScript,
+  slidingWindowKeys,
+} from '../lib/admission-scripts';
 import { holdKeys, parseReserveReply, type ReserveHoldResult } from '../lib/credit-hold-store';
 import { createRedisGetter, RedisNotConfiguredError } from '../lib/redis-client';
 import { ipBlockKey } from '../lib/redis-core';
@@ -115,6 +121,15 @@ export interface KeyAdmissionReply {
   hold: ReserveHoldResult | null;
 }
 
+export interface TranscribeAdmissionReply {
+  ip: IpAdmission;
+  key: KeyAdmissionReply | null;
+  /** The key was already full in this process, so auth must read the cache separately. */
+  keyVerdict?: RateLimitVerdict;
+  /** The IP step succeeded, but Redis refused the key step. */
+  keyError?: true;
+}
+
 /** The operations the limiter needs. Throwing means "unavailable": fail open. */
 export interface RateLimitStore {
   limit(bucket: RateLimitBucket, identifier: string): Promise<RateLimitVerdict>;
@@ -126,6 +141,8 @@ export interface RateLimitStore {
    * make the separate calls. `middleware/key-admission.ts` is its one caller.
    */
   admitKey?(request: KeyAdmissionRequest): Promise<KeyAdmissionReply | null>;
+  /** Ordered IP, block, cached licence, key bucket and first hold for /transcribe. */
+  admitTranscribe?(ip: string, request: KeyAdmissionRequest): Promise<TranscribeAdmissionReply>;
   /**
    * Read a bucket without spending a slot, so a request checked against two
    * buckets is refused before either is counted. Optional: without it, the
@@ -173,6 +190,15 @@ export function createUpstashRateLimitStore(
     // The library drops an expired entry when it next sees it; so does this.
     fullUntil[bucket].delete(entry);
     return false;
+  };
+  const knownFullReset = (bucket: RateLimitBucket, identifier: string): number | undefined => {
+    const entry = `${prefixOf(bucket)}:${identifier}`;
+    const reset = fullUntil[bucket].get(entry);
+    if (reset === undefined || reset < Date.now()) {
+      fullUntil[bucket].delete(entry);
+      return undefined;
+    }
+    return reset;
   };
   /** The library's verdict for what one of the combined scripts answered. */
   const verdictOf = (bucket: RateLimitBucket, identifier: string, remaining: unknown, now: number): RateLimitVerdict => {
@@ -266,6 +292,60 @@ export function createUpstashRateLimitStore(
         hold: granted === null ? null : admittedHold([granted, holdMilli, availableMilli]),
       };
     },
+    async admitTranscribe(ip, { licenseKey, identifier, authedBalanceMilli, hold }) {
+      if (knownFull('ip', ip)) return { ip: { verdict: await this.limit('ip', ip) }, key: null };
+
+      const now = Date.now();
+      const startedAt = performance.now();
+      const windowMs = RATE_LIMIT_WINDOW_SECONDS * 1000;
+      const [ipCurrent, ipPrevious] = slidingWindowKeys(prefixOf('ip'), ip, now, windowMs);
+      const [keyCurrent, keyPrevious] = slidingWindowKeys(prefixOf('key'), identifier, now, windowMs);
+      const keys = holdKeys(hold?.account ?? licenseKey, licenseKey);
+      const keyWasKnownFull = knownFull('key', identifier);
+      const reply = await runScript(getRedis(), TRANSCRIBE_ADMISSION_SCRIPT,
+        [ipCurrent, ipPrevious, ipBlockKey(ip), keys.license, keyCurrent, keyPrevious,
+          keys.holds, keys.expiry, keys.poolBalance],
+        [
+          String(RATE_LIMITS.ip), String(now), String(windowMs),
+          String(RATE_LIMITS.key),
+          authedBalanceMilli === undefined ? '' : String(authedBalanceMilli),
+          hold?.poolId ?? '', hold?.holdId ?? '', String(hold?.milli ?? 0),
+          String(hold?.ttlMs ?? 0), hold?.provisional ? '1' : '0', keyWasKnownFull ? '1' : '0',
+        ]);
+      if (!Array.isArray(reply) || typeof reply[0] !== 'string') {
+        throw new errors.UpstashError('unexpected transcribe admission reply');
+      }
+      const [status, ipRemaining, rawBlock, rawKeyReply] = reply as unknown[];
+      const ipVerdict = verdictOf('ip', ip, ipRemaining, now);
+      const slowIpRefusal = !ipVerdict.success && performance.now() - startedAt >= timeoutMs;
+      const ipResult: IpAdmission = slowIpRefusal
+        ? { verdict: TIMEOUT_VERDICT }
+        : status === 'ip_full'
+          ? { verdict: ipVerdict }
+          : { verdict: ipVerdict, blockEntry: { value: rawBlock ?? null } };
+
+      if (!ipVerdict.success && !slowIpRefusal) return { ip: ipResult, key: null };
+      if (status === 'ip_blocked') return { ip: ipResult, key: null };
+      if (slowIpRefusal) return { ip: ipResult, key: null };
+
+      if (status === 'key_known_full') {
+        const reset = knownFullReset('key', identifier);
+        if (reset === undefined) return { ip: ipResult, key: null, keyError: true };
+        return { ip: ipResult, key: null, keyVerdict: { success: false, reset } };
+      }
+      if (status === 'key_error') return { ip: ipResult, key: null, keyError: true };
+      if (status !== 'admitted' || !Array.isArray(rawKeyReply) || rawKeyReply.length < 1) {
+        throw new errors.UpstashError('unexpected transcribe admission key reply');
+      }
+      const [licenseEntry = null, remaining = null, granted = null, holdMilli, availableMilli] = rawKeyReply as unknown[];
+      const keyVerdict = remaining === null || remaining === false ? null : verdictOf('key', identifier, remaining, now);
+      const keyReply: KeyAdmissionReply = {
+        licenseEntry,
+        verdict: keyVerdict && performance.now() - startedAt >= timeoutMs ? TIMEOUT_VERDICT : keyVerdict,
+        hold: granted === null || granted === false ? null : admittedHold([granted, holdMilli, availableMilli]),
+      };
+      return { ip: ipResult, key: keyReply };
+    },
     async peek(bucket, identifier) {
       // getRemaining has no `timeout` of its own (only limit() does), so bound
       // it here: a hung Upstash must not hold the upgrade. A timeout throws,
@@ -317,6 +397,11 @@ function logUnavailable(bucket: RateLimitBucket, reason: 'timeout' | 'store_erro
     failOpen: true,
     ...(error === undefined ? {} : { error: toRedactedLogLine(error) }),
   }));
+}
+
+/** Record a combined admission transport failure on the IP limiter's fail-open path. */
+export function logRateLimitUnavailable(bucket: RateLimitBucket, error: unknown): void {
+  logUnavailable(bucket, 'store_error', error);
 }
 
 export type RateLimitDecision =
@@ -426,18 +511,25 @@ export function ipBlockReadFor(c: Context, ip: string): { value: unknown } | und
 /** Hono middleware: the per-IP bucket, before the route parses a body or looks up a key. */
 export async function ipRateLimit(c: Context, next: Next): Promise<Response | void> {
   const ip = getClientIP(c);
+  const response = await ipRateLimitResponse(c.req.path, ip, c);
+  if (response) return response;
+  await next();
+}
+
+/** Count one IP request and remember the block entry when its script returned it. */
+export async function ipRateLimitResponse(endpoint: string, ip: string, c?: Context): Promise<Response | null> {
   const store = currentStore();
   const decision = await decide('ip', async () => {
     if (!store.admitIp) return store.limit('ip', ip);
     const { verdict, blockEntry } = await store.admitIp(ip);
-    if (blockEntry) ipBlockReads.set(c, { ip, value: blockEntry.value });
+    if (blockEntry && c) ipBlockReads.set(c, { ip, value: blockEntry.value });
     return verdict;
   });
   if (decision.limited) {
-    logRejected(c.req.path, 'ip', decision.retryAfterSeconds);
+    logRejected(endpoint, 'ip', decision.retryAfterSeconds);
     return rateLimitedResponse(decision.retryAfterSeconds);
   }
-  await next();
+  return null;
 }
 
 /**
@@ -467,11 +559,26 @@ export function keyAdmissionStore(): Pick<Required<RateLimitStore>, 'admitKey'> 
   return store.admitKey ? { admitKey: (request) => store.admitKey!(request) } : null;
 }
 
+/** The ordered transcribe admission script, when the current store supports it. */
+export function transcribeAdmissionStore(): Pick<Required<RateLimitStore>, 'admitTranscribe'> | null {
+  const store = currentStore();
+  return store.admitTranscribe ? { admitTranscribe: (ip, request) => store.admitTranscribe!(ip, request) } : null;
+}
+
 /** The 429 for a `key` verdict the combined check returned, or `null` to carry on. */
 export function keyVerdictResponse(endpoint: string, verdict: RateLimitVerdict): Response | null {
-  const decision = decisionFor('key', verdict);
+  return verdictResponse(endpoint, 'key', verdict);
+}
+
+/** The 429 for an `ip` verdict the combined transcribe check returned. */
+export function ipVerdictResponse(endpoint: string, verdict: RateLimitVerdict): Response | null {
+  return verdictResponse(endpoint, 'ip', verdict);
+}
+
+function verdictResponse(endpoint: string, bucket: RateLimitBucket, verdict: RateLimitVerdict): Response | null {
+  const decision = decisionFor(bucket, verdict);
   if (!decision.limited) return null;
-  logRejected(endpoint, 'key', decision.retryAfterSeconds);
+  logRejected(endpoint, bucket, decision.retryAfterSeconds);
   return rateLimitedResponse(decision.retryAfterSeconds);
 }
 

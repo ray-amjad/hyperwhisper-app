@@ -66,15 +66,17 @@ app.get('/warmup', (c) => {
 });
 
 // Every key-accepting route runs the per-IP rate limit (`ipRateLimit`, 120/min)
-// before it parses a body or looks up a key. The per-key limits run inside each
-// route, after auth (middleware/rate-limit.ts, #2010).
+// before it parses a body or looks up a key. `/transcribe` runs its IP check in
+// preparation so valid requests can combine IP and cached-key admission; its
+// local header failures still run the IP-only check before returning. The
+// per-key limits run inside each route, after auth (middleware/rate-limit.ts).
 //
 // Only `trackInFlightRequests` runs before it, on `/transcribe` and
 // `/post-process`: it counts them so a deploy's SIGTERM waits for them (and
 // refuses new ones) instead of exiting under them (#2031). It reads no body.
 
 // Main transcription endpoint
-app.post('/transcribe', trackInFlightRequests, ipRateLimit, transcribeRoute);
+app.post('/transcribe', trackInFlightRequests, transcribeRoute);
 
 // Standalone post-processing endpoint
 app.post('/post-process', trackInFlightRequests, ipRateLimit, postProcessRoute);

@@ -152,6 +152,91 @@ describe.skipIf(!redisServerPath)('combined admission scripts', () => {
     expect(refused.blockEntry).toBeUndefined();
   });
 
+  test('ordered transcribe admission matches the old IP-then-key path', async () => {
+    const ip = '203.0.113.44';
+    const request = { licenseKey: KEY, identifier: 'parity-id', hold: holdOf() } satisfies KeyAdmissionRequest;
+    const ipCurrent = `ratelimit:ip:${ip}:${WINDOW_START / MINUTE}`;
+    const keyCurrent = `ratelimit:key:${request.identifier}:${WINDOW_START / MINUTE}`;
+    const scenarios = [
+      { name: 'admitted', status: 200 },
+      { name: 'IP full', status: 429, seed: async () => { await redis.send('SET', ipCurrent, String(RATE_LIMITS.ip)); } },
+      { name: 'blocked IP', status: 403, seed: async () => { await redis.send('SET', `ip_blocked:${ip}`, 'true'); } },
+      { name: 'JSON-string blocked IP', status: 403, seed: async () => { await redis.send('SET', `ip_blocked:${ip}`, '"true"'); } },
+      { name: 'IP full takes precedence over block', status: 429, seed: async () => {
+        await redis.send('SET', ipCurrent, String(RATE_LIMITS.ip));
+        await redis.send('SET', `ip_blocked:${ip}`, 'true');
+      } },
+      { name: 'key full', status: 429, seed: async () => { await redis.send('SET', keyCurrent, String(RATE_LIMITS.key)); } },
+    ] as const;
+
+    const snapshot = async (status: number, reply: unknown) => ({
+      status,
+      reply,
+      ipCount: Number(await redis.send('GET', ipCurrent) ?? 0),
+      keyCount: Number(await redis.send('GET', keyCurrent) ?? 0),
+      holds: await redis.send('HGETALL', holdKeys(KEY).holds),
+    });
+
+    for (const scenario of scenarios) {
+      await redis.send('FLUSHALL');
+      now = WINDOW_START;
+      await cacheEntry(valid());
+      if ('seed' in scenario) await scenario.seed();
+      const oldStore = createUpstashRateLimitStore(() => redis.client) as Required<RateLimitStore>;
+      const oldIp = await oldStore.admitIp(ip);
+      let oldStatus = 200;
+      let oldKey: Awaited<ReturnType<typeof oldStore.admitKey>> = null;
+      if (!oldIp.verdict.success) oldStatus = 429;
+      else if (oldIp.blockEntry?.value === true || oldIp.blockEntry?.value === 'true') oldStatus = 403;
+      else {
+        oldKey = await oldStore.admitKey(request);
+        if (oldKey?.verdict && !oldKey.verdict.success) oldStatus = 429;
+      }
+      const old = await snapshot(oldStatus, {
+        ip: oldIp.verdict,
+        block: oldIp.blockEntry?.value ?? null,
+        key: oldKey?.verdict ?? null,
+        licenseEntry: oldKey?.licenseEntry ?? null,
+        hold: oldKey?.hold ?? null,
+      });
+
+      await redis.send('FLUSHALL');
+      now = WINDOW_START;
+      await cacheEntry(valid());
+      if ('seed' in scenario) await scenario.seed();
+      const newStore = createUpstashRateLimitStore(() => redis.client) as Required<RateLimitStore>;
+      const combined = await newStore.admitTranscribe(ip, request);
+      let newStatus = 200;
+      if (!combined.ip.verdict.success) newStatus = 429;
+      else if (combined.ip.blockEntry?.value === true || combined.ip.blockEntry?.value === 'true') newStatus = 403;
+      else if (combined.key?.verdict && !combined.key.verdict.success) newStatus = 429;
+      const actual = await snapshot(newStatus, {
+        ip: combined.ip.verdict,
+        block: combined.ip.blockEntry?.value ?? null,
+        key: combined.key?.verdict ?? combined.keyVerdict ?? null,
+        licenseEntry: combined.key?.licenseEntry ?? null,
+        hold: combined.key?.hold ?? null,
+      });
+
+      expect(old.status).toBe(scenario.status);
+      expect(actual).toEqual(old);
+    }
+  });
+
+  test('a Redis error in the key step preserves the admitted IP result for key-only fallback', async () => {
+    const ip = '203.0.113.45';
+    const identifier = 'key-error-id';
+    const keyCurrent = `ratelimit:key:${identifier}:${WINDOW_START / MINUTE}`;
+    await cacheEntry(valid());
+    await redis.send('SET', keyCurrent, 'not-a-number');
+
+    const reply = await store.admitTranscribe(ip, { licenseKey: KEY, identifier, hold: holdOf() });
+    expect(reply).toMatchObject({ ip: { verdict: { success: true } }, key: null, keyError: true });
+    expect(Number(await redis.send('GET', `ratelimit:ip:${ip}:${WINDOW_START / MINUTE}`))).toBe(1);
+    expect(await redis.send('GET', keyCurrent)).toBe('not-a-number');
+    expect(await redis.send('KEYS', 'credit_holds:*')).toEqual([]);
+  });
+
   test.each([
     ['no entry', null],
     ['a refused key', { isValid: false, credits: 0, cachedAt: 'x' }],
