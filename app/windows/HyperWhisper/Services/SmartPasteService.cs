@@ -610,10 +610,6 @@ public class SmartPasteService : IDisposable, PlatformContracts.ITextInjectionSe
             }
         }
 
-        // The UIA probes take long enough for the window to close or go behind another app.
-        if (RefusalForTargetNow(attempt) is { } refusedBeforePaste)
-            return refusedBeforePaste;
-
         // Step 6: Simulate Ctrl+V to paste
         try
         {
@@ -621,6 +617,11 @@ public class SmartPasteService : IDisposable, PlatformContracts.ITextInjectionSe
             // Ctrl+Alt+V or Ctrl+Shift+V, which pastes nothing in most targets
             // while this method reports Pasted (#1495). Release it first.
             ReleaseHeldModifiersBeforePaste();
+
+            // Last thing before the keys: the UIA probes take long enough for the window
+            // to close or go behind another app.
+            if (RefusalForTargetNow(attempt) is { } refusedBeforePaste)
+                return refusedBeforePaste;
 
             // Stamped with HyperWhisper's marker, so push-to-talk bound to Ctrl
             // does not read this generic VK_CONTROL as the user's press (#1851).
