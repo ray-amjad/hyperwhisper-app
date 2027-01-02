@@ -59,12 +59,13 @@ app.get('/health', (c) => {
   });
 });
 
-// Clients warm the connection on hotkey-down; keyed lookups continue in the background.
+// Clients warm the connection on hotkey-down. A bearer key also starts a licence
+// check in the background; that task counts the per-IP bucket itself.
 app.on(['GET', 'HEAD'], '/warmup', warmupRoute);
 
-// Every foreground key-accepting route runs the per-IP rate limit (`ipRateLimit`,
-// 120/min) before it parses a body or looks up a key. Warmup counts that same
-// bucket in its tracked background task. Per-key limits run after auth.
+// Every key-accepting route runs the per-IP rate limit (`ipRateLimit`, 120/min)
+// before it parses a body or looks up a key. The per-key limits run inside each
+// route, after auth (middleware/rate-limit.ts, #2010).
 //
 // Only `trackInFlightRequests` runs before it, on `/transcribe` and
 // `/post-process`: it counts them so a deploy's SIGTERM waits for them (and
