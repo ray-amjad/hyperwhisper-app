@@ -360,4 +360,34 @@
   <data name="linux.uiStatus.clipboard.copy_failed" xml:space="preserve">
     <value>Kunne ikke kopiere til utklippstavlen.</value>
   </data>
+  <data name="linux.keyStorage.title" xml:space="preserve">
+    <value>Hvor nøkkelen din skal lagres</value>
+  </data>
+  <data name="linux.keyStorage.noKeyring" xml:space="preserve">
+    <value>Denne datamaskinen har ikke noe passordlager (nøkkelring) som HyperWhisper kan bruke.</value>
+  </data>
+  <data name="linux.keyStorage.file" xml:space="preserve">
+    <value>HyperWhisper kan lagre nøklene dine i en fil. Bare Linux-brukerkontoen din kan åpne den. Filen er ikke kryptert.</value>
+  </data>
+  <data name="linux.keyStorage.install" xml:space="preserve">
+    <value>Installer GNOME Keyring eller KWallet sammen med secret-tool for å unngå dette. Start deretter HyperWhisper på nytt.</value>
+  </data>
+  <data name="linux.keyStorage.keepInFile" xml:space="preserve">
+    <value>Lagre i en fil</value>
+  </data>
+  <data name="linux.keyStorage.doNotSave" xml:space="preserve">
+    <value>Ikke lagre</value>
+  </data>
+  <data name="linux.keyStorage.settings" xml:space="preserve">
+    <value>Nøkler du lagrer, ligger i en fil på denne datamaskinen. Bare Linux-brukerkontoen din kan åpne den. Filen er ikke kryptert.</value>
+  </data>
+  <data name="linux.uiStatus.credential.file_consent_required" xml:space="preserve">
+    <value>Nøkkelen din ble ikke lagret. Prøv igjen for å lagre den i en fil, eller installer en nøkkelring og start HyperWhisper på nytt.</value>
+  </data>
+  <data name="linux.uiStatus.credentials.saved_file" xml:space="preserve">
+    <value>Nøkkelen er lagret i en fil på denne datamaskinen</value>
+  </data>
+  <data name="linux.uiStatus.backup.key_file_choice_required" xml:space="preserve">
+    <value>Ingenting ble importert. Fjern avmerkingen for API-nøkler for å importere resten, eller prøv igjen og lagre nøklene i en fil.</value>
+  </data>
 </root>

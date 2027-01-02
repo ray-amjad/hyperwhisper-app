@@ -360,4 +360,34 @@
   <data name="linux.uiStatus.clipboard.copy_failed" xml:space="preserve">
     <value>ไม่สามารถคัดลอกไปยังคลิปบอร์ดได้</value>
   </data>
+  <data name="linux.keyStorage.title" xml:space="preserve">
+    <value>ที่เก็บคีย์ของคุณ</value>
+  </data>
+  <data name="linux.keyStorage.noKeyring" xml:space="preserve">
+    <value>คอมพิวเตอร์เครื่องนี้ไม่มีที่เก็บรหัสผ่าน (keyring) ที่ HyperWhisper ใช้ได้</value>
+  </data>
+  <data name="linux.keyStorage.file" xml:space="preserve">
+    <value>HyperWhisper เก็บคีย์ของคุณไว้ในไฟล์ได้ เฉพาะบัญชีผู้ใช้ Linux ของคุณเท่านั้นที่เปิดไฟล์นี้ได้ ไฟล์นี้ไม่ได้เข้ารหัส</value>
+  </data>
+  <data name="linux.keyStorage.install" xml:space="preserve">
+    <value>หากไม่ต้องการ ให้ติดตั้ง GNOME Keyring หรือ KWallet พร้อมกับ secret-tool แล้วเริ่ม HyperWhisper ใหม่</value>
+  </data>
+  <data name="linux.keyStorage.keepInFile" xml:space="preserve">
+    <value>เก็บไว้ในไฟล์</value>
+  </data>
+  <data name="linux.keyStorage.doNotSave" xml:space="preserve">
+    <value>ไม่บันทึก</value>
+  </data>
+  <data name="linux.keyStorage.settings" xml:space="preserve">
+    <value>คีย์ที่คุณบันทึกจะเก็บไว้ในไฟล์บนคอมพิวเตอร์เครื่องนี้ เฉพาะบัญชีผู้ใช้ Linux ของคุณเท่านั้นที่เปิดไฟล์นี้ได้ ไฟล์นี้ไม่ได้เข้ารหัส</value>
+  </data>
+  <data name="linux.uiStatus.credential.file_consent_required" xml:space="preserve">
+    <value>ยังไม่ได้บันทึกคีย์ของคุณ ลองอีกครั้งเพื่อเก็บไว้ในไฟล์ หรือติดตั้ง keyring แล้วเริ่ม HyperWhisper ใหม่</value>
+  </data>
+  <data name="linux.uiStatus.credentials.saved_file" xml:space="preserve">
+    <value>บันทึกคีย์ไว้ในไฟล์บนคอมพิวเตอร์เครื่องนี้แล้ว</value>
+  </data>
+  <data name="linux.uiStatus.backup.key_file_choice_required" xml:space="preserve">
+    <value>ไม่ได้นำเข้าข้อมูลใดๆ ยกเลิกการเลือกคีย์ API เพื่อนำเข้าส่วนที่เหลือ หรือลองอีกครั้งแล้วเก็บคีย์ไว้ในไฟล์</value>
+  </data>
 </root>

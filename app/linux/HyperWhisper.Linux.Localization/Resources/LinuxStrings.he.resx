@@ -360,4 +360,34 @@
   <data name="linux.uiStatus.clipboard.copy_failed" xml:space="preserve">
     <value>לא ניתן להעתיק ללוח.</value>
   </data>
+  <data name="linux.keyStorage.title" xml:space="preserve">
+    <value>היכן לשמור את המפתח שלך</value>
+  </data>
+  <data name="linux.keyStorage.noKeyring" xml:space="preserve">
+    <value>במחשב הזה אין מאגר סיסמאות (keyring) ש-HyperWhisper יכול להשתמש בו.</value>
+  </data>
+  <data name="linux.keyStorage.file" xml:space="preserve">
+    <value>HyperWhisper יכול לשמור את המפתחות שלך בקובץ. רק חשבון המשתמש שלך ב-Linux יכול לפתוח אותו. הקובץ אינו מוצפן.</value>
+  </data>
+  <data name="linux.keyStorage.install" xml:space="preserve">
+    <value>כדי להימנע מכך, יש להתקין את GNOME Keyring או KWallet, יחד עם secret-tool. לאחר מכן יש להפעיל מחדש את HyperWhisper.</value>
+  </data>
+  <data name="linux.keyStorage.keepInFile" xml:space="preserve">
+    <value>שמירה בקובץ</value>
+  </data>
+  <data name="linux.keyStorage.doNotSave" xml:space="preserve">
+    <value>לא לשמור</value>
+  </data>
+  <data name="linux.keyStorage.settings" xml:space="preserve">
+    <value>המפתחות ששומרים נשמרים בקובץ במחשב הזה. רק חשבון המשתמש שלך ב-Linux יכול לפתוח אותו. הקובץ אינו מוצפן.</value>
+  </data>
+  <data name="linux.uiStatus.credential.file_consent_required" xml:space="preserve">
+    <value>המפתח שלך לא נשמר. אפשר לנסות שוב ולשמור אותו בקובץ, או להתקין מאגר סיסמאות ולהפעיל מחדש את HyperWhisper.</value>
+  </data>
+  <data name="linux.uiStatus.credentials.saved_file" xml:space="preserve">
+    <value>המפתח נשמר בקובץ במחשב הזה</value>
+  </data>
+  <data name="linux.uiStatus.backup.key_file_choice_required" xml:space="preserve">
+    <value>שום דבר לא יובא. אפשר לבטל את הסימון של מפתחות ה-API כדי לייבא את השאר, או לנסות שוב ולשמור את המפתחות בקובץ.</value>
+  </data>
 </root>

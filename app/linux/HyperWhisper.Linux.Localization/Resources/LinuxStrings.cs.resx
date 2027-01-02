@@ -360,4 +360,34 @@
   <data name="linux.uiStatus.clipboard.copy_failed" xml:space="preserve">
     <value>Nepodařilo se kopírovat do schránky.</value>
   </data>
+  <data name="linux.keyStorage.title" xml:space="preserve">
+    <value>Kam uložit klíč</value>
+  </data>
+  <data name="linux.keyStorage.noKeyring" xml:space="preserve">
+    <value>Tento počítač nemá úložiště hesel (keyring), které by HyperWhisper mohl použít.</value>
+  </data>
+  <data name="linux.keyStorage.file" xml:space="preserve">
+    <value>HyperWhisper může klíče uchovávat v souboru. Otevřít ho může jen váš uživatelský účet v Linuxu. Soubor není šifrovaný.</value>
+  </data>
+  <data name="linux.keyStorage.install" xml:space="preserve">
+    <value>Pokud to nechcete, nainstalujte GNOME Keyring nebo KWallet spolu s nástrojem secret-tool. Potom HyperWhisper restartujte.</value>
+  </data>
+  <data name="linux.keyStorage.keepInFile" xml:space="preserve">
+    <value>Uložit do souboru</value>
+  </data>
+  <data name="linux.keyStorage.doNotSave" xml:space="preserve">
+    <value>Neukládat</value>
+  </data>
+  <data name="linux.keyStorage.settings" xml:space="preserve">
+    <value>Uložené klíče jsou v souboru na tomto počítači. Otevřít ho může jen váš uživatelský účet v Linuxu. Soubor není šifrovaný.</value>
+  </data>
+  <data name="linux.uiStatus.credential.file_consent_required" xml:space="preserve">
+    <value>Klíč nebyl uložen. Zkuste to znovu a uložte ho do souboru, nebo nainstalujte úložiště hesel a restartujte HyperWhisper.</value>
+  </data>
+  <data name="linux.uiStatus.credentials.saved_file" xml:space="preserve">
+    <value>Klíč uložen do souboru na tomto počítači</value>
+  </data>
+  <data name="linux.uiStatus.backup.key_file_choice_required" xml:space="preserve">
+    <value>Nic nebylo importováno. Zrušte zaškrtnutí klíčů API a importujte zbytek, nebo to zkuste znovu a uložte klíče do souboru.</value>
+  </data>
 </root>

@@ -259,8 +259,8 @@ public sealed class CloudAccountViewModel : ViewModelBase
                 _deviceName), cancellationToken);
             if (result.IsFailure)
             {
-                ActivationError = result.Failure!.Message;
                 Status.Failure(Code(result.Failure!), result.Failure!.Message);
+                ActivationError = Status.Message;
                 return false;
             }
 
@@ -582,5 +582,5 @@ public sealed class CloudAccountViewModel : ViewModelBase
     }
 
     private static string Code(CloudAccountFailure failure) =>
-        $"account.{failure.Code.ToString().ToLowerInvariant()}";
+        failure.Code == CloudAccountFailureCode.KeyFileConsentRequired ? KeyFileConsent.RequiredCode : $"account.{failure.Code.ToString().ToLowerInvariant()}";
 }

@@ -360,4 +360,34 @@
   <data name="linux.uiStatus.clipboard.copy_failed" xml:space="preserve">
     <value>Kopiointi leikepöydälle epäonnistui.</value>
   </data>
+  <data name="linux.keyStorage.title" xml:space="preserve">
+    <value>Mihin avaimesi tallennetaan</value>
+  </data>
+  <data name="linux.keyStorage.noKeyring" xml:space="preserve">
+    <value>Tässä tietokoneessa ei ole salasanavarastoa (keyring), jota HyperWhisper voisi käyttää.</value>
+  </data>
+  <data name="linux.keyStorage.file" xml:space="preserve">
+    <value>HyperWhisper voi säilyttää avaimesi tiedostossa. Vain Linux-käyttäjätilisi voi avata sen. Tiedostoa ei ole salattu.</value>
+  </data>
+  <data name="linux.keyStorage.install" xml:space="preserve">
+    <value>Voit välttää tämän asentamalla GNOME Keyringin tai KWalletin sekä secret-tool-työkalun. Käynnistä HyperWhisper sitten uudelleen.</value>
+  </data>
+  <data name="linux.keyStorage.keepInFile" xml:space="preserve">
+    <value>Säilytä tiedostossa</value>
+  </data>
+  <data name="linux.keyStorage.doNotSave" xml:space="preserve">
+    <value>Älä tallenna</value>
+  </data>
+  <data name="linux.keyStorage.settings" xml:space="preserve">
+    <value>Tallentamasi avaimet säilytetään tiedostossa tällä tietokoneella. Vain Linux-käyttäjätilisi voi avata sen. Tiedostoa ei ole salattu.</value>
+  </data>
+  <data name="linux.uiStatus.credential.file_consent_required" xml:space="preserve">
+    <value>Avainta ei tallennettu. Yritä uudelleen ja säilytä se tiedostossa, tai asenna salasanavarasto ja käynnistä HyperWhisper uudelleen.</value>
+  </data>
+  <data name="linux.uiStatus.credentials.saved_file" xml:space="preserve">
+    <value>Avain tallennettiin tiedostoon tällä tietokoneella</value>
+  </data>
+  <data name="linux.uiStatus.backup.key_file_choice_required" xml:space="preserve">
+    <value>Mitään ei tuotu. Poista API-avainten valinta ja tuo loput, tai yritä uudelleen ja säilytä avaimet tiedostossa.</value>
+  </data>
 </root>

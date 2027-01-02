@@ -39,6 +39,8 @@ public sealed class CredentialManagementViewModel : ViewModelBase
     }
     public string Secret { get => _secret; set => Set(ref _secret, value); }
     public UiStatus Status { get; } = new();
+    /// <summary>The page says where keys are kept only when that is a file.</summary>
+    public bool KeepsKeysInFile => _store.KeepsKeysInFile();
     public ICommand SaveCommand { get; }
     public ICommand DeleteCommand { get; }
     public void Refresh()
@@ -63,18 +65,21 @@ public sealed class CredentialManagementViewModel : ViewModelBase
         ArgumentException.ThrowIfNullOrWhiteSpace(account);
         Selected = Items.FirstOrDefault(item => string.Equals(item.Account, account, StringComparison.Ordinal));
     }
-    public Task SaveAsync()
+    public async Task SaveAsync()
     {
-        if (Selected is null || string.IsNullOrWhiteSpace(Secret)) { Status.Failure("credentials.value_required", "Select a credential and enter its value."); return Task.CompletedTask; }
+        if (Selected is not { Account: var account } || string.IsNullOrWhiteSpace(Secret)) { Status.Failure("credentials.value_required", "Select a credential and enter its value."); return; }
         var bytes = Encoding.UTF8.GetBytes(Secret.Trim());
         try
         {
-            var result = _store.Write(Resource, Selected.Account, bytes);
-            if (result.IsFailure) Status.Failure(result.Error!.Code, result.Error.Message);
-            else { Secret = string.Empty; Refresh(); Status.Success("Credential saved securely", "credentials.saved"); }
+            var result = await _store.EnsureKeyFileConsentAsync();
+            if (result.IsSuccess) result = _store.Write(Resource, account, bytes);
+            if (result.IsFailure) { Status.Failure(result.Error!.Code, result.Error.Message); return; }
+            Secret = string.Empty;
+            Refresh();
+            if (KeepsKeysInFile) Status.Success("Key saved in a file on this computer", "credentials.saved_file");
+            else Status.Success("Credential saved securely", "credentials.saved");
         }
         finally { CryptographicOperations.ZeroMemory(bytes); }
-        return Task.CompletedTask;
     }
     public Task DeleteAsync()
     {

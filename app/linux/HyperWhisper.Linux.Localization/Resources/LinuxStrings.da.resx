@@ -360,4 +360,34 @@
   <data name="linux.uiStatus.clipboard.copy_failed" xml:space="preserve">
     <value>Kunne ikke kopiere til udklipsholderen.</value>
   </data>
+  <data name="linux.keyStorage.title" xml:space="preserve">
+    <value>Hvor din nøgle skal gemmes</value>
+  </data>
+  <data name="linux.keyStorage.noKeyring" xml:space="preserve">
+    <value>Denne computer har intet adgangskodelager (keyring), som HyperWhisper kan bruge.</value>
+  </data>
+  <data name="linux.keyStorage.file" xml:space="preserve">
+    <value>HyperWhisper kan gemme dine nøgler i en fil. Kun din Linux-brugerkonto kan åbne den. Filen er ikke krypteret.</value>
+  </data>
+  <data name="linux.keyStorage.install" xml:space="preserve">
+    <value>Undgå dette ved at installere GNOME Keyring eller KWallet sammen med secret-tool. Genstart derefter HyperWhisper.</value>
+  </data>
+  <data name="linux.keyStorage.keepInFile" xml:space="preserve">
+    <value>Gem i en fil</value>
+  </data>
+  <data name="linux.keyStorage.doNotSave" xml:space="preserve">
+    <value>Gem ikke</value>
+  </data>
+  <data name="linux.keyStorage.settings" xml:space="preserve">
+    <value>Nøgler, du gemmer, ligger i en fil på denne computer. Kun din Linux-brugerkonto kan åbne den. Filen er ikke krypteret.</value>
+  </data>
+  <data name="linux.uiStatus.credential.file_consent_required" xml:space="preserve">
+    <value>Din nøgle blev ikke gemt. Prøv igen for at gemme den i en fil, eller installer et adgangskodelager, og genstart HyperWhisper.</value>
+  </data>
+  <data name="linux.uiStatus.credentials.saved_file" xml:space="preserve">
+    <value>Nøglen er gemt i en fil på denne computer</value>
+  </data>
+  <data name="linux.uiStatus.backup.key_file_choice_required" xml:space="preserve">
+    <value>Intet blev importeret. Fjern markeringen af API-nøgler for at importere resten, eller prøv igen, og gem nøglerne i en fil.</value>
+  </data>
 </root>

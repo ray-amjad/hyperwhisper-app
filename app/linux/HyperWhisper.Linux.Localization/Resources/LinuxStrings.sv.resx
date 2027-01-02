@@ -360,4 +360,34 @@
   <data name="linux.uiStatus.clipboard.copy_failed" xml:space="preserve">
     <value>Det gick inte att kopiera till urklipp.</value>
   </data>
+  <data name="linux.keyStorage.title" xml:space="preserve">
+    <value>Var din nyckel ska sparas</value>
+  </data>
+  <data name="linux.keyStorage.noKeyring" xml:space="preserve">
+    <value>Den här datorn har ingen lösenordslagring (nyckelring) som HyperWhisper kan använda.</value>
+  </data>
+  <data name="linux.keyStorage.file" xml:space="preserve">
+    <value>HyperWhisper kan spara dina nycklar i en fil. Bara ditt Linux-användarkonto kan öppna den. Filen är inte krypterad.</value>
+  </data>
+  <data name="linux.keyStorage.install" xml:space="preserve">
+    <value>Undvik detta genom att installera GNOME Keyring eller KWallet tillsammans med secret-tool. Starta sedan om HyperWhisper.</value>
+  </data>
+  <data name="linux.keyStorage.keepInFile" xml:space="preserve">
+    <value>Spara i en fil</value>
+  </data>
+  <data name="linux.keyStorage.doNotSave" xml:space="preserve">
+    <value>Spara inte</value>
+  </data>
+  <data name="linux.keyStorage.settings" xml:space="preserve">
+    <value>Nycklar du sparar ligger i en fil på den här datorn. Bara ditt Linux-användarkonto kan öppna den. Filen är inte krypterad.</value>
+  </data>
+  <data name="linux.uiStatus.credential.file_consent_required" xml:space="preserve">
+    <value>Din nyckel sparades inte. Försök igen för att spara den i en fil, eller installera en nyckelring och starta om HyperWhisper.</value>
+  </data>
+  <data name="linux.uiStatus.credentials.saved_file" xml:space="preserve">
+    <value>Nyckeln sparades i en fil på den här datorn</value>
+  </data>
+  <data name="linux.uiStatus.backup.key_file_choice_required" xml:space="preserve">
+    <value>Inget importerades. Avmarkera API-nycklar för att importera resten, eller försök igen och spara nycklarna i en fil.</value>
+  </data>
 </root>

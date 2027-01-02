@@ -360,4 +360,34 @@
   <data name="linux.uiStatus.clipboard.copy_failed" xml:space="preserve">
     <value>Neizdevās kopēt starpliktuvē.</value>
   </data>
+  <data name="linux.keyStorage.title" xml:space="preserve">
+    <value>Kur glabāt jūsu atslēgu</value>
+  </data>
+  <data name="linux.keyStorage.noKeyring" xml:space="preserve">
+    <value>Šajā datorā nav paroļu krātuves (keyring), ko HyperWhisper varētu izmantot.</value>
+  </data>
+  <data name="linux.keyStorage.file" xml:space="preserve">
+    <value>HyperWhisper var glabāt jūsu atslēgas failā. To var atvērt tikai jūsu Linux lietotāja konts. Fails nav šifrēts.</value>
+  </data>
+  <data name="linux.keyStorage.install" xml:space="preserve">
+    <value>Lai no tā izvairītos, instalējiet GNOME Keyring vai KWallet kopā ar secret-tool. Pēc tam restartējiet HyperWhisper.</value>
+  </data>
+  <data name="linux.keyStorage.keepInFile" xml:space="preserve">
+    <value>Glabāt failā</value>
+  </data>
+  <data name="linux.keyStorage.doNotSave" xml:space="preserve">
+    <value>Nesaglabāt</value>
+  </data>
+  <data name="linux.keyStorage.settings" xml:space="preserve">
+    <value>Saglabātās atslēgas glabājas failā šajā datorā. To var atvērt tikai jūsu Linux lietotāja konts. Fails nav šifrēts.</value>
+  </data>
+  <data name="linux.uiStatus.credential.file_consent_required" xml:space="preserve">
+    <value>Jūsu atslēga netika saglabāta. Mēģiniet vēlreiz, lai to glabātu failā, vai instalējiet paroļu krātuvi un restartējiet HyperWhisper.</value>
+  </data>
+  <data name="linux.uiStatus.credentials.saved_file" xml:space="preserve">
+    <value>Atslēga saglabāta failā šajā datorā</value>
+  </data>
+  <data name="linux.uiStatus.backup.key_file_choice_required" xml:space="preserve">
+    <value>Nekas netika importēts. Noņemiet atzīmi no API atslēgām, lai importētu pārējo, vai mēģiniet vēlreiz un glabājiet atslēgas failā.</value>
+  </data>
 </root>

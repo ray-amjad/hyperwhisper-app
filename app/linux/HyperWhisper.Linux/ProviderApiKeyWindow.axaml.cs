@@ -84,7 +84,7 @@ public partial class ProviderApiKeyWindow : Window
         Close();
     }
 
-    private void OnSave(object? sender, RoutedEventArgs e)
+    private async void OnSave(object? sender, RoutedEventArgs e)
     {
         if (_credentials is null) { Close(); return; }
         var secret = (this.FindControl<TextBox>("ProviderKeyInput")?.Text ?? string.Empty).Trim();
@@ -100,7 +100,7 @@ public partial class ProviderApiKeyWindow : Window
         // refused), and a wrong key fails at the provider, which says so.
         _credentials.SelectAccount(_account);
         _credentials.Secret = secret;
-        if (_credentials.SaveCommand.CanExecute(null)) _credentials.SaveCommand.Execute(null);
+        await _credentials.SaveAsync();
         if (_credentials.Status.HasError)
         {
             // A failed write leaves the typed key in Secret so the credentials page can offer it

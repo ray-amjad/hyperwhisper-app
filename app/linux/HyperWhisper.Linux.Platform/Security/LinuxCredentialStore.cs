@@ -15,15 +15,27 @@ internal interface ILinuxCredentialBackend
     PlatformResult Delete(string resource, string account);
 }
 
-public sealed class LinuxCredentialStore : ICredentialStore
+public sealed class LinuxCredentialStore : ICredentialStore, IKeyFileConsent
 {
     private readonly ILinuxCredentialBackend _backend;
-    public LinuxCredentialStore() : this(CreateDefault(out var capabilities), capabilities) { }
-    internal LinuxCredentialStore(ILinuxCredentialBackend backend, LinuxCredentialCapabilities capabilities)
-    { _backend = backend; Capabilities = capabilities; }
+    private readonly KeyFileChoice? _choice;
+    public LinuxCredentialStore() : this(CreateDefault(out var capabilities), capabilities,
+        new KeyFileChoice(new LinuxPrivateFileService(), new LinuxAppPaths().StateDirectory)) { }
+    internal LinuxCredentialStore(
+        ILinuxCredentialBackend backend, LinuxCredentialCapabilities capabilities, KeyFileChoice? choice = null)
+    { _backend = backend; Capabilities = capabilities; _choice = choice; }
     public LinuxCredentialCapabilities Capabilities { get; }
     public PlatformResult<byte[]?> Read(string resource, string account) { Validate(resource, account); return _backend.Read(resource, account); }
-    public PlatformResult Write(string resource, string account, ReadOnlySpan<byte> value) { Validate(resource, account); return _backend.Write(resource, account, value); }
+    public bool KeepsKeysInFile => Capabilities.UsesPrivateFileFallback;
+    public bool IsConsentRequired => KeepsKeysInFile && _choice?.IsFileAllowed != true;
+    public Func<Task<bool>>? AskUser { get; set; }
+    public PlatformResult AllowKeyFile() => _choice?.AllowFile() ?? KeyFileConsent.Required();
+    /// <summary>The one place every key write passes, so no caller writes a file the user has not chosen.</summary>
+    public PlatformResult Write(string resource, string account, ReadOnlySpan<byte> value)
+    {
+        Validate(resource, account);
+        return IsConsentRequired ? KeyFileConsent.Required() : _backend.Write(resource, account, value);
+    }
     public PlatformResult Delete(string resource, string account) { Validate(resource, account); return _backend.Delete(resource, account); }
     private static ILinuxCredentialBackend CreateDefault(out LinuxCredentialCapabilities capabilities)
     {
@@ -38,6 +50,27 @@ public sealed class LinuxCredentialStore : ICredentialStore
     {
         if (string.IsNullOrWhiteSpace(resource) || string.IsNullOrWhiteSpace(account)
             || resource.Contains('\0') || account.Contains('\0')) throw new ArgumentException("Credential keys must be non-empty and contain no NUL.");
+    }
+}
+
+/// <summary>
+/// The user's choice to keep keys in a file. It lives with this device's state and not in the settings,
+/// so no backup carries it. Only a "yes" is stored.
+/// </summary>
+internal sealed class KeyFileChoice(IPrivateFileService files, string stateDirectory)
+{
+    internal const string FileName = "key-storage-choice";
+    private const string FileChosen = "file";
+    private readonly string _path = Path.Combine(stateDirectory, FileName);
+    private volatile bool _allowed;
+
+    public bool IsFileAllowed => _allowed || (_allowed = files.ReadAllText(_path).Value?.Trim() == FileChosen);
+
+    public PlatformResult AllowFile()
+    {
+        var saved = files.WriteAllTextAtomically(_path, FileChosen);
+        if (saved.IsSuccess) _allowed = true;
+        return saved;
     }
 }
 

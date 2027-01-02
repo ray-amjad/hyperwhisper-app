@@ -52,6 +52,20 @@ public sealed class CustomEndpointStore(PortableSettingsService settings, ICrede
         finally { CryptographicOperations.ZeroMemory(bytes); }
     }
 
+    /// <summary>
+    /// Runs <see cref="Add"/>, <see cref="Update"/> or <see cref="Duplicate"/>. When its key write needs
+    /// the user's choice of a file, nothing was stored: the user is asked, and a yes runs it once more.
+    /// </summary>
+    public async Task<PlatformResult<PortableCustomPostProcessingEndpoint>> SaveAsync(
+        Func<CustomEndpointStore, PlatformResult<PortableCustomPostProcessingEndpoint>> save)
+    {
+        ArgumentNullException.ThrowIfNull(save);
+        var result = save(this);
+        if (result.Error?.Code != KeyFileConsent.RequiredCode) return result;
+        var consent = await _credentials.EnsureKeyFileConsentAsync();
+        return consent.IsSuccess ? save(this) : Failure(consent.Error!);
+    }
+
     public PlatformResult<PortableCustomPostProcessingEndpoint> Add(string name, string url, string model, string? apiKey)
     {
         var endpoint = Build(Guid.NewGuid(), name, url, model);
@@ -225,7 +239,11 @@ public sealed class CustomEndpointStore(PortableSettingsService settings, ICrede
 
     private PlatformResult WriteKey(Guid id, ReadOnlySpan<byte> key)
     {
-        try { if (_credentials.Write(Resource, AccountFor(id), key).IsSuccess) return PlatformResult.Success(); }
+        try
+        {
+            var written = _credentials.Write(Resource, AccountFor(id), key);
+            if (written.IsSuccess || written.Error!.Code == KeyFileConsent.RequiredCode) return written;
+        }
         catch (Exception) { /* As in ReadKey. */ }
         return PlatformResult.Failure(CredentialFailedCode, "The endpoint's API key could not be stored.");
     }

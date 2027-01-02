@@ -360,4 +360,34 @@
   <data name="linux.uiStatus.clipboard.copy_failed" xml:space="preserve">
     <value>क्लिपबोर्ड पर कॉपी किया नहीं जा सका।</value>
   </data>
+  <data name="linux.keyStorage.title" xml:space="preserve">
+    <value>आपकी कुंजी कहाँ रखें</value>
+  </data>
+  <data name="linux.keyStorage.noKeyring" xml:space="preserve">
+    <value>इस कंप्यूटर में ऐसा कोई पासवर्ड भंडार (keyring) नहीं है जिसे HyperWhisper इस्तेमाल कर सके।</value>
+  </data>
+  <data name="linux.keyStorage.file" xml:space="preserve">
+    <value>HyperWhisper आपकी कुंजियाँ एक फ़ाइल में रख सकता है। इसे केवल आपका Linux उपयोगकर्ता खाता खोल सकता है। फ़ाइल एन्क्रिप्ट नहीं है।</value>
+  </data>
+  <data name="linux.keyStorage.install" xml:space="preserve">
+    <value>इससे बचने के लिए secret-tool के साथ GNOME Keyring या KWallet इंस्टॉल करें। फिर HyperWhisper को दोबारा शुरू करें।</value>
+  </data>
+  <data name="linux.keyStorage.keepInFile" xml:space="preserve">
+    <value>फ़ाइल में रखें</value>
+  </data>
+  <data name="linux.keyStorage.doNotSave" xml:space="preserve">
+    <value>सहेजें नहीं</value>
+  </data>
+  <data name="linux.keyStorage.settings" xml:space="preserve">
+    <value>आपकी सहेजी कुंजियाँ इस कंप्यूटर की एक फ़ाइल में रखी जाती हैं। इसे केवल आपका Linux उपयोगकर्ता खाता खोल सकता है। फ़ाइल एन्क्रिप्ट नहीं है।</value>
+  </data>
+  <data name="linux.uiStatus.credential.file_consent_required" xml:space="preserve">
+    <value>आपकी कुंजी सहेजी नहीं गई। इसे फ़ाइल में रखने के लिए फिर कोशिश करें, या keyring इंस्टॉल करके HyperWhisper को दोबारा शुरू करें।</value>
+  </data>
+  <data name="linux.uiStatus.credentials.saved_file" xml:space="preserve">
+    <value>कुंजी इस कंप्यूटर की एक फ़ाइल में सहेजी गई</value>
+  </data>
+  <data name="linux.uiStatus.backup.key_file_choice_required" xml:space="preserve">
+    <value>कुछ भी आयात नहीं हुआ। बाकी आयात करने के लिए API कुंजियों का चयन हटाएँ, या फिर कोशिश करें और कुंजियाँ फ़ाइल में रखें।</value>
+  </data>
 </root>

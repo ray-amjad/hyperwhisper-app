@@ -360,4 +360,34 @@
   <data name="linux.uiStatus.clipboard.copy_failed" xml:space="preserve">
     <value>Não foi possível copiar para a área de transferência.</value>
   </data>
+  <data name="linux.keyStorage.title" xml:space="preserve">
+    <value>Onde guardar a sua chave</value>
+  </data>
+  <data name="linux.keyStorage.noKeyring" xml:space="preserve">
+    <value>Este computador não tem um armazenamento de senhas (keyring) que o HyperWhisper possa usar.</value>
+  </data>
+  <data name="linux.keyStorage.file" xml:space="preserve">
+    <value>O HyperWhisper pode guardar as suas chaves em um arquivo. Só a sua conta de usuário do Linux pode abri-lo. O arquivo não é criptografado.</value>
+  </data>
+  <data name="linux.keyStorage.install" xml:space="preserve">
+    <value>Para evitar isso, instale o GNOME Keyring ou o KWallet, com o secret-tool. Depois reinicie o HyperWhisper.</value>
+  </data>
+  <data name="linux.keyStorage.keepInFile" xml:space="preserve">
+    <value>Guardar em um arquivo</value>
+  </data>
+  <data name="linux.keyStorage.doNotSave" xml:space="preserve">
+    <value>Não salvar</value>
+  </data>
+  <data name="linux.keyStorage.settings" xml:space="preserve">
+    <value>As chaves que você salva ficam em um arquivo neste computador. Só a sua conta de usuário do Linux pode abri-lo. O arquivo não é criptografado.</value>
+  </data>
+  <data name="linux.uiStatus.credential.file_consent_required" xml:space="preserve">
+    <value>A sua chave não foi salva. Tente de novo para guardá-la em um arquivo, ou instale um keyring e reinicie o HyperWhisper.</value>
+  </data>
+  <data name="linux.uiStatus.credentials.saved_file" xml:space="preserve">
+    <value>Chave salva em um arquivo neste computador</value>
+  </data>
+  <data name="linux.uiStatus.backup.key_file_choice_required" xml:space="preserve">
+    <value>Nada foi importado. Desmarque as chaves de API para importar o restante, ou tente de novo e guarde as chaves em um arquivo.</value>
+  </data>
 </root>

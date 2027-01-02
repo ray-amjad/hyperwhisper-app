@@ -360,4 +360,34 @@
   <data name="linux.uiStatus.clipboard.copy_failed" xml:space="preserve">
     <value>No s’ha pogut copiar al porta-retalls.</value>
   </data>
+  <data name="linux.keyStorage.title" xml:space="preserve">
+    <value>On es desa la teva clau</value>
+  </data>
+  <data name="linux.keyStorage.noKeyring" xml:space="preserve">
+    <value>Aquest ordinador no té cap magatzem de contrasenyes (keyring) que HyperWhisper pugui utilitzar.</value>
+  </data>
+  <data name="linux.keyStorage.file" xml:space="preserve">
+    <value>HyperWhisper pot desar les teves claus en un fitxer. Només el teu compte d’usuari de Linux el pot obrir. El fitxer no està xifrat.</value>
+  </data>
+  <data name="linux.keyStorage.install" xml:space="preserve">
+    <value>Per evitar-ho, instal·la GNOME Keyring o KWallet, amb secret-tool. Després reinicia HyperWhisper.</value>
+  </data>
+  <data name="linux.keyStorage.keepInFile" xml:space="preserve">
+    <value>Desa en un fitxer</value>
+  </data>
+  <data name="linux.keyStorage.doNotSave" xml:space="preserve">
+    <value>No desis</value>
+  </data>
+  <data name="linux.keyStorage.settings" xml:space="preserve">
+    <value>Les claus que deses es guarden en un fitxer d’aquest ordinador. Només el teu compte d’usuari de Linux el pot obrir. El fitxer no està xifrat.</value>
+  </data>
+  <data name="linux.uiStatus.credential.file_consent_required" xml:space="preserve">
+    <value>La clau no s’ha desat. Torna-ho a provar per desar-la en un fitxer, o instal·la un magatzem de contrasenyes i reinicia HyperWhisper.</value>
+  </data>
+  <data name="linux.uiStatus.credentials.saved_file" xml:space="preserve">
+    <value>Clau desada en un fitxer d’aquest ordinador</value>
+  </data>
+  <data name="linux.uiStatus.backup.key_file_choice_required" xml:space="preserve">
+    <value>No s’ha importat res. Desmarca les claus API per importar la resta, o torna-ho a provar i desa les claus en un fitxer.</value>
+  </data>
 </root>

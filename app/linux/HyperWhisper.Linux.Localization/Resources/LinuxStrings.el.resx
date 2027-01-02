@@ -360,4 +360,34 @@
   <data name="linux.uiStatus.clipboard.copy_failed" xml:space="preserve">
     <value>Απέτυχε η αντιγραφή στο πρόχειρο.</value>
   </data>
+  <data name="linux.keyStorage.title" xml:space="preserve">
+    <value>Πού θα φυλάσσεται το κλειδί σας</value>
+  </data>
+  <data name="linux.keyStorage.noKeyring" xml:space="preserve">
+    <value>Αυτός ο υπολογιστής δεν έχει χώρο αποθήκευσης κωδικών (keyring) που να μπορεί να χρησιμοποιήσει το HyperWhisper.</value>
+  </data>
+  <data name="linux.keyStorage.file" xml:space="preserve">
+    <value>Το HyperWhisper μπορεί να κρατά τα κλειδιά σας σε ένα αρχείο. Μόνο ο λογαριασμός σας στο Linux μπορεί να το ανοίξει. Το αρχείο δεν είναι κρυπτογραφημένο.</value>
+  </data>
+  <data name="linux.keyStorage.install" xml:space="preserve">
+    <value>Για να το αποφύγετε, εγκαταστήστε το GNOME Keyring ή το KWallet, μαζί με το secret-tool. Μετά επανεκκινήστε το HyperWhisper.</value>
+  </data>
+  <data name="linux.keyStorage.keepInFile" xml:space="preserve">
+    <value>Αποθήκευση σε αρχείο</value>
+  </data>
+  <data name="linux.keyStorage.doNotSave" xml:space="preserve">
+    <value>Να μην αποθηκευτεί</value>
+  </data>
+  <data name="linux.keyStorage.settings" xml:space="preserve">
+    <value>Τα κλειδιά που αποθηκεύετε φυλάσσονται σε αρχείο σε αυτόν τον υπολογιστή. Μόνο ο λογαριασμός σας στο Linux μπορεί να το ανοίξει. Το αρχείο δεν είναι κρυπτογραφημένο.</value>
+  </data>
+  <data name="linux.uiStatus.credential.file_consent_required" xml:space="preserve">
+    <value>Το κλειδί σας δεν αποθηκεύτηκε. Δοκιμάστε ξανά για να το κρατήσετε σε αρχείο ή εγκαταστήστε ένα keyring και επανεκκινήστε το HyperWhisper.</value>
+  </data>
+  <data name="linux.uiStatus.credentials.saved_file" xml:space="preserve">
+    <value>Το κλειδί αποθηκεύτηκε σε αρχείο σε αυτόν τον υπολογιστή</value>
+  </data>
+  <data name="linux.uiStatus.backup.key_file_choice_required" xml:space="preserve">
+    <value>Δεν έγινε καμία εισαγωγή. Αποεπιλέξτε τα κλειδιά API για να εισαγάγετε τα υπόλοιπα ή δοκιμάστε ξανά και κρατήστε τα κλειδιά σε αρχείο.</value>
+  </data>
 </root>

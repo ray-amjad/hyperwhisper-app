@@ -360,4 +360,34 @@
   <data name="linux.uiStatus.clipboard.copy_failed" xml:space="preserve">
     <value>Ekki tókst að afrita á klippispjaldið.</value>
   </data>
+  <data name="linux.keyStorage.title" xml:space="preserve">
+    <value>Hvar á að geyma lykilinn þinn</value>
+  </data>
+  <data name="linux.keyStorage.noKeyring" xml:space="preserve">
+    <value>Á þessari tölvu er engin lykilorðageymsla (keyring) sem HyperWhisper getur notað.</value>
+  </data>
+  <data name="linux.keyStorage.file" xml:space="preserve">
+    <value>HyperWhisper getur geymt lyklana þína í skrá. Aðeins Linux-notandareikningurinn þinn getur opnað hana. Skráin er ekki dulkóðuð.</value>
+  </data>
+  <data name="linux.keyStorage.install" xml:space="preserve">
+    <value>Til að komast hjá þessu skaltu setja upp GNOME Keyring eða KWallet, ásamt secret-tool. Endurræstu síðan HyperWhisper.</value>
+  </data>
+  <data name="linux.keyStorage.keepInFile" xml:space="preserve">
+    <value>Geyma í skrá</value>
+  </data>
+  <data name="linux.keyStorage.doNotSave" xml:space="preserve">
+    <value>Ekki vista</value>
+  </data>
+  <data name="linux.keyStorage.settings" xml:space="preserve">
+    <value>Lyklar sem þú vistar eru geymdir í skrá á þessari tölvu. Aðeins Linux-notandareikningurinn þinn getur opnað hana. Skráin er ekki dulkóðuð.</value>
+  </data>
+  <data name="linux.uiStatus.credential.file_consent_required" xml:space="preserve">
+    <value>Lykillinn þinn var ekki vistaður. Reyndu aftur til að geyma hann í skrá, eða settu upp lykilorðageymslu og endurræstu HyperWhisper.</value>
+  </data>
+  <data name="linux.uiStatus.credentials.saved_file" xml:space="preserve">
+    <value>Lykill vistaður í skrá á þessari tölvu</value>
+  </data>
+  <data name="linux.uiStatus.backup.key_file_choice_required" xml:space="preserve">
+    <value>Ekkert var flutt inn. Taktu hakið af API-lyklum til að flytja inn afganginn, eða reyndu aftur og geymdu lyklana í skrá.</value>
+  </data>
 </root>

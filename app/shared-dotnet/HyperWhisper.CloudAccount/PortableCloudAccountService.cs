@@ -144,7 +144,11 @@ public sealed class PortableCloudAccountService : IDisposable
             // was never stored — the offline grace would then report an account
             // this device cannot use.
             secret = Encoding.UTF8.GetBytes(key);
-            var stored = _credentials.Write(CredentialResource, CredentialAccount, secret);
+            var stored = await _credentials.EnsureKeyFileConsentAsync().ConfigureAwait(false);
+            if (stored.IsSuccess) stored = _credentials.Write(CredentialResource, CredentialAccount, secret);
+            if (stored.Error?.Code == KeyFileConsent.RequiredCode)
+                return CloudAccountResult<CloudAccountDetails>.Failed(
+                    CloudAccountFailureCode.KeyFileConsentRequired, stored.Error.Message);
             if (stored.IsFailure)
                 return CloudAccountResult<CloudAccountDetails>.Failed(
                     CloudAccountFailureCode.CredentialWriteFailed,

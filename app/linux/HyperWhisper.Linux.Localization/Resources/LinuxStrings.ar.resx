@@ -360,4 +360,34 @@
   <data name="linux.uiStatus.clipboard.copy_failed" xml:space="preserve">
     <value>تعذّر النسخ إلى الحافظة.</value>
   </data>
+  <data name="linux.keyStorage.title" xml:space="preserve">
+    <value>مكان حفظ مفتاحك</value>
+  </data>
+  <data name="linux.keyStorage.noKeyring" xml:space="preserve">
+    <value>لا يوجد على هذا الحاسوب مخزن كلمات مرور (keyring) يمكن لـ HyperWhisper استخدامه.</value>
+  </data>
+  <data name="linux.keyStorage.file" xml:space="preserve">
+    <value>يمكن لـ HyperWhisper حفظ مفاتيحك في ملف. لا يمكن فتحه إلا من حسابك على Linux. الملف غير مشفّر.</value>
+  </data>
+  <data name="linux.keyStorage.install" xml:space="preserve">
+    <value>لتجنّب ذلك، ثبّت GNOME Keyring أو KWallet مع secret-tool. ثم أعد تشغيل HyperWhisper.</value>
+  </data>
+  <data name="linux.keyStorage.keepInFile" xml:space="preserve">
+    <value>الحفظ في ملف</value>
+  </data>
+  <data name="linux.keyStorage.doNotSave" xml:space="preserve">
+    <value>عدم الحفظ</value>
+  </data>
+  <data name="linux.keyStorage.settings" xml:space="preserve">
+    <value>تُحفظ المفاتيح التي تضيفها في ملف على هذا الحاسوب. لا يمكن فتحه إلا من حسابك على Linux. الملف غير مشفّر.</value>
+  </data>
+  <data name="linux.uiStatus.credential.file_consent_required" xml:space="preserve">
+    <value>لم يُحفظ مفتاحك. حاول مرة أخرى لحفظه في ملف، أو ثبّت مخزن كلمات مرور وأعد تشغيل HyperWhisper.</value>
+  </data>
+  <data name="linux.uiStatus.credentials.saved_file" xml:space="preserve">
+    <value>حُفظ المفتاح في ملف على هذا الحاسوب</value>
+  </data>
+  <data name="linux.uiStatus.backup.key_file_choice_required" xml:space="preserve">
+    <value>لم يُستورد أي شيء. ألغِ تحديد مفاتيح API لاستيراد الباقي، أو حاول مرة أخرى واحفظ المفاتيح في ملف.</value>
+  </data>
 </root>

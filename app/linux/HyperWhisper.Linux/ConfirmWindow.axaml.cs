@@ -14,6 +14,7 @@ namespace HyperWhisper.Linux;
 public partial class ConfirmWindow : Window
 {
     private bool _result;
+    private bool _enterMeansYes = true;
 
     public ConfirmWindow()
     {
@@ -31,6 +32,32 @@ public partial class ConfirmWindow : Window
     /// <summary>An OK-only notice, the Windows MessageBoxButton.OK + Information shape.</summary>
     public static async Task ShowNoticeAsync(Window owner, string title, string message)
         => await ShowAsync(owner, title, message, notice: true);
+
+    /// <summary>
+    /// Asks whether keys may be kept in a file, for a computer without a keyring. Not saving is the
+    /// default: it has the focus and the accent, and Enter and Esc both choose it.
+    /// </summary>
+    public static async Task<bool> ShowKeyFileChoiceAsync(Window owner)
+    {
+        ArgumentNullException.ThrowIfNull(owner);
+        static string L(string key) => (Avalonia.Application.Current as App)?.Localization[key] ?? key;
+        var window = new ConfirmWindow { Title = L("linux.keyStorage.title"), _enterMeansYes = false };
+        if (window.FindControl<TextBlock>("ConfirmMessage") is { } body)
+            body.Text = string.Join("\n\n", L("linux.keyStorage.noKeyring"), L("linux.keyStorage.file"), L("linux.keyStorage.install"));
+        if (window.FindControl<Button>("ConfirmYesButton") is { } yes)
+        {
+            yes.Content = L("linux.keyStorage.keepInFile");
+            yes.Classes.Remove("accent");
+        }
+        if (window.FindControl<Button>("ConfirmNoButton") is { } no)
+        {
+            no.Content = L("linux.keyStorage.doNotSave");
+            no.Classes.Add("accent");
+            window.Opened += (_, _) => no.Focus();
+        }
+        await window.ShowDialog(owner);
+        return window._result;
+    }
 
     private static async Task<bool> ShowAsync(Window owner, string title, string message, bool notice)
     {
@@ -58,8 +85,8 @@ public partial class ConfirmWindow : Window
 
     private void OnWindowKeyDown(object? sender, KeyEventArgs e)
     {
-        // Esc is No and Enter is Yes, the MessageBox defaults.
+        // Esc is No and Enter is Yes, the MessageBox defaults; the key file question defaults to No.
         if (e.Key == Key.Escape) { e.Handled = true; Close(); }
-        else if (e.Key == Key.Enter) { e.Handled = true; _result = true; Close(); }
+        else if (e.Key == Key.Enter) { e.Handled = true; _result = _enterMeansYes; Close(); }
     }
 }

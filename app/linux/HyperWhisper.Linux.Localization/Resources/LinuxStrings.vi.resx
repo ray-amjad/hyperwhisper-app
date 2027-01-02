@@ -360,4 +360,34 @@
   <data name="linux.uiStatus.clipboard.copy_failed" xml:space="preserve">
     <value>Không thể sao chép vào bảng nhớ tạm.</value>
   </data>
+  <data name="linux.keyStorage.title" xml:space="preserve">
+    <value>Nơi lưu khóa của bạn</value>
+  </data>
+  <data name="linux.keyStorage.noKeyring" xml:space="preserve">
+    <value>Máy tính này không có kho lưu mật khẩu (keyring) mà HyperWhisper có thể dùng.</value>
+  </data>
+  <data name="linux.keyStorage.file" xml:space="preserve">
+    <value>HyperWhisper có thể lưu khóa của bạn trong một tệp. Chỉ tài khoản người dùng Linux của bạn mới mở được tệp này. Tệp không được mã hóa.</value>
+  </data>
+  <data name="linux.keyStorage.install" xml:space="preserve">
+    <value>Để tránh điều này, hãy cài đặt GNOME Keyring hoặc KWallet, cùng với secret-tool. Sau đó khởi động lại HyperWhisper.</value>
+  </data>
+  <data name="linux.keyStorage.keepInFile" xml:space="preserve">
+    <value>Lưu trong tệp</value>
+  </data>
+  <data name="linux.keyStorage.doNotSave" xml:space="preserve">
+    <value>Không lưu</value>
+  </data>
+  <data name="linux.keyStorage.settings" xml:space="preserve">
+    <value>Các khóa bạn lưu nằm trong một tệp trên máy tính này. Chỉ tài khoản người dùng Linux của bạn mới mở được tệp này. Tệp không được mã hóa.</value>
+  </data>
+  <data name="linux.uiStatus.credential.file_consent_required" xml:space="preserve">
+    <value>Khóa của bạn chưa được lưu. Hãy thử lại để lưu khóa trong tệp, hoặc cài đặt keyring rồi khởi động lại HyperWhisper.</value>
+  </data>
+  <data name="linux.uiStatus.credentials.saved_file" xml:space="preserve">
+    <value>Đã lưu khóa vào một tệp trên máy tính này</value>
+  </data>
+  <data name="linux.uiStatus.backup.key_file_choice_required" xml:space="preserve">
+    <value>Chưa nhập gì cả. Hãy bỏ chọn khóa API để nhập phần còn lại, hoặc thử lại và lưu khóa trong tệp.</value>
+  </data>
 </root>

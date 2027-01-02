@@ -299,7 +299,13 @@ public sealed class BackupViewModel : ViewModelBase
         {
             Status.Busy("Importing universal backup…", "backup.importing");
             var result = await _service.ImportAsync(_inspectedJson!, CreateImportSelection(), cancellationToken);
-            if (result.IsFailure) { InvalidatePreview(); Status.Failure(result.Error!.Code, result.Error.Message); return; }
+            if (result.IsFailure)
+            {
+                // Not saving keys changes nothing, so the confirmed selection stays for another try.
+                if (result.Error!.Code != "backup.key_file_choice_required") InvalidatePreview();
+                Status.Failure(result.Error.Code, result.Error.Message);
+                return;
+            }
             var summary = result.Value!;
             OperationSummary = $"Imported settings: {summary.SettingsImported}; modes +{summary.ModesAdded}, "
                 + $"replaced {summary.ModesReplaced}, removed {summary.ModesRemoved}; vocabulary +{summary.VocabularyAdded}, "

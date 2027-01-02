@@ -13,6 +13,7 @@ public enum CloudAccountFailureCode
     MissingAccountKey,
     CredentialReadFailed,
     CredentialWriteFailed,
+    KeyFileConsentRequired,
     CredentialDeleteFailed,
     Rejected,
     RateLimited,

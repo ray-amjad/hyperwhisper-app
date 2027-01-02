@@ -99,10 +99,13 @@ On **Windows**, the **Custom** tab adds `/chat/completions` when your URL does n
 
 ## API key storage
 
-HyperWhisper stores API keys securely. It never stores them in plain text:
+HyperWhisper keeps your API keys on your computer:
 
 - **macOS** — HyperWhisper stores the key in the system **Keychain**.
 - **Windows** — HyperWhisper stores the key in **Windows Credential Manager**.
+- **Linux** — HyperWhisper stores the key in your **keyring** (GNOME Keyring or KWallet, with `secret-tool`).
+
+On a Linux computer without a keyring, HyperWhisper asks first. If you agree, it keeps your keys in a file that only your user account can open. The file is not encrypted.
 
 To change a key, edit the endpoint and change the API Key field. On Windows, if you make the field blank, HyperWhisper deletes the stored key. On macOS and Linux, a blank field keeps the stored key. To remove the key there, delete the endpoint and add it again without a key.
 

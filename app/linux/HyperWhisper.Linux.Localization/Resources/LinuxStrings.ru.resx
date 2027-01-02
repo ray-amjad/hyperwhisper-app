@@ -360,4 +360,34 @@
   <data name="linux.uiStatus.clipboard.copy_failed" xml:space="preserve">
     <value>Не удалось скопировать в буфер обмена.</value>
   </data>
+  <data name="linux.keyStorage.title" xml:space="preserve">
+    <value>Где хранить ваш ключ</value>
+  </data>
+  <data name="linux.keyStorage.noKeyring" xml:space="preserve">
+    <value>На этом компьютере нет хранилища паролей (keyring), которое может использовать HyperWhisper.</value>
+  </data>
+  <data name="linux.keyStorage.file" xml:space="preserve">
+    <value>HyperWhisper может хранить ваши ключи в файле. Открыть его может только ваша учётная запись Linux. Файл не зашифрован.</value>
+  </data>
+  <data name="linux.keyStorage.install" xml:space="preserve">
+    <value>Чтобы этого избежать, установите GNOME Keyring или KWallet вместе с secret-tool. Затем перезапустите HyperWhisper.</value>
+  </data>
+  <data name="linux.keyStorage.keepInFile" xml:space="preserve">
+    <value>Хранить в файле</value>
+  </data>
+  <data name="linux.keyStorage.doNotSave" xml:space="preserve">
+    <value>Не сохранять</value>
+  </data>
+  <data name="linux.keyStorage.settings" xml:space="preserve">
+    <value>Сохранённые ключи хранятся в файле на этом компьютере. Открыть его может только ваша учётная запись Linux. Файл не зашифрован.</value>
+  </data>
+  <data name="linux.uiStatus.credential.file_consent_required" xml:space="preserve">
+    <value>Ваш ключ не сохранён. Попробуйте ещё раз, чтобы хранить его в файле, или установите хранилище паролей и перезапустите HyperWhisper.</value>
+  </data>
+  <data name="linux.uiStatus.credentials.saved_file" xml:space="preserve">
+    <value>Ключ сохранён в файле на этом компьютере</value>
+  </data>
+  <data name="linux.uiStatus.backup.key_file_choice_required" xml:space="preserve">
+    <value>Ничего не импортировано. Снимите отметку с ключей API, чтобы импортировать остальное, или попробуйте ещё раз и сохраните ключи в файле.</value>
+  </data>
 </root>

@@ -360,4 +360,34 @@
   <data name="linux.uiStatus.clipboard.copy_failed" xml:space="preserve">
     <value>Gagal menyalin ke papan klip.</value>
   </data>
+  <data name="linux.keyStorage.title" xml:space="preserve">
+    <value>Tempat menyimpan kunci anda</value>
+  </data>
+  <data name="linux.keyStorage.noKeyring" xml:space="preserve">
+    <value>Komputer ini tiada storan kata laluan (keyring) yang boleh digunakan oleh HyperWhisper.</value>
+  </data>
+  <data name="linux.keyStorage.file" xml:space="preserve">
+    <value>HyperWhisper boleh menyimpan kunci anda dalam fail. Hanya akaun pengguna Linux anda boleh membukanya. Fail ini tidak disulitkan.</value>
+  </data>
+  <data name="linux.keyStorage.install" xml:space="preserve">
+    <value>Untuk mengelakkannya, pasang GNOME Keyring atau KWallet, bersama secret-tool. Kemudian mulakan semula HyperWhisper.</value>
+  </data>
+  <data name="linux.keyStorage.keepInFile" xml:space="preserve">
+    <value>Simpan dalam fail</value>
+  </data>
+  <data name="linux.keyStorage.doNotSave" xml:space="preserve">
+    <value>Jangan simpan</value>
+  </data>
+  <data name="linux.keyStorage.settings" xml:space="preserve">
+    <value>Kunci yang anda simpan berada dalam fail pada komputer ini. Hanya akaun pengguna Linux anda boleh membukanya. Fail ini tidak disulitkan.</value>
+  </data>
+  <data name="linux.uiStatus.credential.file_consent_required" xml:space="preserve">
+    <value>Kunci anda tidak disimpan. Cuba lagi untuk menyimpannya dalam fail, atau pasang keyring dan mulakan semula HyperWhisper.</value>
+  </data>
+  <data name="linux.uiStatus.credentials.saved_file" xml:space="preserve">
+    <value>Kunci disimpan dalam fail pada komputer ini</value>
+  </data>
+  <data name="linux.uiStatus.backup.key_file_choice_required" xml:space="preserve">
+    <value>Tiada apa-apa diimport. Nyahtanda kunci API untuk mengimport yang lain, atau cuba lagi dan simpan kunci dalam fail.</value>
+  </data>
 </root>

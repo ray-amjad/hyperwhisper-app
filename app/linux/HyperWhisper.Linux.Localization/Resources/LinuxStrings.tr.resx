@@ -360,4 +360,34 @@
   <data name="linux.uiStatus.clipboard.copy_failed" xml:space="preserve">
     <value>Panoya kopyalanamadı.</value>
   </data>
+  <data name="linux.keyStorage.title" xml:space="preserve">
+    <value>Anahtarınızın saklanacağı yer</value>
+  </data>
+  <data name="linux.keyStorage.noKeyring" xml:space="preserve">
+    <value>Bu bilgisayarda HyperWhisper’ın kullanabileceği bir parola deposu (anahtarlık) yok.</value>
+  </data>
+  <data name="linux.keyStorage.file" xml:space="preserve">
+    <value>HyperWhisper anahtarlarınızı bir dosyada saklayabilir. Dosyayı yalnızca sizin Linux kullanıcı hesabınız açabilir. Dosya şifrelenmez.</value>
+  </data>
+  <data name="linux.keyStorage.install" xml:space="preserve">
+    <value>Bunu önlemek için secret-tool ile birlikte GNOME Keyring veya KWallet yükleyin. Ardından HyperWhisper’ı yeniden başlatın.</value>
+  </data>
+  <data name="linux.keyStorage.keepInFile" xml:space="preserve">
+    <value>Dosyada sakla</value>
+  </data>
+  <data name="linux.keyStorage.doNotSave" xml:space="preserve">
+    <value>Kaydetme</value>
+  </data>
+  <data name="linux.keyStorage.settings" xml:space="preserve">
+    <value>Kaydettiğiniz anahtarlar bu bilgisayardaki bir dosyada saklanır. Dosyayı yalnızca sizin Linux kullanıcı hesabınız açabilir. Dosya şifrelenmez.</value>
+  </data>
+  <data name="linux.uiStatus.credential.file_consent_required" xml:space="preserve">
+    <value>Anahtarınız kaydedilmedi. Bir dosyada saklamak için yeniden deneyin veya bir anahtarlık yükleyip HyperWhisper’ı yeniden başlatın.</value>
+  </data>
+  <data name="linux.uiStatus.credentials.saved_file" xml:space="preserve">
+    <value>Anahtar bu bilgisayardaki bir dosyaya kaydedildi</value>
+  </data>
+  <data name="linux.uiStatus.backup.key_file_choice_required" xml:space="preserve">
+    <value>Hiçbir şey içe aktarılmadı. Kalanını içe aktarmak için API anahtarlarının işaretini kaldırın veya yeniden deneyip anahtarları bir dosyada saklayın.</value>
+  </data>
 </root>
