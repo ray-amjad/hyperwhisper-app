@@ -2168,6 +2168,9 @@ Daha sonra yeniden indirebilirsiniz.</value>
   <data name="settings.backup.import.section.modes" xml:space="preserve">
     <value>Modlar</value>
   </data>
+  <data name="settings.backup.import.protectedKeys" xml:space="preserve">
+    <value>Bu dosyadaki anahtarlar parolayla korunuyor ve yalnızca Mac uygulaması açabiliyor, bu yüzden onları elle ekleyin.</value>
+  </data>
   <data name="settings.backup.import.section.settings" xml:space="preserve">
     <value>Ayarlar</value>
   </data>

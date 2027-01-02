@@ -2168,6 +2168,9 @@ Pode voltar a descarregá-lo mais tarde.</value>
   <data name="settings.backup.import.section.modes" xml:space="preserve">
     <value>Modos</value>
   </data>
+  <data name="settings.backup.import.protectedKeys" xml:space="preserve">
+    <value>As chaves deste arquivo estão protegidas com uma senha e só o app para Mac pode abri-las, então adicione-as manualmente.</value>
+  </data>
   <data name="settings.backup.import.section.settings" xml:space="preserve">
     <value>Definições</value>
   </data>

@@ -2168,6 +2168,9 @@
   <data name="settings.backup.import.section.modes" xml:space="preserve">
     <value>모드</value>
   </data>
+  <data name="settings.backup.import.protectedKeys" xml:space="preserve">
+    <value>이 파일의 키는 비밀번호로 보호되어 있고 Mac 앱에서만 열 수 있으므로 직접 추가하세요.</value>
+  </data>
   <data name="settings.backup.import.section.settings" xml:space="preserve">
     <value>설정</value>
   </data>

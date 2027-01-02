@@ -2168,6 +2168,9 @@
   <data name="settings.backup.import.section.modes" xml:space="preserve">
     <value>מצבים</value>
   </data>
+  <data name="settings.backup.import.protectedKeys" xml:space="preserve">
+    <value>המפתחות בקובץ הזה מוגנים בסיסמה ורק האפליקציה ל-Mac יכולה לפתוח אותם, לכן יש להוסיף אותם ידנית.</value>
+  </data>
   <data name="settings.backup.import.section.settings" xml:space="preserve">
     <value>הגדרות</value>
   </data>

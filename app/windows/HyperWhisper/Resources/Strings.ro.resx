@@ -2168,6 +2168,9 @@ Trebuie să existe cel puțin un mod.</value>
   <data name="settings.backup.import.section.modes" xml:space="preserve">
     <value>Moduri</value>
   </data>
+  <data name="settings.backup.import.protectedKeys" xml:space="preserve">
+    <value>Cheile din acest fișier sunt protejate cu o parolă și numai aplicația pentru Mac le poate deschide, așa că adăugați-le manual.</value>
+  </data>
   <data name="settings.backup.import.section.settings" xml:space="preserve">
     <value>Setări</value>
   </data>

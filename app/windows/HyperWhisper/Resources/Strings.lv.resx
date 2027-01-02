@@ -2168,6 +2168,9 @@ Vēlāk to varēsiet lejupielādēt vēlreiz.</value>
   <data name="settings.backup.import.section.modes" xml:space="preserve">
     <value>Režīmi</value>
   </data>
+  <data name="settings.backup.import.protectedKeys" xml:space="preserve">
+    <value>Atslēgas šajā failā ir aizsargātas ar paroli, un tās var atvērt tikai Mac lietotne, tāpēc pievienojiet tās manuāli.</value>
+  </data>
   <data name="settings.backup.import.section.settings" xml:space="preserve">
     <value>Iestatījumi</value>
   </data>

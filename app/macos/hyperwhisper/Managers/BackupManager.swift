@@ -9,7 +9,8 @@
 //  EXPORT FLOW:
 //  1. Collect settings from SettingsManager and sub-managers
 //  2. Fetch modes and vocabulary from Core Data via PersistenceController
-//  3. Optionally collect API keys from Keychain (user opt-in)
+//  3. Optionally collect API keys and the license key (user opt-in) and seal them
+//     with a password (BackupKeyProtection)
 //  4. Encode to JSON and present NSSavePanel
 //
 //  IMPORT FLOW:
@@ -128,6 +129,9 @@ class BackupManager: ObservableObject {
 
     /// Where a restore writes BYOK API keys. Only a test replaces this.
     var apiKeyWriter: any BackupAPIKeyWriting = KeychainManager.shared
+
+    /// Where an export reads BYOK API keys. Only a test replaces this.
+    var apiKeyReader: (KeychainManager.APIKeyType) -> String? = { KeychainManager.shared.getAPIKey(for: $0) }
 
     /// The settings an import writes, snapshots and restores (#1627). Only a
     /// test replaces this.

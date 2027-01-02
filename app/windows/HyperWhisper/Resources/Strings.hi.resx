@@ -2168,6 +2168,9 @@
   <data name="settings.backup.import.section.modes" xml:space="preserve">
     <value>मोड</value>
   </data>
+  <data name="settings.backup.import.protectedKeys" xml:space="preserve">
+    <value>इस फ़ाइल की कुंजियाँ पासवर्ड से सुरक्षित हैं और उन्हें केवल Mac ऐप खोल सकता है, इसलिए उन्हें हाथ से जोड़ें।</value>
+  </data>
   <data name="settings.backup.import.section.settings" xml:space="preserve">
     <value>सेटिंग्स</value>
   </data>

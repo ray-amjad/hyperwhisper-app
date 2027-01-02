@@ -2168,6 +2168,9 @@ Du kan laste den ned igjen senere.</value>
   <data name="settings.backup.import.section.modes" xml:space="preserve">
     <value>Modi</value>
   </data>
+  <data name="settings.backup.import.protectedKeys" xml:space="preserve">
+    <value>Nøklene i denne filen er beskyttet med et passord, og bare Mac-appen kan åpne dem, så legg dem til manuelt.</value>
+  </data>
   <data name="settings.backup.import.section.settings" xml:space="preserve">
     <value>Innstillinger</value>
   </data>

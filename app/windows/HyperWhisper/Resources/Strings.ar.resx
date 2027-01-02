@@ -2168,6 +2168,9 @@
   <data name="settings.backup.import.section.modes" xml:space="preserve">
     <value>الأوضاع</value>
   </data>
+  <data name="settings.backup.import.protectedKeys" xml:space="preserve">
+    <value>المفاتيح في هذا الملف محمية بكلمة مرور ولا يمكن فتحها إلا في تطبيق Mac، لذا أضفها يدويًا.</value>
+  </data>
   <data name="settings.backup.import.section.settings" xml:space="preserve">
     <value>الإعدادات</value>
   </data>

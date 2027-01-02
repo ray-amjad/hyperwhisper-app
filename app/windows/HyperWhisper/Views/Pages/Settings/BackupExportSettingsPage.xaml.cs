@@ -157,6 +157,9 @@ public partial class BackupExportSettingsPage : Page
         ConfigureSectionCheckbox(ImportModesCheckbox, contents.HasModes);
         ConfigureSectionCheckbox(ImportVocabularyCheckbox, contents.HasVocabulary);
         ConfigureSectionCheckbox(ImportApiKeysCheckbox, contents.HasApiKeys);
+        ImportProtectedKeysText.Visibility = contents.HasProtectedKeys
+            ? Visibility.Visible
+            : Visibility.Collapsed;
 
         // Vocabulary label carries the count present in the file.
         ImportVocabularyCheckbox.Content =

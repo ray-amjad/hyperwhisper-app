@@ -35,7 +35,8 @@ public sealed partial class ApplicationBackupService
             backup.ContainsCredentials,
             backup.ContainsLicenseKey,
             modeContents,
-            backup.Vocabulary?.Count ?? 0));
+            backup.Vocabulary?.Count ?? 0,
+            backup.ContainsProtectedKeys));
     }
 
     public async Task<PlatformResult<BackupMergePreview>> PreviewImportAsync(
@@ -528,6 +529,7 @@ public sealed partial class ApplicationBackupService
                 root.ContainsKey("vocabulary"),
                 root["apiKeys"] is JsonObject keys && keys.Count > 0,
                 root["licenseKey"] is JsonValue license && !string.IsNullOrEmpty(license.GetValue<string?>()),
+                root["protectedKeys"] is JsonObject,
                 modes,
                 vocabulary,
                 credentials.Value!));
@@ -548,6 +550,7 @@ public sealed partial class ApplicationBackupService
         bool HasVocabulary,
         bool ContainsCredentials,
         bool ContainsLicenseKey,
+        bool ContainsProtectedKeys,
         List<Mode>? Modes,
         List<VocabularyItem>? Vocabulary,
         ImmutableDictionary<string, string> Credentials);

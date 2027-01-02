@@ -200,7 +200,8 @@ public class BackupService
                 HasVocabulary = backup.Vocabulary != null,
                 VocabularyCount = backup.Vocabulary?.Count ?? 0,
                 HasApiKeys = backup.ApiKeys != null,
-                HasLicense = !string.IsNullOrEmpty(backup.LicenseKey)
+                HasLicense = !string.IsNullOrEmpty(backup.LicenseKey),
+                HasProtectedKeys = backup.ProtectedKeys is { ValueKind: JsonValueKind.Object }
             };
 
             return Result<BackupContents>.Success(contents);
@@ -1153,6 +1154,8 @@ public sealed class BackupContents
     public int VocabularyCount { get; set; }
     public bool HasApiKeys { get; set; }
     public bool HasLicense { get; set; }
+    /// <summary>The file holds keys protected with a password, which only the Mac app opens.</summary>
+    public bool HasProtectedKeys { get; set; }
 }
 
 /// <summary>Conflict policy for vocabulary merge when an incoming Word already exists.</summary>

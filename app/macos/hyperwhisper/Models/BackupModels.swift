@@ -33,9 +33,10 @@ struct BackupData: Codable {
     /// All UserDefaults-based settings.
     /// Optional so a section-selectable backup can omit it entirely (key absent).
     let settings: BackupSettings?
-    /// Optional API keys (user must opt-in during export)
+    /// API keys in an older backup. Read on import, never written: an export puts
+    /// the keys in `protectedKeys`.
     let apiKeys: BackupAPIKeys?
-    /// Optional license key (user must opt-in during export)
+    /// License key in an older backup. Read on import, never written.
     let licenseKey: String?
     /// All transcription modes from Core Data.
     /// Optional so a section-selectable backup can omit it entirely (key absent).
@@ -43,6 +44,9 @@ struct BackupData: Codable {
     /// All vocabulary items from Core Data.
     /// Optional so a section-selectable backup can omit it entirely (key absent).
     let vocabulary: [BackupVocabularyItem]?
+    /// The API keys and license key sealed with a password (`BackupProtectedKeys`).
+    /// Opaque here, so an unreadable object never stops the rest from importing.
+    var protectedKeys: JSONValue? = nil
 
     /// Current backup format version
     static let currentVersion = 1
@@ -120,11 +124,16 @@ struct UniversalBackupDTO: Codable {
     /// schema-valid file. As `JSONValue` it decodes any shape and round-trips on export.
     let vocabulary: [JSONValue]?
     /// Flat lowercase-provider API keys (matches the vocab-universal path + Windows).
+    /// Read on import; a macOS export writes `protectedKeys` instead.
     let apiKeys: [String: String]?
+    /// Read on import; a macOS export writes `protectedKeys` instead.
     let licenseKey: String?
     /// Top-level platform extensions map, e.g. `{"macos":{"settings":{...}}, "windows":{...}}`.
     /// On export macOS HOISTS the `SettingsRecord`'s record-level `platformExtensions` here.
     let platformExtensions: JSONValue?
+    /// The API keys and license key sealed with a password (`BackupProtectedKeys`).
+    /// Opaque here, so an unreadable object never stops the rest from importing.
+    var protectedKeys: JSONValue? = nil
 
     static let universalSchemaVersion = 2
 }
@@ -836,6 +845,9 @@ struct BackupContents {
     let hasAPIKeys: Bool
     let hasLicense: Bool
     let appVersion: String?
+    /// The API keys / the license key are in the password-protected part of the file.
+    var apiKeysNeedPassword: Bool = false
+    var licenseNeedsPassword: Bool = false
 }
 
 // MARK: - Validation & Results

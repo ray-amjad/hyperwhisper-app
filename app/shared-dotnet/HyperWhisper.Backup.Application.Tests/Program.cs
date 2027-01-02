@@ -1153,6 +1153,30 @@ try
         && splitWords.Single(item => item.Word == "y").Replacement == "Best,\nRay",
         "a split backup word lost its id or its multi-line replacement (#1777)");
 
+    // Keys the Mac app protected with a password: everything else still comes in, the page says
+    // the keys are protected, and an export never repeats them.
+    var protectedPath = Path.Combine(root, "protected-keys.hwbackup.json");
+    await File.WriteAllTextAsync(protectedPath, """
+        {"schemaVersion":2,"exportDate":"2027-01-02T00:00:00Z","appVersion":"1.0","platform":"macos",
+         "settings":{"advanced":{"typingSpeedWPM":83}},
+         "modes":[{"id":"6f0a3a52-6c0e-4c0b-9a55-0c2f1b8f7a11","name":"Protected file mode"}],
+         "vocabulary":[{"id":"6f0a3a52-6c0e-4c0b-9a55-0c2f1b8f7a10","word":"ProtectedFileWord","sortOrder":0}],
+         "protectedKeys":{"formatVersion":1,"contents":["apiKeys","licenseKey"]}}
+        """);
+    var protectedViewModel = new BackupViewModel(service) { Path = protectedPath, ReplaceAllModes = false };
+    await protectedViewModel.InspectAsync();
+    Assert(protectedViewModel is { ContainsProtectedKeys: true, ContainsImportableCredentials: false },
+        "the view model did not report the password-protected keys");
+    await protectedViewModel.PreviewAsync();
+    protectedViewModel.ImportConfirmed = true;
+    await protectedViewModel.ImportAsync();
+    Assert(!protectedViewModel.Status.HasError && settings.Get<int>("advanced.typingSpeedWPM") == 83
+        && (await modes.ListAsync()).Any(item => item.Name == "Protected file mode")
+        && (await vocabulary.ListAsync()).Any(item => item.Word == "ProtectedFileWord"),
+        $"a file with protected keys did not restore the rest: {protectedViewModel.Status.Message}");
+    Assert(!JsonNode.Parse(await service.ExportAsync())!.AsObject().ContainsKey("protectedKeys"),
+        "an export repeated the protected keys of an imported file");
+
     await VocabularyRenamedRestoreTests.RunAsync();
     await VocabularyTrimMatchTests.RunAsync();
     await CustomEndpointKeyImportTests.RunAsync();

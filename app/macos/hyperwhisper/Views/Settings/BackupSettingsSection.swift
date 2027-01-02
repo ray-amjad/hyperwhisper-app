@@ -9,6 +9,8 @@
 //  FEATURES:
 //  - Section-selectable export (Settings / Modes / Vocabulary + optional API keys / license key).
 //    A vocabulary-only export is written in the cross-platform universal v2 .hwbackup.json format.
+//  - API keys and the license key are protected with a password: asked for on export, and
+//    again on import before anything changes.
 //  - Auto-detecting import: the chosen file is pre-parsed and only the sections it actually
 //    contains can be restored; absent sections are disabled.
 //  - Pre-merge summary for vocabulary (new vs. conflicting words) with skip/replace, shown before
@@ -27,6 +29,10 @@ struct BackupSettingsSection: View {
     @State private var includeSettings = true
     @State private var includeModes = true
     @State private var includeVocabulary = true
+    /// The password sheet of an export that includes keys.
+    @State private var showExportPassword = false
+    /// The password from that sheet, held only until the sheet has closed and the export starts.
+    @State private var exportPassword: String?
     /// Include API keys in export (OFF by default for security)
     @State private var includeAPIKeys = false
     /// Include license key in export (OFF by default)
@@ -74,10 +80,29 @@ struct BackupSettingsSection: View {
                 contents: request.contents,
                 preview: backupManager.vocabularyMergePreview(at: request.url),
                 onCancel: { importRequest = nil },
-                onImport: { options in
+                unlock: { password in
+                    try await backupManager.unlockKeys(at: request.url, password: password)
+                },
+                onImport: { options, unlockedKeys in
+                    // Closed while it was opening the keys: import nothing.
+                    guard importRequest?.id == request.id else { return }
                     let url = request.url
                     importRequest = nil
-                    Task { await performImport(from: url, options: options) }
+                    Task { await performImport(from: url, options: options, unlockedKeys: unlockedKeys) }
+                }
+            )
+        }
+        // The export starts once the sheet is gone, because it opens a save panel.
+        .sheet(isPresented: $showExportPassword, onDismiss: {
+            guard let password = exportPassword else { return }
+            exportPassword = nil
+            Task { await exportSettings(password: password) }
+        }) {
+            BackupExportPasswordSheet(
+                onCancel: { showExportPassword = false },
+                onExport: { password in
+                    exportPassword = password
+                    showExportPassword = false
                 }
             )
         }
@@ -113,13 +138,15 @@ struct BackupSettingsSection: View {
                 pendingLocalDownloadIds.count
             ))
         }
-        // Issue #1672: close the import sheet and the alerts before a page
+        // Issue #1672: close the sheets and the alerts before a page
         // change removes this view. The file picker is an AppKit panel, which
         // the page change does not wait for.
         .closesPresentationsOnPageChange(
-            isPresenting: importRequest != nil || showResultAlert || showLocalDownloadPrompt
+            isPresenting: importRequest != nil || showExportPassword || showResultAlert || showLocalDownloadPrompt
         ) {
             importRequest = nil
+            exportPassword = nil
+            showExportPassword = false
             showResultAlert = false
             showLocalDownloadPrompt = false
         }
@@ -138,7 +165,13 @@ struct BackupSettingsSection: View {
                     buttonTitle: "settings.backup.export.button",
                     isDisabled: backupManager.isExporting || !hasAnyExportSelection,
                     standalone: false,
-                    action: { Task { await exportSettings() } }
+                    action: {
+                        if includeAPIKeys || includeLicenseKey {
+                            showExportPassword = true
+                        } else {
+                            Task { await exportSettings() }
+                        }
+                    }
                 )
 
                 Divider()
@@ -185,7 +218,7 @@ struct BackupSettingsSection: View {
                     standalone: false
                 )
 
-                // Security warning when sensitive data will be included
+                // The password notice when keys will be included
                 if includeAPIKeys || includeLicenseKey {
                     Divider()
                     securityWarningView
@@ -227,7 +260,7 @@ struct BackupSettingsSection: View {
 
     // MARK: - Actions
 
-    private func exportSettings() async {
+    private func exportSettings(password: String? = nil) async {
         let options = ExportOptions(
             includeSettings: includeSettings,
             includeModes: includeModes,
@@ -236,7 +269,7 @@ struct BackupSettingsSection: View {
             includeLicenseKey: includeLicenseKey
         )
 
-        let success = await backupManager.exportWithDialog(options: options)
+        let success = await backupManager.exportWithDialog(options: options, password: password)
 
         if success {
             resultIsSuccess = true
@@ -279,8 +312,8 @@ struct BackupSettingsSection: View {
         importRequest = BackupImportRequest(url: url, contents: contents)
     }
 
-    private func performImport(from url: URL, options: ImportOptions) async {
-        let result = await backupManager.importSettings(from: url, options: options)
+    private func performImport(from url: URL, options: ImportOptions, unlockedKeys: UnlockedBackupKeys?) async {
+        let result = await backupManager.importSettings(from: url, options: options, unlockedKeys: unlockedKeys)
 
         if result.success {
             resultIsSuccess = true
@@ -320,18 +353,96 @@ struct BackupImportRequest: Identifiable {
     let contents: BackupContents
 }
 
+// MARK: - Export Password Sheet
+
+/// Asks for the password that protects the keys of an export, typed twice. The password lives
+/// in this sheet's own state, which goes away with the sheet.
+private struct BackupExportPasswordSheet: View {
+    let onCancel: () -> Void
+    let onExport: (String) -> Void
+
+    @State private var password = ""
+    @State private var repeated = ""
+
+    private var problem: BackupKeyProtection.PasswordProblem? {
+        BackupKeyProtection.problem(password: password, repeated: repeated)
+    }
+
+    /// Names the problem once the field it is about has text.
+    private var problemText: String? {
+        switch problem {
+        case .tooShort where !password.isEmpty:
+            return String(
+                format: NSLocalizedString("settings.backup.password.tooShort", value: "Use at least %d characters.", comment: "Backup export password sheet: %d is the minimum length"),
+                BackupKeyProtection.minimumPasswordLength
+            )
+        case .mismatch where !repeated.isEmpty:
+            return NSLocalizedString("settings.backup.password.mismatch", value: "The passwords do not match.", comment: "Backup export password sheet")
+        default:
+            return nil
+        }
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("settings.backup.password.title")
+                    .font(.headline)
+                Text("settings.backup.password.message")
+                    .font(.callout)
+                    .foregroundColor(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            VStack(alignment: .leading, spacing: 8) {
+                SecureField("settings.backup.password.field", text: $password)
+                SecureField("settings.backup.password.repeat", text: $repeated)
+                // A space keeps the sheet's height when there is nothing to say.
+                Text(verbatim: problemText ?? " ")
+                    .font(.caption)
+                    .foregroundColor(.red)
+            }
+            .textFieldStyle(.roundedBorder)
+
+            Text("settings.backup.password.unrecoverable")
+                .font(.caption)
+                .foregroundColor(.orange)
+                .fixedSize(horizontal: false, vertical: true)
+
+            HStack {
+                Spacer()
+                Button("common.cancel", role: .cancel) { onCancel() }
+                    .keyboardShortcut(.cancelAction)
+                Button("settings.backup.export.button") { onExport(password) }
+                    .buttonStyle(.borderedProminent)
+                    .keyboardShortcut(.defaultAction)
+                    .disabled(problem != nil)
+            }
+        }
+        .padding(20)
+        .frame(width: 420)
+        .onDisappear {
+            password = ""
+            repeated = ""
+        }
+    }
+}
+
 // MARK: - Import Options Sheet
 
 /// Auto-detecting import dialog: shows which sections the chosen file contains, lets the user pick
 /// any subset (absent sections are disabled), and — for vocabulary — shows a pre-merge summary plus
 /// a skip/replace choice. The "Import" button is the confirmation; nothing changes until it's tapped.
+/// Protected keys are opened first: a wrong password keeps the sheet open and changes nothing.
 private struct BackupImportOptionsSheet: View {
     let fileName: String
     let contents: BackupContents
     /// (new, conflict) word counts, or nil if not computable.
     let preview: (newCount: Int, conflictCount: Int)?
     let onCancel: () -> Void
-    let onImport: (ImportOptions) -> Void
+    /// Opens the file's protected keys with the typed password.
+    let unlock: (String) async throws -> UnlockedBackupKeys
+    let onImport: (ImportOptions, UnlockedBackupKeys?) -> Void
 
     @State private var importSettings: Bool
     @State private var importModes: Bool
@@ -339,16 +450,21 @@ private struct BackupImportOptionsSheet: View {
     @State private var importAPIKeys: Bool
     @State private var importLicense: Bool
     @State private var vocabularyConflict: VocabularyConflictResolution = .skip
+    @State private var password = ""
+    @State private var passwordError: String?
+    @State private var isUnlocking = false
 
     init(fileName: String,
          contents: BackupContents,
          preview: (newCount: Int, conflictCount: Int)?,
          onCancel: @escaping () -> Void,
-         onImport: @escaping (ImportOptions) -> Void) {
+         unlock: @escaping (String) async throws -> UnlockedBackupKeys,
+         onImport: @escaping (ImportOptions, UnlockedBackupKeys?) -> Void) {
         self.fileName = fileName
         self.contents = contents
         self.preview = preview
         self.onCancel = onCancel
+        self.unlock = unlock
         self.onImport = onImport
         // Default each section ON when present in the file, OFF (and disabled) when absent.
         _importSettings = State(initialValue: contents.hasSettings)
@@ -364,6 +480,12 @@ private struct BackupImportOptionsSheet: View {
             || (importVocabulary && contents.hasVocabulary)
             || (importAPIKeys && contents.hasAPIKeys)
             || (importLicense && contents.hasLicense)
+    }
+
+    /// Whether a ticked section is in the password-protected part of the file.
+    private var needsPassword: Bool {
+        (importAPIKeys && contents.apiKeysNeedPassword)
+            || (importLicense && contents.licenseNeedsPassword)
     }
 
     var body: some View {
@@ -394,6 +516,25 @@ private struct BackupImportOptionsSheet: View {
                 sectionRow("settings.backup.import.section.apiKeys", isOn: $importAPIKeys, present: contents.hasAPIKeys)
                 sectionRow("settings.backup.import.section.license", isOn: $importLicense, present: contents.hasLicense)
             }
+            .disabled(isUnlocking)
+
+            if needsPassword {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("settings.backup.import.password.prompt")
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    SecureField("settings.backup.password.field", text: $password)
+                        .textFieldStyle(.roundedBorder)
+                        .disabled(isUnlocking)
+                    if let passwordError {
+                        Text(verbatim: passwordError)
+                            .font(.caption)
+                            .foregroundColor(.red)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+            }
 
             // Pre-merge summary + conflict resolution for vocabulary.
             if contents.hasVocabulary, importVocabulary, let preview = preview {
@@ -421,18 +562,43 @@ private struct BackupImportOptionsSheet: View {
 
             HStack {
                 Spacer()
+                if isUnlocking {
+                    ProgressView().controlSize(.small)
+                }
                 Button("common.cancel", role: .cancel) { onCancel() }
                     .keyboardShortcut(.cancelAction)
-                Button("settings.backup.import.button") {
-                    onImport(buildOptions())
-                }
-                .buttonStyle(.borderedProminent)
-                .keyboardShortcut(.defaultAction)
-                .disabled(!hasAnySelection)
+                Button("settings.backup.import.button") { confirm() }
+                    .buttonStyle(.borderedProminent)
+                    .keyboardShortcut(.defaultAction)
+                    .disabled(!hasAnySelection || isUnlocking || (needsPassword && password.isEmpty))
             }
         }
         .padding(20)
         .frame(width: 420)
+        .onDisappear { password = "" }
+    }
+
+    private func confirm() {
+        let options = buildOptions()
+        guard needsPassword else {
+            onImport(options, nil)
+            return
+        }
+        let typedPassword = password
+        passwordError = nil
+        isUnlocking = true
+        Task { @MainActor in
+            defer { isUnlocking = false }
+            do {
+                let keys = try await unlock(typedPassword)
+                password = ""
+                onImport(options, keys)
+            } catch BackupKeyProtectionError.wrongPassword {
+                passwordError = NSLocalizedString("settings.backup.import.password.wrong", value: "Wrong password. Nothing was imported. Try again.", comment: "Backup import sheet: the password does not open the protected keys")
+            } catch {
+                passwordError = NSLocalizedString("settings.backup.import.password.unreadable", value: "The protected keys in this file cannot be read. Nothing was imported. Untick them to import the rest.", comment: "Backup import sheet: the protected keys are damaged or in an unknown format")
+            }
+        }
     }
 
     private func sectionRow(_ titleKey: LocalizedStringKey, isOn: Binding<Bool>, present: Bool) -> some View {

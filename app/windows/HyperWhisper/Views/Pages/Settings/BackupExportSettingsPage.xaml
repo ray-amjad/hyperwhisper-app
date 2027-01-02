@@ -126,6 +126,11 @@
                         <CheckBox x:Name="ImportApiKeysCheckbox"
                                   Content="{loc:Loc settings.backup.import.section.apiKeys}"
                                   Margin="0,0,0,4"/>
+                        <TextBlock x:Name="ImportProtectedKeysText"
+                                   Text="{loc:Loc settings.backup.import.protectedKeys}"
+                                   FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}"
+                                   TextWrapping="Wrap" Margin="0,0,0,4"
+                                   Visibility="Collapsed"/>
 
                         <!-- Vocabulary conflict policy (shown only when vocabulary is present) -->
                         <StackPanel x:Name="VocabConflictPanel" Margin="20,6,0,0">

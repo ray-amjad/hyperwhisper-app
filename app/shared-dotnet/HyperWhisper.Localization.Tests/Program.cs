@@ -204,7 +204,9 @@ static void AllCatalogsLoad()
     // 857 -> 858: errors.audioTooLong shows the duration and provider limit.
     // 858 -> 859: `errors.videoNoAudio` (Windows Transcribe File names a video that has no
     // audio track, macOS's wording and translations).
-    Equal(859, PortableLocalizer.BaseKeyCount, "base key count");
+    // 859 -> 860: `settings.backup.import.protectedKeys` is new (Windows and Linux say that the
+    // keys in a Mac backup are protected with a password).
+    Equal(860, PortableLocalizer.BaseKeyCount, "base key count");
     var english = new PortableLocalizer(CultureInfo.InvariantCulture);
     var key = english.Key("home.welcome.title");
     NotBlank(english.Get(key), "base value");

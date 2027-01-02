@@ -2168,6 +2168,9 @@ Voit ladata sen myöhemmin uudelleen.</value>
   <data name="settings.backup.import.section.modes" xml:space="preserve">
     <value>Tilat</value>
   </data>
+  <data name="settings.backup.import.protectedKeys" xml:space="preserve">
+    <value>Tämän tiedoston avaimet on suojattu salasanalla ja vain Mac-sovellus voi avata ne, joten lisää ne käsin.</value>
+  </data>
   <data name="settings.backup.import.section.settings" xml:space="preserve">
     <value>Asetukset</value>
   </data>

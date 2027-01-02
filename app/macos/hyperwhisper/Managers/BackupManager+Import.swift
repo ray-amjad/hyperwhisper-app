@@ -19,8 +19,14 @@ extension BackupManager {
     /// - Parameters:
     ///   - url: URL of the backup file
     ///   - options: Import options
+    ///   - unlockedKeys: The file's password-protected keys, from `unlockKeys`. Needed when
+    ///     `options` includes any of them; without it such an import changes nothing.
     /// - Returns: ImportResult with statistics
-    func importSettings(from url: URL, options: ImportOptions) async -> ImportResult {
+    func importSettings(
+        from url: URL,
+        options: ImportOptions,
+        unlockedKeys unlocked: UnlockedBackupKeys? = nil
+    ) async -> ImportResult {
         // Read file
         guard let jsonData = try? Data(contentsOf: url) else {
             let message = NSLocalizedString("settings.backup.import.error.read", value: "Failed to read backup file", comment: "")
@@ -36,13 +42,30 @@ extension BackupManager {
             return .failure(message)
         }
 
+        // Checked before any section is applied.
+        if let unlocked, BackupProtectedKeys.read(fromFile: topLevel) != unlocked.source {
+            // The file changed after its keys were opened.
+            let message = NSLocalizedString("settings.backup.import.error.read", value: "Failed to read backup file", comment: "")
+            lastError = message
+            return .failure(message)
+        }
+        let unlockedKeys = unlocked?.keys
+        let protectedContents = BackupProtectedKeys.contents(inFile: topLevel)
+        if unlockedKeys == nil,
+           (options.importAPIKeys && protectedContents.contains(.apiKeys))
+            || (options.importLicenseKey && protectedContents.contains(.licenseKey)) {
+            let message = NSLocalizedString("settings.backup.import.password.prompt", value: "Enter the backup password to restore the keys. To import the rest without it, untick them.", comment: "Backup import sheet: shown above the password field when the keys in the file are protected")
+            lastError = message
+            return .failure(message)
+        }
+
         if topLevel["schemaVersion"] is Int {
-            // Universal v2 file. If it carries settings/modes, do a FULL v2 import (M3-D);
+            // Universal v2 file. If it carries settings/modes, or keys to restore, do a FULL v2 import (M3-D);
             // otherwise (vocab-only or empty) fall back to the unchanged vocab-only path.
             let hasSettings = topLevel["settings"] is [String: Any]
             let hasModes = topLevel["modes"] is [Any]
-            if hasSettings || hasModes {
-                return await importUniversalV2(jsonData: jsonData, rawString: String(data: jsonData, encoding: .utf8), topLevel: topLevel, options: options)
+            if hasSettings || hasModes || unlockedKeys != nil {
+                return await importUniversalV2(jsonData: jsonData, rawString: String(data: jsonData, encoding: .utf8), topLevel: topLevel, options: options, unlockedKeys: unlockedKeys)
             }
             return importUniversalVocab(jsonData: jsonData, options: options)
         }
@@ -102,9 +125,12 @@ extension BackupManager {
             store: store,
             settingsBefore: settingsBefore,
             settingsApplied: settingsApplied,
-            licenseKey: backupData.licenseKey,
+            licenseKey: unlockedKeys?.licenseKey ?? backupData.licenseKey,
             options: options,
             apiKeysStep: {
+                if options.importAPIKeys, let apiKeys = unlockedKeys?.apiKeys {
+                    return importUniversalAPIKeys(apiKeys)
+                }
                 guard options.importAPIKeys, let apiKeys = backupData.apiKeys else { return nil }
                 return importAPIKeys(apiKeys)
             }

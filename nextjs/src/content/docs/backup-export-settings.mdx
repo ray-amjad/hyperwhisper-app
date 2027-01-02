@@ -21,12 +21,18 @@ HyperWhisper exports your data to a file. You can import that file later on the 
         - **Include API Keys** — adds your cloud provider API keys to the file.
         - **Include License Key** — adds your HyperWhisper license key to the file.
 
-        If you enable one of these two items, a warning banner appears. The banner tells you to keep the file in a secure location.
+        If you enable one of these two items, a banner says that you choose a password when you export. The password protects the keys.
 
         You must select a minimum of one section. Then the **Export** button becomes active.
       </Step>
       <Step title="Export">
-        Click **Export**. A save dialog opens. Select a name and a location. HyperWhisper saves the file as a `.json` file (for example, `HyperWhisper-Backup-YYYY-MM-DD.json`). A vocabulary-only export uses the `.hwbackup.json` extension.
+        Click **Export**. If the file will contain API keys or your license key, type a password of at least 8 characters twice. You need this password to restore the keys.
+
+        <Warning>
+          A lost password cannot be recovered. Without it, the keys in the file cannot be restored.
+        </Warning>
+
+        A save dialog opens. Select a name and a location. HyperWhisper saves the file as a `.json` file (for example, `HyperWhisper-Backup-YYYY-MM-DD.json`). A vocabulary-only export uses the `.hwbackup.json` extension.
       </Step>
     </Steps>
   </Tab>
@@ -50,7 +56,7 @@ HyperWhisper exports your data to a file. You can import that file later on the 
 </Tabs>
 
 <Note>
-  HyperWhisper does **not** include API keys and license keys by default. Keep a file that contains them in a secure location. Treat this file like a password.
+  HyperWhisper does **not** include API keys and license keys by default. The Mac app protects them with your password. Windows and Linux write API keys as plain text, so keep that file in a secure location.
 </Note>
 
 On Linux, HyperWhisper writes an export with owner-only permissions (`0600`), because the file can contain plaintext API keys. If an export or an import fails, the reason appears in a banner on the **Backup** page.
@@ -82,6 +88,8 @@ You can restore only the sections that the file contains. You can also uncheck a
         An import sheet opens with a summary of the file contents. For a standard full backup (`.json`), the summary can include Settings, Modes, Vocabulary, and API keys. For a vocabulary-only `.hwbackup.json` file, the sheet shows only the Vocabulary section. Settings, Modes, and API keys are not in this file, and you cannot select them. HyperWhisper checks each section that the file contains. Sections that the file does not contain are dimmed, and you cannot select them.
 
         Uncheck each section that you do not want to restore.
+
+        If the API keys or the license key are protected, type the backup password in the sheet. If the password is wrong, the sheet stays open and nothing changes. To restore the rest without the password, uncheck the keys.
       </Step>
       <Step title="Resolve vocabulary conflicts (if applicable)">
         If the file contains vocabulary and you select it, the sheet shows a count before the merge. The count gives the number of **new** words and the number of words that **already exist** in your list. If the file has conflicts, select one option:
@@ -110,6 +118,8 @@ You can restore only the sections that the file contains. You can also uncheck a
         The import panel lists the sections that the file contains. HyperWhisper checks and enables each of these sections. Sections that the file does not contain stay unchecked and grayed out.
 
         Uncheck each section that you do not want to restore.
+
+        If the file holds keys that are protected with a password, the panel says so. Only the Mac app can open them, so add those keys by hand.
       </Step>
       <Step title="Resolve vocabulary conflicts (if applicable)">
         If the file contains vocabulary and you select it, a conflict-resolution option appears:
@@ -133,8 +143,8 @@ You can restore only the sections that the file contains. You can also uncheck a
 | **Settings** | App preferences, for example audio input, transcription provider, post-processing, and display options |
 | **Modes** | All custom transcription modes that you created |
 | **Vocabulary** | Your custom word list with its replacements |
-| **API Keys** | Cloud provider API keys (optional — off by default) |
-| **License Key** | Your HyperWhisper license key (macOS only — optional, off by default) |
+| **API Keys** | Cloud provider API keys (optional — off by default; protected with a password on macOS) |
+| **License Key** | Your HyperWhisper license key (macOS only — optional, off by default, protected with a password) |
 
 ## Vocabulary merge behavior
 

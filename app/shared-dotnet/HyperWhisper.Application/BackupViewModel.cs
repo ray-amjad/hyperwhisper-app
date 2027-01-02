@@ -140,6 +140,8 @@ public sealed class BackupViewModel : ViewModelBase
     public bool HasInspectedBackup => Contents is not null;
     public bool ContainsImportableCredentials => Contents is { ContainsCredentials: true };
     public bool ContainsUnsupportedSensitiveData => Contents is { ContainsLicenseKey: true };
+    /// <summary>Keys the Mac app protected with a password; this app cannot open them, so the page says so.</summary>
+    public bool ContainsProtectedKeys => Contents is { ContainsProtectedKeys: true };
     public string SensitiveDataNotice => Contents switch
     {
         { ContainsCredentials: true, ContainsLicenseKey: true } =>
@@ -365,6 +367,7 @@ public sealed class BackupViewModel : ViewModelBase
         Notify(nameof(HasInspectedBackup));
         Notify(nameof(ContainsUnsupportedSensitiveData));
         Notify(nameof(ContainsImportableCredentials));
+        Notify(nameof(ContainsProtectedKeys));
         Notify(nameof(SensitiveDataNotice));
         Notify(nameof(CanConfirmImport));
         ((AsyncCommand)ImportCommand).RaiseCanExecuteChanged();

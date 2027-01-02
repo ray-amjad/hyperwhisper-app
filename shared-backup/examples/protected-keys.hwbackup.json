@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 2,
+  "exportDate": "2027-01-02T00:00:00Z",
+  "appVersion": "2.55.0",
+  "platform": "macos",
+  "settings": {
+    "textOutput": {
+      "removeFillerWords": true
+    }
+  },
+  "vocabulary": [
+    {
+      "id": "6f0a3a52-6c0e-4c0b-9a55-0c2f1b8f7a10",
+      "word": "HyperWhisper",
+      "replacement": null,
+      "sortOrder": 0,
+      "source": "manual"
+    }
+  ],
+  "protectedKeys": {
+    "formatVersion": 1,
+    "contents": [
+      "apiKeys",
+      "licenseKey"
+    ],
+    "kdf": "PBKDF2-HMAC-SHA256",
+    "iterations": 600000,
+    "salt": "AAECAwQFBgcICQoLDA0ODw==",
+    "cipher": "AES-256-GCM",
+    "nonce": "ICEiIyQlJicoKSor",
+    "ciphertext": "fvEKpB+CteX1z7xWUWaxT4w8HhBZtc2f926fxIwiB9E9GgJNLcTnT0Y6g+UXQ/V+8O5KHeQxn6prAaOhy78psdK2kZHjolLUlhN7W5HzXdidIqxCFITcTlAKS71nPBJRpbtm8A2oXzLOIhOv6JYsnapGg4IFp3DqD7XiDT5s2SbIXTR0gI2eRe41Y5KyrjV8zUjY"
+  }
+}

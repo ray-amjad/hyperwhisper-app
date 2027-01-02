@@ -2168,6 +2168,9 @@ Később újra letöltheti.</value>
   <data name="settings.backup.import.section.modes" xml:space="preserve">
     <value>Módok</value>
   </data>
+  <data name="settings.backup.import.protectedKeys" xml:space="preserve">
+    <value>A fájlban lévő kulcsokat jelszó védi, és csak a Mac-alkalmazás tudja megnyitni őket, ezért adja meg őket kézzel.</value>
+  </data>
   <data name="settings.backup.import.section.settings" xml:space="preserve">
     <value>Beállítások</value>
   </data>

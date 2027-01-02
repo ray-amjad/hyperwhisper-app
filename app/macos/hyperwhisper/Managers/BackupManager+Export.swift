@@ -16,10 +16,12 @@ extension BackupManager {
     // MARK: - Export Methods
 
     /// Exports settings to a file, presenting NSSavePanel for file selection
-    /// - Parameter options: Export options (API keys, license key inclusion)
+    /// - Parameters:
+    ///   - options: Export options (API keys, license key inclusion)
+    ///   - password: Protects the keys. Needed when `options` includes any.
     /// - Returns: True if export was successful, false otherwise
     @discardableResult
-    func exportWithDialog(options: ExportOptions) async -> Bool {
+    func exportWithDialog(options: ExportOptions, password: String? = nil) async -> Bool {
         isExporting = true
         lastError = nil
 
@@ -39,7 +41,7 @@ extension BackupManager {
         }
 
         // Build the JSON payload and the default filename for the chosen format.
-        guard let encoded = encodeBackup(options: options) else {
+        guard let encoded = await encodeBackup(options: options, password: password) else {
             // lastError already set by encodeBackup
             return false
         }
@@ -53,7 +55,11 @@ extension BackupManager {
         panel.canCreateDirectories = true
         panel.nameFieldStringValue = encoded.filename
 
-        let response = await panel.beginSheetModal(for: NSApp.keyWindow ?? NSApp.mainWindow ?? NSWindow())
+        // The password sheet may still be closing: attach to the window behind it.
+        let keyWindow = NSApp.keyWindow
+        let response = await panel.beginSheetModal(
+            for: keyWindow?.sheetParent ?? keyWindow ?? NSApp.mainWindow ?? NSWindow()
+        )
 
         guard response == .OK, let url = panel.url else {
             // User cancelled - not an error
@@ -133,43 +139,43 @@ extension BackupManager {
         )
     }
 
+    /// The selected API keys and license key, in the clear, for sealing. Sets
+    /// `lastError` and returns nil when the license key cannot be read.
+    private func keysForExport(options: ExportOptions) -> BackupKeys? {
+        var keys = BackupKeys()
+        if options.includeAPIKeys {
+            let map = BackupManager.universalAPIKeyMap(read: apiKeyReader)
+            keys.apiKeys = map.isEmpty ? nil : map
+        }
+        if options.includeLicenseKey {
+            keys.licenseKey = licenseKeyForExport()
+            guard lastError == nil else { return nil }
+        }
+        return keys
+    }
+
+    /// The backup's `protectedKeys` member: `keys` sealed with `password`, or nil when
+    /// no key is stored. The key derivation runs off the main thread.
+    nonisolated private static func protectedKeysMember(_ keys: BackupKeys, password: String?) async throws -> JSONValue? {
+        guard !keys.isEmpty else { return nil }
+        guard let password else { throw BackupKeyProtectionError.passwordTooShort }
+        return try await Task.detached(priority: .userInitiated) { () throws -> JSONValue in
+            let sealed = try BackupKeyProtection.seal(keys, password: password)
+            return try JSONDecoder().decode(JSONValue.self, from: JSONEncoder().encode(sealed))
+        }.value
+    }
+
     /// Creates the BackupData structure from current app state
-    /// - Parameter options: Export options
-    /// - Returns: BackupData or nil on failure
-    private func createBackupData(options: ExportOptions) -> BackupData? {
+    /// - Parameters:
+    ///   - options: Export options
+    ///   - protectedKeys: The sealed keys, if any
+    private func createBackupData(options: ExportOptions, protectedKeys: JSONValue?) -> BackupData {
         let persistence = PersistenceController.shared
-        let keychainManager = KeychainManager.shared
 
         // Collect settings from all managers (only when the section is selected).
         // Deselected sections are left nil so the JSON key is omitted entirely
         // (key-presence is the source of truth for what a file contains).
         let settings: BackupSettings? = options.includeSettings ? Self.liveBackupSettings() : nil
-
-        // Collect API keys if requested
-        var apiKeys: BackupAPIKeys?
-        if options.includeAPIKeys {
-            apiKeys = BackupAPIKeys(
-                openai: emptyToNil(keychainManager.getAPIKey(for: .openAI)),
-                groq: emptyToNil(keychainManager.getAPIKey(for: .groq)),
-                fireworks: nil,  // Fireworks removed — field kept for backward-compatible decoding only
-                anthropic: emptyToNil(keychainManager.getAPIKey(for: .anthropic)),
-                gemini: emptyToNil(keychainManager.getAPIKey(for: .gemini)),
-                deepgram: emptyToNil(keychainManager.getAPIKey(for: .deepgram)),
-                assemblyai: emptyToNil(keychainManager.getAPIKey(for: .assemblyAI)),
-                elevenlabs: emptyToNil(keychainManager.getAPIKey(for: .elevenLabs)),
-                mistral: emptyToNil(keychainManager.getAPIKey(for: .mistral)),
-                grok: emptyToNil(keychainManager.getAPIKey(for: .grok)),
-                geminitranscribe: emptyToNil(keychainManager.getAPIKey(for: .geminiTranscribe)),
-                meta: emptyToNil(keychainManager.getAPIKey(for: .meta))
-            )
-        }
-
-        // Collect license key if requested
-        var licenseKey: String?
-        if options.includeLicenseKey {
-            licenseKey = licenseKeyForExport()
-            guard lastError == nil else { return nil }
-        }
 
         // Fetch modes from Core Data (only when selected)
         let modes: [BackupMode]? = options.includeModes
@@ -189,18 +195,26 @@ extension BackupManager {
             exportDate: Date(),
             appVersion: appVersion,
             settings: settings,
-            apiKeys: apiKeys,
-            licenseKey: licenseKey,
+            apiKeys: nil,
+            licenseKey: nil,
             modes: modes,
-            vocabulary: vocabulary
+            vocabulary: vocabulary,
+            protectedKeys: protectedKeys
         )
     }
 
     /// Encodes the backup payload for the chosen sections and returns the JSON bytes plus a
     /// default filename. A *vocabulary-only* selection is written in the universal v2
     /// `.hwbackup.json` format (cross-platform mac↔Windows); any other selection is written in
-    /// the legacy v1 `BackupData` format. Sets `lastError` and returns nil on failure.
-    private func encodeBackup(options: ExportOptions) -> (data: Data, filename: String)? {
+    /// the legacy v1 `BackupData` format. Selected keys go in sealed with `password`, in
+    /// either format. Sets `lastError` and returns nil on failure.
+    ///
+    /// Internal (not private), with `universalV2` in place of the stored flag, for the tests.
+    func encodeBackup(
+        options: ExportOptions,
+        password: String?,
+        universalV2: Bool? = nil
+    ) async -> (data: Data, filename: String)? {
         let dateFormatter = DateFormatter()
         dateFormatter.locale = Locale(identifier: "en_US_POSIX")
         dateFormatter.dateFormat = "yyyy-MM-dd"
@@ -227,12 +241,24 @@ extension BackupManager {
             return (data, "HyperWhisper Vocabulary \(dateString).hwbackup.json")
         }
 
+        var protectedKeys: JSONValue?
+        if options.includeAPIKeys || options.includeLicenseKey {
+            guard let keys = keysForExport(options: options) else { return nil }
+            do {
+                protectedKeys = try await Self.protectedKeysMember(keys, password: password)
+            } catch {
+                lastError = NSLocalizedString("settings.backup.export.error.protect", value: "The keys could not be protected, so no file was saved.", comment: "Backup export: sealing the API keys or license key with the password failed")
+                AppLogger.settings.error("Backup export: could not protect the keys: \(AppLogger.errorSummary(error), privacy: .public)")
+                return nil
+            }
+        }
+
         // NEW (M3-D): full universal-v2 export, gated behind a default-OFF flag. When the flag
         // is OFF (the default), macOS keeps writing the legacy v1 format below — default behavior
         // is unchanged and the change is fully reversible. Vocab-only exports are handled above by
         // the existing universal path and never reach here.
-        if Self.useUniversalV2Export {
-            if let v2 = encodeBackupV2(options: options, dateString: dateString) {
+        if universalV2 ?? Self.useUniversalV2Export {
+            if let v2 = encodeBackupV2(options: options, dateString: dateString, protectedKeys: protectedKeys) {
                 return v2
             }
             // encodeBackupV2 sets lastError on failure (incl. the validate self-check). Do NOT
@@ -241,13 +267,7 @@ extension BackupManager {
         }
 
         // Legacy v1 backup with the selected sections.
-        guard let backupData = createBackupData(options: options) else {
-            if lastError == nil {
-                lastError = NSLocalizedString("settings.backup.export.error.create", value: "Failed to create backup data", comment: "")
-            }
-            return nil
-        }
-
+        let backupData = createBackupData(options: options, protectedKeys: protectedKeys)
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
         encoder.dateEncodingStrategy = .iso8601
@@ -325,14 +345,18 @@ extension BackupManager {
 
     /// Builds a full universal-v2 `.hwbackup.json` payload for the selected sections, in parallel
     /// to the v1 `encodeBackup`. Settings flow through the Rust core's macOS↔universal mapping;
-    /// modes/vocab/keys/license are mapped in Swift. Self-validates with the core before returning;
-    /// sets `lastError` and returns nil on any failure (never returns a corrupt payload).
+    /// modes/vocab are mapped in Swift; `protectedKeys` is written as it comes in. Self-validates
+    /// with the core before returning; sets `lastError` and returns nil on any failure (never
+    /// returns a corrupt payload).
     ///
     /// Reads the live app; the work after the reads is in `universalV2SettingsSections`,
     /// `universalBackupDTO` and `encodedBackupV2`, which a test can call with its own data.
-    func encodeBackupV2(options: ExportOptions, dateString: String) -> (data: Data, filename: String)? {
+    func encodeBackupV2(
+        options: ExportOptions,
+        dateString: String,
+        protectedKeys: JSONValue?
+    ) -> (data: Data, filename: String)? {
         let persistence = PersistenceController.shared
-        let keychainManager = KeychainManager.shared
         let appVersion = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "Unknown"
 
         // --- settings (only if selected) -> core mapping -> SPLIT into top-level settings +
@@ -340,17 +364,11 @@ extension BackupManager {
         var settingsValue: JSONValue?
         var topLevelPlatformExtensions: JSONValue?
         if options.includeSettings {
-            // 1. Build BackupSettings EXACTLY as the v1 settings branch does (reuse createBackupData
-            //    so the field set can never drift), then JSON-encode the 7-category macOS settings.
-            guard let backupData = createBackupData(options: options), let macSettings = backupData.settings else {
-                if lastError == nil {
-                    lastError = NSLocalizedString("settings.backup.export.error.create", value: "Failed to create backup data", comment: "")
-                }
-                return nil
-            }
+            // 1. The same BackupSettings the v1 settings branch writes, so the field set can
+            //    never drift.
             // 2. + 3. Map, split and hoist (see universalV2SettingsSections).
             guard let sections = universalV2SettingsSections(
-                from: macSettings,
+                from: Self.liveBackupSettings(),
                 storedForeignTopLevelExtensions: UserDefaults.standard.string(forKey: Self.foreignTopLevelExtensionsDefaultsKey)
             ) else {
                 return nil
@@ -371,27 +389,14 @@ extension BackupManager {
             vocabulary = persistence.fetchAllVocabularyItems().map { UniversalVocabularyItem(from: $0) }
         }
 
-        // --- API keys: flat lowercase provider keys (same shape as the universal/Windows path) ---
-        var apiKeys: [String: String]?
-        if options.includeAPIKeys {
-            let map = BackupManager.universalAPIKeyMap { keychainManager.getAPIKey(for: $0) }
-            apiKeys = map.isEmpty ? nil : map
-        }
-
-        // --- license key (explicit opt-in, read from the shared secure store) ---
-        var licenseKey: String?
-        if options.includeLicenseKey {
-            licenseKey = licenseKeyForExport()
-            guard lastError == nil else { return nil }
-        }
-
         let dto = Self.universalBackupDTO(
             settings: settingsValue,
             platformExtensions: topLevelPlatformExtensions,
             modes: modes,
             vocabulary: vocabulary,
-            apiKeys: apiKeys,
-            licenseKey: licenseKey,
+            apiKeys: nil,
+            licenseKey: nil,
+            protectedKeys: protectedKeys,
             appVersion: appVersion
         )
         return encodedBackupV2(dto, dateString: dateString)
@@ -466,6 +471,7 @@ extension BackupManager {
         vocabulary: [UniversalVocabularyItem]?,
         apiKeys: [String: String]?,
         licenseKey: String?,
+        protectedKeys: JSONValue? = nil,
         appVersion: String
     ) -> UniversalBackupDTO {
         let modeDTOs: [UniversalModeDTO]? = modes?.map { UniversalModeDTO(from: $0) }
@@ -492,7 +498,8 @@ extension BackupManager {
             vocabulary: vocab,
             apiKeys: apiKeys,
             licenseKey: licenseKey,
-            platformExtensions: platformExtensions
+            platformExtensions: platformExtensions,
+            protectedKeys: protectedKeys
         )
     }
 
