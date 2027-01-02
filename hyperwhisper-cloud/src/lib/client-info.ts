@@ -6,7 +6,8 @@
 //   X-HyperWhisper-Version:  2.41.0
 //
 // They land on the structured log lines (`transcribe.request_start`,
-// `transcribe.request_done`, `post_process.request_start`), so the Axiom
+// `transcribe.request_done`, `post_process.request_start`,
+// `ws_streaming.session_start`, `ws_streaming.session_end`), so the Axiom
 // dataset answers "does this failure only happen on Windows 1.8.1?" without a
 // support round-trip.
 //

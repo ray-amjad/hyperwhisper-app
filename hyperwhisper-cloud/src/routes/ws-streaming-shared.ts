@@ -41,6 +41,7 @@ import type { Context, Next } from 'hono';
 import type { WSMessageReceive } from 'hono/ws';
 import { generateRequestId } from '../lib/request-id';
 import { logEvent } from '../lib/logging';
+import { readClientInfo } from '../lib/client-info';
 import { creditsForCost, usdForCredits } from '../lib/cost-calculator';
 import { authDiagnosticsForLog, type AuthContext } from '../middleware/auth';
 import { openRequestGate } from '../middleware/request-gate';
@@ -505,6 +506,8 @@ export function createStreamingEventsFor(
   const vocabulary = rawQuery(c.req.url, 'vocabulary');
   const apiKey = vendor.apiKey();
   const endpoint = routePathFor(vendor);
+  // Which app and build opened the session. Log labels only (lib/client-info.ts).
+  const clientInfo = readClientInfo(c);
 
   const session: StreamingSession = { requestId, language, vocabulary, apiKey };
 
@@ -593,6 +596,21 @@ export function createStreamingEventsFor(
   }
 
   /**
+   * `session_start` and `session_end`: one JSON line each, carrying the client
+   * platform and version. The object `log` prints spreads over several lines,
+   * which the log shipper stores as separate records, so a count of sessions by
+   * client version needs these two on a single line.
+   */
+  function logSession(event: 'session_start' | 'session_end', details: Record<string, unknown>): void {
+    logEvent(requestId, startTime, `ws_streaming.${event}`, {
+      provider: vendor.id,
+      endpoint,
+      ...clientInfo,
+      ...details,
+    });
+  }
+
+  /**
    * `notifyClient: false` is the shutdown path. It skips `session_complete`:
    * every native client reads that frame as the end of the session even before
    * the user asked to stop, so it would finish the dictation instead of
@@ -676,7 +694,7 @@ export function createStreamingEventsFor(
       });
     }
 
-    log('session_end', {
+    logSession('session_end', {
       durationSeconds: totalDurationSeconds,
       transcriptChars,
       costUsd,
@@ -1033,7 +1051,7 @@ export function createStreamingEventsFor(
         return;
       }
 
-      log('session_start', { language: language || 'auto', hasVocabulary: Boolean(vocabulary) });
+      logSession('session_start', { language: language || 'auto', hasVocabulary: Boolean(vocabulary) });
       // A failed shutdown is logged here and still rejects, so it is not counted as ended.
       unregisterLiveSession = registerLiveSession(() => shutdownSession().catch((error: unknown) => {
         console.error('ws_streaming.shutdown_session_failed', { errorName: errorName(error) });

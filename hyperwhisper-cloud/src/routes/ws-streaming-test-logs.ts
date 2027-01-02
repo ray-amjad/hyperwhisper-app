@@ -51,6 +51,24 @@ export function captureRejectionLogs(): RejectionLogCapture {
 export type StreamingLogEntry = { event: string; details: Record<string, unknown> };
 
 /**
+ * One console.log call as a `ws_streaming.*` entry, or null. `session_start`,
+ * `session_end` and the preflight rejections are one JSON string; the other
+ * events are an event name plus a details object.
+ */
+export function parseStreamingLogCall([first, details]: unknown[]): StreamingLogEntry | null {
+  if (typeof first !== 'string') return null;
+  if (first.startsWith('ws_streaming.')) {
+    return { event: first, details: (details ?? {}) as Record<string, unknown> };
+  }
+  try {
+    const { event, ...fields } = JSON.parse(first) as Record<string, unknown>;
+    return typeof event === 'string' && event.startsWith('ws_streaming.') ? { event, details: fields } : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Runs `fn` with console.log, console.warn and console.error captured (#953).
  * Returns the `ws_streaming.*` entries, and every captured call serialised in
  * full — details object included — so a test can assert that no line carries
@@ -68,8 +86,8 @@ export function captureStreamingLogs(fn: () => void): { entries: StreamingLogEnt
     Object.assign(console, original);
   }
   const entries = calls
-    .filter(([event]) => typeof event === 'string' && event.startsWith('ws_streaming.'))
-    .map(([event, details]) => ({ event: event as string, details: (details ?? {}) as Record<string, unknown> }));
+    .map(parseStreamingLogCall)
+    .filter((entry): entry is StreamingLogEntry => entry !== null);
   const serialised = calls.map((args) => args
     .map((arg) => (arg instanceof Error ? `${arg.name}: ${arg.message}\n${arg.stack}` : typeof arg === 'string' ? arg : JSON.stringify(arg)))
     .join(' '));
