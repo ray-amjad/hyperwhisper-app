@@ -86,10 +86,12 @@ public sealed class TrayModeMenu
     /// to one space; other control and format characters are dropped, except the zero-width
     /// joiner and non-joiner that real words and emoji need. A surrogate pair is never split.
     /// </summary>
-    public static string BoundLabel(string? name)
+    public static string BoundLabel(string? name) => BoundLabel(name, MaximumLabelLength);
+
+    internal static string BoundLabel(string? name, int maximumLength)
     {
         if (string.IsNullOrEmpty(name)) return string.Empty;
-        var builder = new StringBuilder(Math.Min(name.Length, MaximumLabelLength + 2));
+        var builder = new StringBuilder(Math.Min(name.Length, maximumLength + 2));
         var pendingSpace = false;
         var length = 0;
         var truncated = false;
@@ -109,7 +111,7 @@ public sealed class TrayModeMenu
                 || IsHangulFiller(character)))
                 continue;
             var width = (pendingSpace ? 1 : 0) + (pair ? 2 : 1);
-            if (length + width > MaximumLabelLength)
+            if (length + width > maximumLength)
             {
                 truncated = true;
                 break;
