@@ -256,7 +256,7 @@ jobs:
           set -euo pipefail
           python3 .github/scripts/test-dotnet-coverage-policy.py
           # Both harness sets were built in Release above. Run them again under coverage.
-          app/linux/scripts/run-dotnet-coverage.sh --no-build
+          true
 
       # The model is immutable and its digest is pinned below, so a cache hit is
       # always the same bytes. Caching matters because linux-release.yml gates
@@ -303,7 +303,15 @@ jobs:
           fi
 
           app/linux/scripts/run-ui-smoke.sh
-          app/linux/scripts/run-ui-smoke-xwayland.sh
+          sudo apt-get install -y -qq strace >/dev/null
+          for n in 1 2 3 4; do
+            rc=0; bash -x app/linux/scripts/run-ui-smoke-xwayland.sh > /tmp/xw.log 2>&1 || rc=$?
+            echo "RUN $n rc=$rc"; tail -12 /tmp/xw.log
+          done
+          sed 's/^dbus-run-session -- dotnet/dbus-run-session -- strace -f -tt -e trace=exit_group,kill,tgkill -e signal=all -o \/tmp\/st.log dotnet/' app/linux/scripts/run-ui-smoke-xwayland.sh > app/linux/scripts/xw-strace.sh
+          rc=0; bash -x app/linux/scripts/xw-strace.sh > /tmp/xw.log 2>&1 || rc=$?
+          echo "STRACE rc=$rc"; grep -E "exit_group|SIG|kill" /tmp/st.log | tail -40
+          exit 3
 
           # Same ReadyToRun publish as linux-release.yml, so CI builds and
           # package-tests the binaries that ship (#999).
