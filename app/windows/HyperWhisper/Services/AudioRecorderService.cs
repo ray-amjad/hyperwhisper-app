@@ -40,6 +40,9 @@ public class AudioRecorderService : IDisposable, IDictationRecorder
     // Envelope follower state for audio level visualization
     private float _displayedLevel;
 
+    /// <summary>True for the onboarding recorder, whose audio never reaches History.</summary>
+    internal bool IsOnboarding { get; init; }
+
     /// <summary>
     /// Whether recording is currently in progress.
     /// </summary>
@@ -93,7 +96,8 @@ public class AudioRecorderService : IDisposable, IDictationRecorder
         {
             LoggingService.Info($"AudioRecorderService: Starting recording on device #{deviceNumber}");
             // Create temp file for recording
-            _tempFilePath = Path.Combine(Path.GetTempPath(), $"hyperwhisper_{Guid.NewGuid()}.wav");
+            _tempFilePath = null; // NewPath can throw, and the catch below deletes this path
+            _tempFilePath = InterruptedRecordingFiles.NewPath(IsOnboarding);
 
             // Configure recording: 16kHz mono 16-bit PCM (required by Whisper)
             _waveIn = new WaveInEvent
@@ -563,9 +567,21 @@ public class AudioRecorderService : IDisposable, IDictationRecorder
         }
     }
 
+    /// <summary>
+    /// The user cancelled, but <see cref="StopRecording"/> failed with an exception, so the
+    /// caller has no path to delete. Only for that case: the path is the last recording's.
+    /// </summary>
+    internal void DiscardFailedStop()
+    {
+        if (!IsRecording && _tempFilePath is { } path)
+            InterruptedRecordingFiles.Discard(path);
+    }
+
     public void Dispose()
     {
-        StopRecording();
+        // Still recording means the app is quitting: the next start puts it in History.
+        if (StopRecording() is { IsSuccess: true, Value: { } path })
+            InterruptedRecordingFiles.MarkInterrupted(path);
         CleanupRecording();
         _captureDevice?.Dispose();
         _captureDevice = null;

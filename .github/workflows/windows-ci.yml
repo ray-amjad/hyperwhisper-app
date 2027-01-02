@@ -170,6 +170,16 @@ jobs:
         run: dotnet run --project app/windows/HyperWhisper.OpenedFiles.Tests -c Release
 
       # ----------------------------------------------------------------
+      # 6e. Dictations a crash cut off
+      # ----------------------------------------------------------------
+      # Which leftover recordings the next start recovers, the WAV header repair,
+      # and a second crash at each step, with recorder processes that are really
+      # killed. Compiles the service files alone, so it needs nothing from the
+      # steps above. The database side is in the smoke suite.
+      - name: Run interrupted-recording tests
+        run: dotnet run --project app/windows/HyperWhisper.InterruptedRecordings.Tests -c Release
+
+      # ----------------------------------------------------------------
       # 7. Catalog conformance vectors
       # ----------------------------------------------------------------
       # shared-conformance/catalog-vectors.json is one file run by all three

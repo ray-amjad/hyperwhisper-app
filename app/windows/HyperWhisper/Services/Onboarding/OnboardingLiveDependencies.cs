@@ -102,7 +102,7 @@ public static class OnboardingLiveDependencies
         // IsRecording, its overlay and its history writes on the same object as
         // the Try It button.
         var deviceService = new AudioDeviceService();
-        var recorder = new AudioRecorderService();
+        var recorder = new AudioRecorderService { IsOnboarding = true };
 
         var audio = new LiveOnboardingAudioGateway(
             deviceService,

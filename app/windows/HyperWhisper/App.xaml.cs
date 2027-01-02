@@ -246,6 +246,15 @@ public partial class App : WpfApplication
             // Continue — recovery failure shouldn't block app startup
         }
 
+        // INTERRUPTED DICTATIONS
+        // A crash, a kill or a quit mid-recording leaves a WAV that no History row
+        // names. After the two steps above, so a row an earlier try left pending is
+        // found. A recording this process starts is newer than the cutoff.
+        var interruptedCutoffUtc = DateTime.UtcNow;
+        // ast-grep-ignore: no-discarded-task-run -- start-up runs on the UI thread, and this copies audio and can wait for a locked database; Run logs every exception
+        _ = Task.Run(() => InterruptedRecordingRecovery.Run(
+            InterruptedRecordingFiles.Folder, interruptedCutoffUtc, new InterruptedRecordingHistory()));
+
         // Observe blocked loads before any application-context classifier code runs.
         // The handler records fixed assembly metadata only and does not change control flow.
         ApplicationControlDiagnostics.Register();

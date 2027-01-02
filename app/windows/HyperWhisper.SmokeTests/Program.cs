@@ -28300,6 +28300,7 @@ internal static class Program
             InsufficientCreditsMessageChecks.RunAll(Run);
             UninstallAppDataChecks.RunAll(Run);
             PendingHistoryUnreadableChecks.RunAll(Run);
+            InterruptedRecordingChecks.RunAll(Run, PrimeRecorderForTest);
             MonoFoldMidFrameChecks.RunAll(Run);
             ParakeetGuiLoadReloadChecks.RunAll(Run);
             // Opt in with an installed Parakeet model directory. Use the shipped daemon and Silero.
