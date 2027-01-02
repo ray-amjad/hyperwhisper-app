@@ -2,7 +2,7 @@ import type { BlogPost } from "@/src/content/blog";
 
 // Drop-in desktop file transcription of video containers. Formats:
 // docs/file-transcription.mdx (macOS extracts .mp4/.mov/.m4v, rejects WebM;
-// Windows wav/mp3/m4a only — extract video audio first) and
+// Windows extracts the same three since 1.18.0) and
 // how-to-transcribe-audio-to-text.ts (Linux wav/mp3/m4a/flac/ogg/webm —
 // video not documented). Local vs Cloud vs BYOK: data-privacy.mdx,
 // docs/models.mdx (Parakeet, Whisper Large v3, Nemotron 3.5, Qwen3 ASR,
@@ -17,7 +17,7 @@ const html = `
 
 <h2>What “transcribe video to text” actually does</h2>
 
-<p>Video files are containers. Speech-to-text engines read audio. The useful software either extracts the soundtrack on your computer and transcribes that track, or it uploads the whole file to a vendor that does the same on a server. HyperWhisper does the first: <a href="/docs/file-transcription">Transcribe File</a> copies the file, extracts audio on macOS, then runs the engine of the mode you picked. The transcript lands in History with the original audio. You copy it. There is no PDF, Word, or subtitle export — paste into the editor you already use.</p>
+<p>Video files are containers. Speech-to-text engines read audio. The useful software either extracts the soundtrack on your computer and transcribes that track, or it uploads the whole file to a vendor that does the same on a server. HyperWhisper does the first: <a href="/docs/file-transcription">Transcribe File</a> copies the file, extracts audio on macOS and Windows, then runs the engine of the mode you picked. The transcript lands in History with the original audio. You copy it. There is no PDF, Word, or subtitle export — paste into the editor you already use.</p>
 
 <table>
   <thead>
@@ -55,7 +55,7 @@ const html = `
 
 <h2>Supported video and audio formats, per platform</h2>
 
-<p>HyperWhisper reads the container from the file contents, not only from the extension. Local models have no file-size limit. HyperWhisper Cloud’s limit is 128 MB on the audio it is about to upload (after macOS extracts the soundtrack from a video). Some Cloud engines are smaller (OpenAI Whisper 25 MB, Gemini 14 MB, Meta Muse 32 MB and 10 minutes). For a file over 128 MB, stay on a local model.</p>
+<p>HyperWhisper reads the container from the file contents, not only from the extension. Local models have no file-size limit. HyperWhisper Cloud’s limit is 128 MB on the audio it is about to upload (after the app extracts the soundtrack from a video). Some Cloud engines are smaller (OpenAI Whisper 25 MB, Gemini 14 MB, Meta Muse 32 MB and 10 minutes). For a file over 128 MB, stay on a local model.</p>
 
 <table>
   <thead>
@@ -76,8 +76,8 @@ const html = `
     <tr>
       <td>Windows 10/11</td>
       <td>Tray → Transcribe File</td>
-      <td><code>.wav</code>, <code>.mp3</code>, <code>.m4a</code></td>
-      <td>Not yet. Extract the audio track first (for example with ffmpeg) to WAV, MP3, or M4A</td>
+      <td><code>.wav</code>, <code>.mp3</code>, <code>.m4a</code>, <code>.flac</code>, <code>.aiff</code></td>
+      <td><code>.mp4</code>, <code>.mov</code>, <code>.m4v</code> — audio extracted on the PC. Not WebM (convert to MP3, M4A, or WAV first)</td>
     </tr>
     <tr>
       <td>Linux (Ubuntu 22.04+ / Debian 12+, amd64)</td>
@@ -181,7 +181,7 @@ const html = `
 
 <p>macOS 14.6+, Windows 10/11, Ubuntu 22.04+ or Debian 12+ (amd64). 8 GB of RAM is recommended. Unlimited local transcription, no account.</p>
 
-<p><a href="/en/download">Download HyperWhisper</a> for Mac, Windows, or Linux. On a Mac, Transcribe File on the <code>.mp4</code> or <code>.mov</code>. On Windows and Linux, extract the audio first, then the same menu.</p>
+<p><a href="/en/download">Download HyperWhisper</a> for Mac, Windows, or Linux. On a Mac or Windows, Transcribe File on the <code>.mp4</code> or <code>.mov</code>. On Linux, extract the audio first, then the same menu.</p>
 
 <h2>FAQ</h2>
 
@@ -189,7 +189,7 @@ const html = `
 <p>The one that accepts the file you have, on the privacy boundary you accept, and that you can proofread. Cloud SaaS wins on speaker labels and workspaces. A local desktop app wins when the recording must not leave the machine. HyperWhisper is the second: drop-in files, on-device models, no published WER. Score it on a clip you own.</p>
 
 <h3>How do I transcribe video to text on a computer?</h3>
-<p>On a Mac, HyperWhisper extracts audio from <code>.mp4</code>, <code>.mov</code>, and <code>.m4v</code> and transcribes it. On Windows and Linux, extract the audio to a supported format, then Transcribe File. Copy the result from History. Details: <a href="/docs/file-transcription">Transcribe a File</a>.</p>
+<p>On a Mac or a Windows PC, HyperWhisper extracts audio from <code>.mp4</code>, <code>.mov</code>, and <code>.m4v</code> and transcribes it. On Linux, extract the audio to a supported format, then Transcribe File. Copy the result from History. Details: <a href="/docs/file-transcription">Transcribe a File</a>.</p>
 
 <h3>Can I transcribe video offline?</h3>
 <p>Yes, if the file is on disk and the engine is local. Download Parakeet, Whisper, or another on-device model, leave HyperWhisper Cloud off, and run Transcribe File. After the model download, that step needs no network. Cloud engines need a network and send the audio.</p>

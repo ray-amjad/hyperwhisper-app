@@ -50,7 +50,7 @@ const html = `
     <tr>
       <td>Screen recording</td>
       <td>System audio plus a laptop mic</td>
-      <td>On a Mac, drop in the <code>.mov</code>. On Windows/Linux, extract audio first</td>
+      <td>On a Mac or Windows, pick the <code>.mov</code>. On Linux, extract audio first</td>
     </tr>
   </tbody>
 </table>
@@ -63,7 +63,7 @@ const html = `
 
 <ul>
   <li><strong>macOS 14.6+</strong> — menu bar → Transcribe File, or Finder Open With → HyperWhisper. Video: <code>.mp4</code>, <code>.mov</code>, <code>.m4v</code> (audio extracted on the Mac). Audio: <code>.wav</code>, <code>.mp3</code>, <code>.m4a</code>, <code>.aiff</code>, <code>.ogg</code>, <code>.flac</code>. Not WebM.</li>
-  <li><strong>Windows 10/11</strong> — tray → Transcribe File. Audio: <code>.wav</code>, <code>.mp3</code>, <code>.m4a</code>. Video not yet: extract the soundtrack first.</li>
+  <li><strong>Windows 10/11</strong> — tray → Transcribe File. Video: <code>.mp4</code>, <code>.mov</code>, <code>.m4v</code> (audio extracted on the PC). Audio: <code>.wav</code>, <code>.mp3</code>, <code>.m4a</code>, <code>.flac</code>, <code>.aiff</code>. Not WebM.</li>
   <li><strong>Linux</strong> (Ubuntu 22.04+ / Debian 12+, amd64) — tray → Transcribe file. Audio: <code>.wav</code>, <code>.mp3</code>, <code>.m4a</code>, <code>.flac</code>, <code>.ogg</code>, <code>.webm</code>. Video not documented: extract first. <a href="/en/linux">Linux install</a>.</li>
 </ul>
 
@@ -120,7 +120,7 @@ const html = `
 <p><strong>Video audio transcription</strong> is taking the speech in a video or audio recording and turning it into text you can search, quote, and edit. It is the workflow. Choosing an engine and a privacy model is <a href="/en/blog/video-transcription-software">video transcription software</a>.</p>
 
 <h3>How do I transcribe audio from video?</h3>
-<p>On a Mac, Transcribe File extracts audio from <code>.mp4</code>, <code>.mov</code>, and <code>.m4v</code>. On Windows and Linux, extract the audio first, then Transcribe File. Add vocabulary, pick a mode, copy from History.</p>
+<p>On a Mac and on Windows, Transcribe File extracts audio from <code>.mp4</code>, <code>.mov</code>, and <code>.m4v</code>. On Linux, extract the audio first, then Transcribe File. Add vocabulary, pick a mode, copy from History.</p>
 
 <h3>Can I keep meetings and interviews off the cloud?</h3>
 <p>For the speech step, yes: download a local model and leave HyperWhisper Cloud and cloud post-processing off. That is not a signed BAA and not a meeting-bot workspace.</p>

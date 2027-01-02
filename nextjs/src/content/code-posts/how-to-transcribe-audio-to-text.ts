@@ -11,7 +11,7 @@ const html = `
 
 <ol>
   <li><strong>Open Transcribe File.</strong> On a Mac, click the menu bar icon, hover over <strong>Transcribe File</strong>, and select a mode. On Windows, right-click the tray icon and do the same. On Linux, use <strong>Transcribe file</strong> in the tray menu. On a Mac you can also right-click the file in Finder and choose <strong>Open With → HyperWhisper</strong>.</li>
-  <li><strong>Pick the recording.</strong> macOS accepts <code>.wav</code>, <code>.mp3</code>, <code>.m4a</code>, <code>.aiff</code>, <code>.ogg</code>, <code>.flac</code>, and video containers <code>.mp4</code>, <code>.mov</code>, <code>.m4v</code> (it extracts the audio track); it does not support WebM. Windows accepts <code>.wav</code>, <code>.mp3</code>, and <code>.m4a</code> — not video; extract the audio first. Linux accepts <code>.wav</code>, <code>.mp3</code>, <code>.m4a</code>, <code>.flac</code>, <code>.ogg</code>, and <code>.webm</code>. Choose a local mode if the file must stay on the machine, or a cloud mode if you want a cloud engine.</li>
+  <li><strong>Pick the recording.</strong> macOS accepts <code>.wav</code>, <code>.mp3</code>, <code>.m4a</code>, <code>.aiff</code>, <code>.ogg</code>, <code>.flac</code>, and video containers <code>.mp4</code>, <code>.mov</code>, <code>.m4v</code> (it extracts the audio track); it does not support WebM. Windows accepts <code>.wav</code>, <code>.mp3</code>, <code>.m4a</code>, <code>.flac</code>, and <code>.aiff</code>, and the same video containers. Linux accepts <code>.wav</code>, <code>.mp3</code>, <code>.m4a</code>, <code>.flac</code>, <code>.ogg</code>, and <code>.webm</code>. Choose a local mode if the file must stay on the machine, or a cloud mode if you want a cloud engine.</li>
   <li><strong>Copy the transcript from History.</strong> A progress popup runs while it works. The result lands in History with the original audio, where you can copy it, edit it, or run a different mode on the same file.</li>
 </ol>
 
@@ -38,8 +38,8 @@ const html = `
     <tr>
       <td>Windows</td>
       <td>Tray → Transcribe File</td>
-      <td><code>.wav</code>, <code>.mp3</code>, <code>.m4a</code></td>
-      <td>Not yet — extract the audio first</td>
+      <td><code>.wav</code>, <code>.mp3</code>, <code>.m4a</code>, <code>.flac</code>, <code>.aiff</code></td>
+      <td><code>.mp4</code>, <code>.mov</code>, <code>.m4v</code> (audio extracted)</td>
     </tr>
     <tr>
       <td>Linux</td>
@@ -72,7 +72,7 @@ const html = `
 <p>Open a transcription app, choose the file, wait for the text, copy it. In HyperWhisper: menu bar or tray → <strong>Transcribe File</strong> → pick the file → copy from History. Details: <a href="/docs/file-transcription">Transcribe a File</a>.</p>
 
 <h3>Can I transcribe a video to text?</h3>
-<p>On a Mac, yes: HyperWhisper extracts audio from <code>.mp4</code>, <code>.mov</code>, and <code>.m4v</code>. On Windows, not yet — extract the audio (for example with ffmpeg) to <code>.wav</code>, <code>.mp3</code>, or <code>.m4a</code> first.</p>
+<p>On a Mac and on Windows, yes: HyperWhisper extracts audio from <code>.mp4</code>, <code>.mov</code>, and <code>.m4v</code>. On Linux, extract the audio first.</p>
 
 <h3>Does the audio stay on my computer?</h3>
 <p>If you pick a local model, yes. If you pick HyperWhisper Cloud or your own API key, the file is sent to that provider. Local models have no file-size limit; HyperWhisper Cloud’s limit is 128 MB.</p>
