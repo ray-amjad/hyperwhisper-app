@@ -329,7 +329,8 @@ export function createUpstashRateLimitStore(
       if (slowIpRefusal) return { ip: ipResult, key: null };
 
       if (status === 'key_known_full') {
-        const reset = knownFullReset('key', identifier) ?? (Math.floor(now / windowMs) + 1) * windowMs;
+        const reset = knownFullReset('key', identifier);
+        if (reset === undefined) return { ip: ipResult, key: null, keyError: true };
         return { ip: ipResult, key: null, keyVerdict: { success: false, reset } };
       }
       if (status === 'key_error') return { ip: ipResult, key: null, keyError: true };

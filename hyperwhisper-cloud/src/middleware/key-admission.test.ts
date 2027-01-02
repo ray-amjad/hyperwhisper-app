@@ -710,6 +710,38 @@ describe('when Redis misbehaves', () => {
     expect(logs.some((line) => line.includes('"bucket":"key"') && line.includes('"reason":"timeout"'))).toBe(true);
   });
 
+  test('an expired remembered full key runs one key-only admission and uses its licence read', async () => {
+    const savedDateNow = Date.now;
+    let now = savedDateNow();
+    Date.now = () => now;
+    try {
+      const reset = (Math.floor(now / 60_000) + 1) * 60_000;
+      const identifier = keyIdentifier(KEY);
+      const store = createUpstashRateLimitStore(() => client, 40);
+      setRateLimitStoreForTests(store);
+
+      onAdmission = async () => [entryOf(), -1, null, null, null];
+      expect((await store.admitKey!({ licenseKey: KEY, identifier }))?.verdict?.success).toBe(false);
+
+      calls.length = 0;
+      onAdmission = async () => [entryOf(), 59, null, null, null];
+      onCombined = async (call) => {
+        await Bun.sleep(1);
+        expect(call.args[10]).toBe('1');
+        now = reset + 1;
+        return ['key_known_full', 119, null];
+      };
+
+      expect((await transcribe()).status).toBe(200);
+      expect(calls.filter((call) => call.keys.length === 9 && call.keys[0]?.startsWith('ratelimit:ip:'))).toHaveLength(1);
+      const keyChecks = calls.filter((call) => call.keys.length === 6 && call.keys[0]?.startsWith('license_sha256:'));
+      expect(keyChecks).toHaveLength(1);
+      expect(siteCalls).toEqual(['credits']);
+    } finally {
+      Date.now = savedDateNow;
+    }
+  });
+
   test('a Redis outage fails open for IP and key limits', async () => {
     onCombined = async () => { throw new TypeError('fetch failed'); };
     onIp = async () => { throw new TypeError('fetch failed'); };
