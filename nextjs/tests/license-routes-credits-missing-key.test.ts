@@ -8,10 +8,10 @@ import { after, before, beforeEach, describe, test } from "node:test";
 
 import {
   calls,
+  chargeRequest,
   getRequest,
   loadLicenseCreditsRoute,
   logLines,
-  postRequest,
   resetHarness,
   restoreRouteLogging,
   silenceRouteLogging,
@@ -78,7 +78,7 @@ describe("POST /api/license/credits without a usable license_key", () => {
     const { POST } = await loadLicenseCreditsRoute();
 
     const response = await POST(
-      postRequest(PATH, { License_Key: SENT_KEY, amount: 1 }),
+      chargeRequest(PATH, { License_Key: SENT_KEY, amount: 1 }),
     );
 
     assert.equal(response.status, 400);
@@ -95,7 +95,7 @@ describe("POST /api/license/credits without a usable license_key", () => {
     const { POST } = await loadLicenseCreditsRoute();
 
     const response = await POST(
-      postRequest(PATH, { license_key: { key: SENT_KEY }, amount: 1 }),
+      chargeRequest(PATH, { license_key: { key: SENT_KEY }, amount: 1 }),
     );
 
     assert.equal(response.status, 400);
@@ -108,7 +108,7 @@ describe("POST /api/license/credits without a usable license_key", () => {
   test("a body that is not an object logs no-body-object", async () => {
     const { POST } = await loadLicenseCreditsRoute();
 
-    const response = await POST(postRequest(PATH, JSON.stringify(SENT_KEY)));
+    const response = await POST(chargeRequest(PATH, JSON.stringify(SENT_KEY)));
 
     assert.equal(response.status, 400);
     assert.deepEqual(await response.json(), REQUIRED);

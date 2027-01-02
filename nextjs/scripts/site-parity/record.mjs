@@ -134,8 +134,10 @@ if (!live) {
     deduct: JSON.stringify({ license_key: KEY, amount: 1.5 }), badamount: JSON.stringify({ license_key: KEY, amount: -1 }),
     device: JSON.stringify({ license_key: KEY, device_id: "d1" }), huge: JSON.stringify({ license_key: "x".repeat(20000) }) };
   let ip = 1;
+  // The credits charge answers only a call with the internal secret.
+  const charges = ["/api/account/credits", "/api/license/credits"];
   for (const path of API) for (const [id, body] of Object.entries(bodies))
-    cases.push({ method: "POST", path, id, body, headers: { ...json, "cf-connecting-ip": `10.0.${ip >> 8}.${ip++ & 255}`, "x-forwarded-for": `10.1.0.${ip & 255}` } });
+    cases.push({ method: "POST", path, id, body, headers: { ...(charges.includes(path) ? internal : json), "cf-connecting-ip": `10.0.${ip >> 8}.${ip++ & 255}`, "x-forwarded-for": `10.1.0.${ip & 255}` } });
   const temporary = "HW-PARITY-TEMPORARY";
   for (const prefix of ["/api/license", "/api/account"]) {
     const credits = prefix + "/credits";

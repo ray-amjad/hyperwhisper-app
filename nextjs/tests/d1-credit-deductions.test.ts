@@ -73,8 +73,8 @@ test("a rotated key settles only its admitted Cloud charge and stays invalid", a
     admitted_key: key, settlement_ref: reference, amount: 25, idempotency_key: crypto.randomUUID(),
   };
 
-  assert.equal((await post(charge)).status, 403);
-  assert.equal((await post(charge, { "x-internal-secret": "wrong" })).status, 403);
+  assert.equal((await post(charge)).status, 401);
+  assert.equal((await post(charge, { "x-internal-secret": "wrong" })).status, 401);
   assert.equal((await post({ ...charge, admitted_key: "different" }, headers)).status, 403);
   assert.equal((await post({ license_key: key, amount: 25 }, headers)).status, 400);
   assert.equal((await reply(await admit())).valid, false);
@@ -109,7 +109,7 @@ test("after revocation only a matching signed Cloud retry gets the original rece
   assert.equal(retry.headers.has("X-Credit-Settlement"), false);
   assert.deepEqual(await reply(retry), original);
 
-  assert.equal((await post(charge)).status, 403);
+  assert.equal((await post(charge)).status, 401);
   assert.equal((await post({ ...charge, amount: 10 }, headers)).status, 400);
   assert.equal((await post({ ...charge, idempotency_key: crypto.randomUUID() }, headers)).status, 400);
   assert.equal((await post({ license_key: key, amount: 25, idempotency_key: charge.idempotency_key }, headers)).status, 400);
@@ -135,20 +135,21 @@ test("a settlement reference cannot charge a different owner or an expired key",
   assert.equal(await ledger.getCreditBalance(owner.userId), 100);
 });
 
-test("a legacy Cloud charge gets a reference for the next request, a public one does not", async () => {
+test("a legacy Cloud charge gets a reference for the next request, a public one is refused", async () => {
   await fund(100);
   const legacy = { license_key: key, amount: 25 };
   const first = await post(legacy, headers);
   const second = await post(legacy);
   assert.ok(first.headers.get("X-Credit-Settlement"));
+  assert.equal(second.status, 401);
   assert.equal(second.headers.has("X-Credit-Settlement"), false);
-  assert.equal(await ledger.getCreditBalance(owner.userId), 50);
+  assert.equal(await ledger.getCreditBalance(owner.userId), 75);
 });
 
 test("a license key alone cannot create a receipt, even with no credits", async () => {
   const body = { license_key: key, amount: 25, idempotency_key: crypto.randomUUID() };
-  assert.equal((await post(body)).status, 403);
-  assert.equal((await post(body, { "x-internal-secret": "wrong" })).status, 403);
+  assert.equal((await post(body)).status, 401);
+  assert.equal((await post(body, { "x-internal-secret": "wrong" })).status, 401);
   await fund(100);
   assert.equal((await reply(await post(body, headers))).credits_remaining, 75);
 });
@@ -192,7 +193,7 @@ test("concurrent retries share a receipt, including after a later spend", async 
   const first = await reply(responses[0]);
   assert.equal(first.credits_remaining, 74.75);
   assert.deepEqual(await responses[1].json(), first);
-  await post({ license_key: key, amount: 10 });
+  assert.equal((await post({ license_key: key, amount: 10 }, headers)).status, 200);
   assert.deepEqual(await (await post(body, headers)).json(), first);
   assert.equal((await post({ ...body, amount: 5 }, headers)).status, 409);
   await db.insert(accountKeys).values({ ...owner, key: "sibling" });
@@ -222,9 +223,9 @@ test("a partial deduction reports five, then zero, and repeats the original five
   const first = await reply(await post(keyed, headers));
   assert.equal(first.credits_deducted, 5);
   assert.equal(first.credits_remaining, 0);
-  assert.equal((await reply(await post(body))).credits_deducted, 0);
+  assert.equal((await reply(await post(body, headers))).credits_deducted, 0);
   await fund(5);
   assert.deepEqual(await (await post(keyed, headers)).json(), first);
-  assert.equal((await reply(await post(body))).credits_deducted, 5);
+  assert.equal((await reply(await post(body, headers))).credits_deducted, 5);
   assert.equal(await ledger.getCreditBalance(owner.userId), 0);
 });

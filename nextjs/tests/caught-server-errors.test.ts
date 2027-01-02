@@ -86,8 +86,11 @@ for (const [method, route, status] of [
     const app = new Hono<AppEnv>();
     register(app);
     failWrite = status === 409;
+    // The credits charge answers HyperWhisper Cloud only.
+    fakeEnv.HYPERWHISPER_INTERNAL_SECRET = marker;
     const response = await app.request(`${route}?license_key=${marker}`, {
       method,
+      headers: { "x-internal-secret": marker },
       body: method === "POST" ? JSON.stringify({ license_key: marker, amount: 10 }) : undefined,
     });
     assert.equal(response.status, status);

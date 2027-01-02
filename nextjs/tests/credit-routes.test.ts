@@ -8,7 +8,8 @@
  *
  * `GET/POST /api/license/credits` is the money-out path: HyperWhisper Cloud
  * reads the balance here and deducts against it on every transcription. A
- * missed status gate lets a revoked key keep spending.
+ * missed status gate lets a revoked key keep spending. The POST accepts
+ * HyperWhisper Cloud only (#2021).
  *
  * So the tests below assert what a caller actually reads — the status, the
  * reply body, and the exact arguments the route handed Stripe and the database
@@ -25,6 +26,7 @@ import {
   accountKeyRow,
   behaviour,
   calls,
+  chargeRequest,
   fakeEnv,
   getRequest,
   INTERNAL_SECRET,
@@ -981,7 +983,7 @@ describe("POST /api/license/credits", () => {
   test("requires a license_key", async () => {
     const { POST } = await loadLicenseCreditsRoute();
 
-    const response = await POST(postRequest(CREDITS_PATH, { amount: 10 }));
+    const response = await POST(chargeRequest(CREDITS_PATH, { amount: 10 }));
     const body = await readJson(response);
 
     assert.equal(response.status, 400);
@@ -993,7 +995,7 @@ describe("POST /api/license/credits", () => {
     const { POST } = await loadLicenseCreditsRoute();
 
     const response = await POST(
-      postRequest(CREDITS_PATH, { license_key: 12345, amount: 10 }),
+      chargeRequest(CREDITS_PATH, { license_key: 12345, amount: 10 }),
     );
     const body = await readJson(response);
 
@@ -1006,7 +1008,7 @@ describe("POST /api/license/credits", () => {
     const { POST } = await loadLicenseCreditsRoute();
 
     const response = await POST(
-      postRequest(CREDITS_PATH, { license_key: "   ", amount: 1 }),
+      chargeRequest(CREDITS_PATH, { license_key: "   ", amount: 1 }),
     );
     const body = await readJson(response);
 
@@ -1022,7 +1024,7 @@ describe("POST /api/license/credits", () => {
     for (const amount of [0, -5]) {
       resetHarness();
       const response = await POST(
-        postRequest(CREDITS_PATH, { license_key: GRANTED_KEY, amount }),
+        chargeRequest(CREDITS_PATH, { license_key: GRANTED_KEY, amount }),
       );
       const body = await readJson(response);
 
@@ -1036,7 +1038,7 @@ describe("POST /api/license/credits", () => {
     const { POST } = await loadLicenseCreditsRoute();
 
     const response = await POST(
-      postRequest(CREDITS_PATH, { license_key: GRANTED_KEY, amount: 0.005 }),
+      chargeRequest(CREDITS_PATH, { license_key: GRANTED_KEY, amount: 0.005 }),
     );
     const body = await readJson(response);
 
@@ -1050,7 +1052,7 @@ describe("POST /api/license/credits", () => {
     const { POST } = await loadLicenseCreditsRoute();
 
     const response = await POST(
-      postRequest(CREDITS_PATH, { license_key: GRANTED_KEY, amount: 1_000_001 }),
+      chargeRequest(CREDITS_PATH, { license_key: GRANTED_KEY, amount: 1_000_001 }),
     );
     const body = await readJson(response);
 
@@ -1065,7 +1067,7 @@ describe("POST /api/license/credits", () => {
     const { POST } = await loadLicenseCreditsRoute();
 
     const response = await POST(
-      postRequest(CREDITS_PATH, { license_key: GRANTED_KEY, amount: 109.5 }),
+      chargeRequest(CREDITS_PATH, { license_key: GRANTED_KEY, amount: 109.5 }),
     );
     const body = await readJson(response);
 
@@ -1084,10 +1086,10 @@ describe("POST /api/license/credits", () => {
     const { GET, POST } = await loadLicenseCreditsRoute();
 
     const charged = await readJson(
-      await POST(postRequest(CREDITS_PATH, { license_key: GRANTED_KEY, amount: 1 })),
+      await POST(chargeRequest(CREDITS_PATH, { license_key: GRANTED_KEY, amount: 1 })),
     );
     const sibling = await readJson(
-      await POST(postRequest(CREDITS_PATH, { license_key: SECOND_KEY, amount: 1 })),
+      await POST(chargeRequest(CREDITS_PATH, { license_key: SECOND_KEY, amount: 1 })),
     );
     const balance = await readJson(
       await GET(getRequest(`${CREDITS_PATH}?license_key=${GRANTED_KEY}`)),
@@ -1104,7 +1106,7 @@ describe("POST /api/license/credits", () => {
     const { POST } = await loadLicenseCreditsRoute();
 
     const response = await POST(
-      postRequest(CREDITS_PATH, { license_key: GRANTED_KEY, amount: 1 }),
+      chargeRequest(CREDITS_PATH, { license_key: GRANTED_KEY, amount: 1 }),
     );
     const body = await readJson(response);
 
@@ -1116,7 +1118,7 @@ describe("POST /api/license/credits", () => {
     const { POST } = await loadLicenseCreditsRoute();
 
     const response = await POST(
-      postRequest(CREDITS_PATH, {
+      chargeRequest(CREDITS_PATH, {
         license_key: "HW-NOPE-0000-0000",
         amount: 10,
       }),
@@ -1133,7 +1135,7 @@ describe("POST /api/license/credits", () => {
     const { POST } = await loadLicenseCreditsRoute();
 
     const response = await POST(
-      postRequest(CREDITS_PATH, { license_key: GRANTED_KEY, amount: 10 }),
+      chargeRequest(CREDITS_PATH, { license_key: GRANTED_KEY, amount: 10 }),
     );
     const body = await readJson(response);
 
@@ -1147,7 +1149,7 @@ describe("POST /api/license/credits", () => {
     const { POST } = await loadLicenseCreditsRoute();
 
     const response = await POST(
-      postRequest(CREDITS_PATH, {
+      chargeRequest(CREDITS_PATH, {
         license_key: `  ${GRANTED_KEY}  `,
         amount: 10,
       }),
@@ -1163,7 +1165,7 @@ describe("POST /api/license/credits", () => {
     const { POST } = await loadLicenseCreditsRoute();
 
     const response = await POST(
-      postRequest(CREDITS_PATH, { license_key: GRANTED_KEY, amount: 10 }),
+      chargeRequest(CREDITS_PATH, { license_key: GRANTED_KEY, amount: 10 }),
     );
     const body = await readJson(response);
 
@@ -1176,7 +1178,7 @@ describe("POST /api/license/credits", () => {
   test("answers 400 when the body is not JSON at all", async () => {
     const { POST } = await loadLicenseCreditsRoute();
 
-    const response = await POST(postRequest(CREDITS_PATH, "not json"));
+    const response = await POST(chargeRequest(CREDITS_PATH, "not json"));
     const body = await readJson(response);
 
     assert.equal(response.status, 400);
@@ -1189,7 +1191,7 @@ describe("POST /api/license/credits", () => {
     const { POST } = await loadLicenseCreditsRoute();
 
     const response = await POST(
-      postRequest(CREDITS_PATH, { license_key: GRANTED_KEY, amount: 10 }),
+      chargeRequest(CREDITS_PATH, { license_key: GRANTED_KEY, amount: 10 }),
     );
     const body = await readJson(response);
 
@@ -1199,34 +1201,51 @@ describe("POST /api/license/credits", () => {
   });
 });
 
-describe("POST /api/license/credits logs who called and changes nothing (#2021)", () => {
+describe("only HyperWhisper Cloud can charge credits (#2021)", () => {
   interface Case {
     name: string;
     headers: Record<string, string>;
     result: string;
     caller: string;
+    /** Our own faults are errors; what a caller sent is not. */
+    level: "log" | "error";
     secret?: string | null;
     readError?: Error;
   }
 
   const WRONG = "x".repeat(INTERNAL_SECRET.length);
   const cases: Case[] = [
-    { name: "right", headers: { "x-internal-secret": INTERNAL_SECRET, "user-agent": "Bun/1.3.0" }, result: "right", caller: "service" },
-    { name: "wrong, same length", headers: { "x-internal-secret": WRONG }, result: "wrong", caller: "none" },
-    { name: "wrong, other length", headers: { "x-internal-secret": "nope", "user-agent": "curl/8.0" }, result: "wrong", caller: "other" },
-    { name: "missing", headers: { "user-agent": "HyperWhisper/2.53" }, result: "missing", caller: "app" },
-    { name: "empty", headers: { "x-internal-secret": "" }, result: "missing", caller: "none" },
-    { name: "not configured", headers: { "x-internal-secret": INTERNAL_SECRET }, result: "not_configured", caller: "none", secret: null },
+    { name: "right", headers: { "x-internal-secret": INTERNAL_SECRET, "user-agent": "Bun/1.3.0" }, result: "right", caller: "service", level: "log" },
+    { name: "wrong, same length", headers: { "x-internal-secret": WRONG }, result: "wrong", caller: "none", level: "log" },
+    { name: "wrong, other length", headers: { "x-internal-secret": "nope", "user-agent": "curl/8.0" }, result: "wrong", caller: "other", level: "log" },
+    { name: "missing", headers: { "user-agent": "HyperWhisper/2.53" }, result: "missing", caller: "app", level: "log" },
+    { name: "empty", headers: { "x-internal-secret": "" }, result: "missing", caller: "none", level: "log" },
+    { name: "not configured", headers: { "x-internal-secret": INTERNAL_SECRET }, result: "not_configured", caller: "none", level: "error", secret: null },
     {
       name: "a check that throws",
       headers: { "x-internal-secret": INTERNAL_SECRET },
       result: "check_failed",
       caller: "none",
+      level: "error",
       readError: new Error(`cannot compare ${INTERNAL_SECRET}`),
     },
   ];
 
+  const [right, ...refused] = cases;
+  const REFUSAL = {
+    error: "Only HyperWhisper Cloud can charge credits",
+    code: "cloud_only",
+    docs: "https://hyperwhisper.com/docs/cloud-errors#cloud_only",
+  };
+  const ADDRESSES = [
+    [CREDITS_PATH, loadLicenseCreditsRoute],
+    ["/api/account/credits", loadAccountCreditsRoute],
+  ] as const;
+
   const callerLines = () => logLines.filter((line) => line.includes("credits.caller_check"));
+
+  const callerLine = ({ level, result, caller }: Case, path: string) =>
+    `${level} ${JSON.stringify({ event: "credits.caller_check", result, caller, path })}`;
 
   const setUp = ({ secret, readError }: Case) => {
     resetHarness();
@@ -1237,42 +1256,75 @@ describe("POST /api/license/credits logs who called and changes nothing (#2021)"
     behaviour.balanceAfterDeduct = 90;
   };
 
-  for (const entry of cases) {
-    test(`${entry.name}: the same answer, one deduction, one line`, async () => {
-      setUp(entry);
-      const { POST } = await loadLicenseCreditsRoute();
+  const assertNothingSecretLogged = ({ headers }: Case) => {
+    const logged = logLines.join("\n");
+
+    for (const hidden of [INTERNAL_SECRET, headers["x-internal-secret"], GRANTED_KEY]) {
+      if (hidden) assert.ok(!logged.includes(hidden), logged);
+    }
+  };
+
+  const BODIES = [
+    ["a good body", { license_key: GRANTED_KEY, amount: 10 }],
+    ["a malformed body", "{not json"],
+    ["a huge body", { license_key: GRANTED_KEY, amount: 10, pad: "x".repeat(64 * 1024) }],
+  ] as const;
+
+  for (const [path, load] of ADDRESSES) {
+    test(`${path}, right: today's answer, one deduction, one line`, async () => {
+      setUp(right);
+      const { POST } = await load();
 
       const response = await POST(
-        postRequest(CREDITS_PATH, { license_key: GRANTED_KEY, amount: 10 }, entry.headers),
+        postRequest(path, { license_key: GRANTED_KEY, amount: 10 }, right.headers),
       );
 
       assert.equal(response.status, 200);
       assert.deepEqual(await readJson(response), { credits_remaining: 90, credits_deducted: 10 });
+      assert.deepEqual(calls.findAccountByKey, [GRANTED_KEY]);
       assert.deepEqual(calls.deductCreditBalance, [{ userId: "user_42", amount: 10 }]);
-      assert.equal(callerLines().length, 1);
-      assert.ok(
-        callerLines()[0].includes(
-          JSON.stringify({ event: "credits.caller_check", result: entry.result, caller: entry.caller, path: CREDITS_PATH }),
-        ),
-      );
-      for (const hidden of [INTERNAL_SECRET, WRONG, GRANTED_KEY]) {
-        assert.ok(!logLines.join("\n").includes(hidden));
+      assert.deepEqual(callerLines(), [callerLine(right, path)]);
+      assertNothingSecretLogged(right);
+    });
+
+    for (const entry of refused) {
+      for (const [label, body] of BODIES) {
+        test(`${path}, ${entry.name}, ${label}: 401, unread, no lookup, no deduction, one line`, async () => {
+          setUp(entry);
+          const { POST } = await load();
+          const request = postRequest(path, body, entry.headers);
+
+          const response = await POST(request);
+
+          assert.equal(response.status, 401);
+          assert.deepEqual(await readJson(response), REFUSAL);
+          assert.equal(request.bodyUsed, false);
+          assert.deepEqual(calls.findAccountByKey, []);
+          assert.deepEqual(calls.deductCreditBalance, []);
+          // The caller line is the only line.
+          assert.deepEqual(logLines, [callerLine(entry, path)]);
+          assertNothingSecretLogged(entry);
+        });
       }
-    });
+    }
 
-    test(`${entry.name}: a refused call is refused the same way`, async () => {
-      setUp(entry);
-      const { POST } = await loadLicenseCreditsRoute();
+    for (const [label, headers] of [
+      ["without the header", {}],
+      ["with a wrong one", { "x-internal-secret": WRONG }],
+    ] as const) {
+      test(`GET ${path} ${label}: still 200, no caller line`, async () => {
+        setUp(right);
+        const { GET } = await load();
 
-      const response = await POST(
-        postRequest(CREDITS_PATH, { license_key: SECOND_KEY, amount: 10 }, entry.headers),
-      );
+        const response = await GET(
+          getRequest(path, { authorization: `Bearer ${GRANTED_KEY}`, ...headers }),
+        );
 
-      assert.equal(response.status, 400);
-      assert.equal((await readJson(response)).error, "License key not found");
-      assert.deepEqual(calls.deductCreditBalance, []);
-      assert.equal(callerLines().length, 1);
-    });
+        assert.equal(response.status, 200);
+        assert.equal((await readJson(response)).credits, 4_200);
+        assert.deepEqual(callerLines(), []);
+      });
+    }
   }
 });
 
@@ -1304,7 +1356,7 @@ describe("/api/license/credits — a DrizzleQueryError stays out of the log and 
     const { POST } = await loadLicenseCreditsRoute();
 
     const response = await POST(
-      postRequest(CREDITS_PATH, { license_key: GRANTED_KEY, amount: 10 }),
+      chargeRequest(CREDITS_PATH, { license_key: GRANTED_KEY, amount: 10 }),
     );
     const text = await response.text();
 
@@ -1319,7 +1371,7 @@ describe("/api/license/credits — a DrizzleQueryError stays out of the log and 
     const { POST } = await loadLicenseCreditsRoute();
 
     const response = await POST(
-      postRequest(CREDITS_PATH, { license_key: GRANTED_KEY, amount: 10 }),
+      chargeRequest(CREDITS_PATH, { license_key: GRANTED_KEY, amount: 10 }),
     );
     const text = await response.text();
 
@@ -1347,7 +1399,7 @@ describe("/api/account/credits is the same handler as /api/license/credits", () 
     const { POST } = await loadAccountCreditsRoute();
 
     const response = await POST(
-      postRequest("/api/account/credits", { license_key: GRANTED_KEY, amount: 10 }),
+      chargeRequest("/api/account/credits", { license_key: GRANTED_KEY, amount: 10 }),
     );
     const body = await readJson(response);
 
@@ -1401,7 +1453,7 @@ describe("an unparseable credits request is logged without its contents (#1207)"
       const { POST } = await load();
 
       const response = await POST(
-        postRequest(path, MALFORMED, {
+        (path === CHECKOUT_PATH ? postRequest : chargeRequest)(path, MALFORMED, {
           "content-length": String(Buffer.byteLength(MALFORMED, "utf8")),
         }),
       );
@@ -1459,7 +1511,7 @@ describe("a licence key containing a NUL byte is a 400, not a 500 (#2079)", () =
     const { POST } = await loadLicenseCreditsRoute();
 
     const response = await POST(
-      postRequest(CREDITS_PATH, { license_key: "hw-\0abc", amount: 1 }),
+      chargeRequest(CREDITS_PATH, { license_key: "hw-\0abc", amount: 1 }),
     );
 
     assert.equal(response.status, 400);

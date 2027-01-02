@@ -63,6 +63,15 @@ function captureFetch(response: () => Response | Promise<Response>): BillingRequ
   return requests;
 }
 
+/** The site's answer to a charge without the right secret, word for word (#2021). */
+function cloudOnlyRefusal(): Response {
+  return Response.json({
+    error: 'Only HyperWhisper Cloud can charge credits',
+    code: 'cloud_only',
+    docs: 'https://hyperwhisper.com/docs/cloud-errors#cloud_only',
+  }, { status: 401 });
+}
+
 function captureWarnings(): unknown[][] {
   const warnings: unknown[][] = [];
   console.warn = mock((...args: unknown[]) => {
@@ -488,6 +497,7 @@ describe('deductCredits / drainPendingDeductions', () => {
   const nonKeyFailures: Array<{ label: string; respond: () => Response }> = [
     { label: 'a 503', respond: () => Response.json({ error: 'License is revoked' }, { status: 503 }) },
     { label: 'a 429', respond: () => Response.json({ error: 'Too many requests' }, { status: 429 }) },
+    { label: 'a 401 that refuses the caller', respond: cloudOnlyRefusal },
     { label: 'a 409 retry', respond: () => Response.json({ error: 'Failed to deduct credits. Please retry.' }, { status: 409 }) },
     { label: 'a 400 about the amount', respond: () => Response.json({ error: 'amount must be a finite positive number' }, { status: 400 }) },
     { label: 'a 400 with no error text', respond: () => new Response('nope', { status: 400 }) },
@@ -497,11 +507,13 @@ describe('deductCredits / drainPendingDeductions', () => {
     test(`${label} leaves a valid cached entry unchanged (#1899)`, async () => {
       const cached = { isValid: true, credits: 20, cachedAt: new Date().toISOString() };
       cachedLicenses.set('lic_test', cached);
-      captureFetch(respond);
+      const requests = captureFetch(respond);
       captureWarnings();
 
       await deductCredits(auth(20), 0.05, { provider: 'p' }).recorded;
 
+      // Sent once, never retried.
+      expect(requests).toHaveLength(1);
       expect(cacheWrites).toHaveLength(0);
       expect(await getCachedLicense('lic_test')).toEqual(cached);
       const next = await validateAuth({ licenseKey: 'lic_test' });
@@ -516,6 +528,11 @@ describe('deductCredits / drainPendingDeductions', () => {
       label: 'an HTTP 503',
       respond: () => Response.json({ error: 'synthetic outage' }, { status: 503 }),
       expected: [[{ kind: 'http', status: 503 }, creditsForCost(0.05)]],
+    },
+    {
+      label: 'an HTTP 401 that refuses the caller',
+      respond: cloudOnlyRefusal,
+      expected: [[{ kind: 'http', status: 401 }, creditsForCost(0.05)]],
     },
     {
       label: 'a network rejection',
@@ -754,19 +771,24 @@ describe('credits.deduction_failed carries the network failure\'s timing, code a
     expect(lines[0]).toMatchObject({ reason: 'network_error', errorCode: 'ECONNRESET', region: 'local' });
   });
 
-  test('an http failure line is unchanged: no timing, code or region', async () => {
-    const { lines } = await deductionFailedLines(() => Response.json({ error: 'boom' }, { status: 503 }));
+  for (const { status, respond } of [
+    { status: 503, respond: () => Response.json({ error: 'boom' }, { status: 503 }) },
+    { status: 401, respond: cloudOnlyRefusal },
+  ]) {
+    test(`an http ${status} failure line is unchanged: no timing, code or region`, async () => {
+      const { lines } = await deductionFailedLines(respond);
 
-    expect(lines).toEqual([{
-      event: 'credits.deduction_failed',
-      requestId: 'req-3015',
-      elapsedMs: expect.any(Number),
-      endpoint: '/transcribe',
-      reason: 'http_error',
-      status: 503,
-      creditsUsed: creditsForCost(0.05),
-    }]);
-  });
+      expect(lines).toEqual([{
+        event: 'credits.deduction_failed',
+        requestId: 'req-3015',
+        elapsedMs: expect.any(Number),
+        endpoint: '/transcribe',
+        reason: 'http_error',
+        status,
+        creditsUsed: creditsForCost(0.05),
+      }]);
+    });
+  }
 });
 
 describe('networkErrorCode', () => {

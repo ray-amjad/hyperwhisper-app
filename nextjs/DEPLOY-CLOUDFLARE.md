@@ -69,7 +69,8 @@ type changes. Run `bash tools/check.sh` before merging. There are no PR previews
      rate limits through the `RATE_LIMIT_*` (`ratelimits`) bindings in
      `wrangler.jsonc`. Email Sending needs hyperwhisper.com onboarded under
      Compute > Email Service > Email Sending.
-   - Optional: `HYPERWHISPER_INTERNAL_SECRET`, `HYPERWHISPER_ADMIN_MCP_TOKEN`
+   - Optional: `HYPERWHISPER_INTERNAL_SECRET` (credits are charged only when it
+     is set here and in HyperWhisper Cloud), `HYPERWHISPER_ADMIN_MCP_TOKEN`
      (section 7), `CREDIT_POOL_ID_SECRET`,
      `OUTRANK_WEBHOOK_SIGNING_SECRET`, `SUPPORT_EMAIL`,
      `HYPERWHISPER_CLOUD_URLS`, `SENTRY_DSN`, `SENTRY_ENVIRONMENT`,

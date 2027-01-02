@@ -1,7 +1,7 @@
 import { key } from "../input";
 
 import { settlementHeaders, settlementRef } from "./settlement";
-import { logCallerCheck } from "./caller-check";
+import { checkCaller } from "./caller-check";
 import { validateCreditDeductionAmount } from "./validation";
 
 import {
@@ -32,15 +32,15 @@ import { getClientIPFromHeaders } from "@/server/api/routers/download-ip";
  *
  * ENDPOINTS:
  * - GET: Get credit balance for a license key
- * - POST: Deduct credits (record usage)
+ * - POST: Deduct credits (record usage), for HyperWhisper Cloud only
  *
  * SECURITY:
+ * - The license key itself acts as authentication; POST also needs the right
+ *   `x-internal-secret` and answers 401 without it (#2021)
  * - Only valid license keys can query/deduct credits
- * - Charges with an idempotency_key also require the verified Cloud secret.
  * - GET answers "is this key real, and what is it worth" to anyone, so it is
  *   rate limited per IP before any DB lookup (`licenseCreditsRateLimiter`,
- *   300/min on its own budget, #2010). POST is not limited here;
- *   making it cloud-only is #2021.
+ *   300/min on its own budget, #2010). POST is not rate limited.
  */
 
 /** The key in `Authorization: Bearer <key>`; any other scheme, or none, is no key. */
@@ -147,13 +147,16 @@ const MAX_BODY_BYTES = 16 * 1024;
 /**
  * POST /api/license/credits
  *
- * Deduct credits from a license (record usage). On D1 an idempotency_key
+ * Deduct credits from a license (record usage). HyperWhisper Cloud only: any
+ * other call is refused before its body is read. On D1 an idempotency_key
  * replays the original amounts for seven days. Changing the amount or
  * account within that window returns 409.
  * Cloud can also settle a rotated key with its signed admission reference.
  */
 export async function POST(req: Request) {
-  const cloud = logCallerCheck(req);
+  if (checkCaller(req) !== "right") {
+    return creditsError("Only HyperWhisper Cloud can charge credits", 401);
+  }
 
   let body: unknown;
 
@@ -184,7 +187,7 @@ export async function POST(req: Request) {
     // A retryable Cloud charge deliberately omits license_key. An older
     // Worker cannot accidentally apply either send as an unkeyed deduction.
     const settlement = admittedKey !== undefined || reference !== undefined;
-    const secret = cloud ? req.headers.get("x-internal-secret") : null;
+    const secret = req.headers.get("x-internal-secret");
 
     if (
       (settlement || idempotencyKey !== undefined) &&
@@ -250,9 +253,6 @@ export async function POST(req: Request) {
         return creditsError("Invalid settlement reference", 403);
       }
     } else {
-      if (idempotencyKey !== undefined && !cloud) {
-        return creditsError("Unauthorized", 403);
-      }
       license = await findAccountByKey(license_key);
     }
 
@@ -307,9 +307,7 @@ export async function POST(req: Request) {
       invalid || (settlement && license.key !== license_key);
     const headers: Record<string, string> = invalidateKey
       ? { "X-Credit-Key-Rotated": "true" }
-      : cloud
-        ? settlementHeaders(req, license)
-        : {};
+      : settlementHeaders(req, license);
 
     if (replayed) headers["Idempotency-Replayed"] = "true";
 

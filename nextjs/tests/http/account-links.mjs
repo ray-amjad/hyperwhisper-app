@@ -62,7 +62,11 @@ export default async function accountLinks({
     balance,
   );
   (
-    await request("/api/account/credits", { license_key: typed, amount: 20 })
+    await request(
+      "/api/account/credits",
+      { license_key: typed, amount: 20 },
+      { "x-internal-secret": vars.HYPERWHISPER_INTERNAL_SECRET },
+    )
   ).check(200, {
     credits_deducted: 20,
     credits_remaining: 480,

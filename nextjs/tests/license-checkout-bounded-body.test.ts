@@ -82,10 +82,13 @@ moduleMock.module(moduleUrl("../lib/clients/stripe.ts"), {
   },
 });
 
+/** A made-up secret: the credits charge accepts only a caller that sends it. */
+const INTERNAL_SECRET = ["bounded", "body", "internal"].join("-");
+
 const allowAll = { limit: async () => ({ success: true, reset: Date.now() }) };
 
 moduleMock.module(moduleUrl("../src/env/server.mjs"), {
-  namedExports: { env: {} },
+  namedExports: { env: { HYPERWHISPER_INTERNAL_SECRET: INTERNAL_SECRET } },
 });
 
 moduleMock.module(moduleUrl("../lib/rate-limit.ts"), {
@@ -107,6 +110,8 @@ interface RouteCase {
   load: () => Promise<{ POST: (req: Request) => Promise<Response> }>;
   /** A small body that today gets the route's normal success reply. */
   body: Record<string, unknown>;
+  /** Headers the route needs besides the content type. */
+  headers?: Record<string, string>;
   /** Asserts the success reply for `body`. */
   expectOk: (json: Record<string, unknown>) => void;
 }
@@ -134,6 +139,7 @@ const ROUTES: RouteCase[] = [
     path: "/api/license/credits",
     load: () => import("@/src/server/http/api/license/credits/route"),
     body: { license_key: KEY, amount: 100 },
+    headers: { "x-internal-secret": INTERNAL_SECRET },
     expectOk: (json) => {
       assert.equal(json.credits_remaining, 4_100);
       assert.equal(json.credits_deducted, 100);
@@ -206,10 +212,14 @@ function streamRequest(
   } as ConstructorParameters<typeof Request>[1] & { duplex: "half" });
 }
 
-function postRequest(path: string, body: Record<string, unknown>): Request {
+function postRequest(
+  path: string,
+  body: Record<string, unknown>,
+  headers: Record<string, string> = {},
+): Request {
   return new Request(`https://hyperwhisper.test${path}`, {
     method: "POST",
-    headers: { "content-type": "application/json" },
+    headers: { "content-type": "application/json", ...headers },
     body: JSON.stringify(body),
   });
 }
@@ -240,6 +250,7 @@ for (const route of ROUTES) {
       const res = await POST(
         streamRequest(route.path, probe.stream, {
           "content-length": String(OVERSIZE),
+          ...route.headers,
         }),
       );
 
@@ -253,7 +264,7 @@ for (const route of ROUTES) {
     it("answers 413 for a 17 KiB streamed body with no content-length, and stops reading", async () => {
       const { POST } = await route.load();
       const probe = countingStream(paddedJson(route.body, OVERSIZE));
-      const req = streamRequest(route.path, probe.stream);
+      const req = streamRequest(route.path, probe.stream, route.headers);
 
       assert.equal(req.headers.get("content-length"), null);
 
@@ -272,7 +283,7 @@ for (const route of ROUTES) {
 
     it("still gives the normal reply for a small body", async () => {
       const { POST } = await route.load();
-      const res = await POST(postRequest(route.path, route.body));
+      const res = await POST(postRequest(route.path, route.body, route.headers));
 
       assert.equal(res.status, 200);
       route.expectOk((await res.json()) as Record<string, unknown>);
@@ -281,7 +292,7 @@ for (const route of ROUTES) {
     it("accepts a body of exactly 16 KiB", async () => {
       const { POST } = await route.load();
       const probe = countingStream(paddedJson(route.body, CAP));
-      const res = await POST(streamRequest(route.path, probe.stream));
+      const res = await POST(streamRequest(route.path, probe.stream, route.headers));
 
       assert.equal(res.status, 200);
       route.expectOk((await res.json()) as Record<string, unknown>);
@@ -290,7 +301,7 @@ for (const route of ROUTES) {
     it("keeps the 400 'Invalid request body' for a body that is not JSON", async () => {
       const { POST } = await route.load();
       const probe = countingStream(new TextEncoder().encode("{not json"));
-      const res = await POST(streamRequest(route.path, probe.stream));
+      const res = await POST(streamRequest(route.path, probe.stream, route.headers));
 
       assert.equal(res.status, 400);
       assert.equal(

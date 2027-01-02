@@ -14,10 +14,11 @@ import * as schema from "../src/db/schema";
 
 const HOUR = 60 * 60 * 1000;
 const CUSTOMER_KEY = "HW-CUST-0000-1111";
+const INTERNAL_SECRET = "s";
 
 moduleMock.module(moduleUrl("../src/env/server.mjs"), {
   namedExports: {
-    env: { HYPERWHISPER_CLOUD_URLS: "https://cloud.test", HYPERWHISPER_INTERNAL_SECRET: "s" },
+    env: { HYPERWHISPER_CLOUD_URLS: "https://cloud.test", HYPERWHISPER_INTERNAL_SECRET: INTERNAL_SECRET },
   },
 });
 moduleMock.module(moduleUrl("../lib/clients/stripe.ts"), { namedExports: { stripe: {} } });
@@ -66,9 +67,13 @@ async function tool(name: string, args: unknown) {
 const create = async () =>
   (await tool("create_temporary_key", { reason: "Dictation on the Linux app" })).data;
 
-function post(path: string, body: unknown) {
-  return new Request(`https://site.test${path}`, { method: "POST", body: JSON.stringify(body) });
+function post(path: string, body: unknown, headers?: Record<string, string>) {
+  return new Request(`https://site.test${path}`, { method: "POST", body: JSON.stringify(body), headers });
 }
+
+/** A charge as HyperWhisper Cloud sends it. */
+const charge = (body: unknown) =>
+  post("/api/license/credits", body, { "x-internal-secret": INTERNAL_SECRET });
 
 type Reply = Record<string, unknown>;
 async function check(key: string) {
@@ -111,7 +116,7 @@ test("a new key works for one hour with 500 credits, and says when it ends", asy
   assert.equal(reply.expires_at, made.expiresAt);
 
   const spent = await (
-    await spendCredits(post("/api/license/credits", { license_key: made.accountKey, amount: 20 }))
+    await spendCredits(charge({ license_key: made.accountKey, amount: 20 }))
   ).json() as Reply;
 
   assert.equal(spent.credits_remaining, 480);
@@ -133,7 +138,7 @@ test("after its end the key is refused everywhere, and its credits are gone", as
   const { valid, error } = await check(made.accountKey);
   assert.deepEqual({ valid, error }, { valid: false, error: "License is expired" });
   const spend = await spendCredits(
-    post("/api/license/credits", { license_key: made.accountKey, amount: 1 }),
+    charge({ license_key: made.accountKey, amount: 1 }),
   );
 
   assert.equal(spend.status, 400);
