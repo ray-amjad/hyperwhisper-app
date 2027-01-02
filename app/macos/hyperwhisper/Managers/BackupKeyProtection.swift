@@ -64,6 +64,13 @@ struct BackupProtectedKeys: Codable, Equatable, Sendable {
     }
 }
 
+/// Opened keys, with the sealed object they came out of, so that an import can check
+/// it still reads the same file.
+struct UnlockedBackupKeys: Equatable, Sendable {
+    let keys: BackupKeys
+    let source: BackupProtectedKeys
+}
+
 enum BackupKeyProtectionError: Error, Equatable {
     /// Shorter than `BackupKeyProtection.minimumPasswordLength`.
     case passwordTooShort

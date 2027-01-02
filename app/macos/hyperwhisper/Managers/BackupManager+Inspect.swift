@@ -82,15 +82,16 @@ extension BackupManager {
 
     /// Opens the password-protected keys of a backup file, for `importSettings`. Changes
     /// nothing. Throws `BackupKeyProtectionError`; the key derivation runs off the main thread.
-    func unlockKeys(at url: URL, password: String) async throws -> BackupKeys {
+    func unlockKeys(at url: URL, password: String) async throws -> UnlockedBackupKeys {
         guard let data = try? Data(contentsOf: url),
               let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
               let sealed = BackupProtectedKeys.read(fromFile: obj) else {
             throw BackupKeyProtectionError.unreadable
         }
-        return try await Task.detached(priority: .userInitiated) {
+        let keys = try await Task.detached(priority: .userInitiated) {
             try BackupKeyProtection.open(sealed, password: password)
         }.value
+        return UnlockedBackupKeys(keys: keys, source: sealed)
     }
 
     /// Computes how many vocabulary words in a backup file are new vs. already present (matched by

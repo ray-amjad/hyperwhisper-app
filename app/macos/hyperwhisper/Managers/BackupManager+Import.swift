@@ -25,7 +25,7 @@ extension BackupManager {
     func importSettings(
         from url: URL,
         options: ImportOptions,
-        unlockedKeys: BackupKeys? = nil
+        unlockedKeys unlocked: UnlockedBackupKeys? = nil
     ) async -> ImportResult {
         // Read file
         guard let jsonData = try? Data(contentsOf: url) else {
@@ -43,6 +43,13 @@ extension BackupManager {
         }
 
         // Checked before any section is applied.
+        if let unlocked, BackupProtectedKeys.read(fromFile: topLevel) != unlocked.source {
+            // The file changed after its keys were opened.
+            let message = NSLocalizedString("settings.backup.import.error.read", value: "Failed to read backup file", comment: "")
+            lastError = message
+            return .failure(message)
+        }
+        let unlockedKeys = unlocked?.keys
         let protectedContents = BackupProtectedKeys.contents(inFile: topLevel)
         if unlockedKeys == nil,
            (options.importAPIKeys && protectedContents.contains(.apiKeys))

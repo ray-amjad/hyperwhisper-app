@@ -312,7 +312,7 @@ struct BackupSettingsSection: View {
         importRequest = BackupImportRequest(url: url, contents: contents)
     }
 
-    private func performImport(from url: URL, options: ImportOptions, unlockedKeys: BackupKeys?) async {
+    private func performImport(from url: URL, options: ImportOptions, unlockedKeys: UnlockedBackupKeys?) async {
         let result = await backupManager.importSettings(from: url, options: options, unlockedKeys: unlockedKeys)
 
         if result.success {
@@ -441,8 +441,8 @@ private struct BackupImportOptionsSheet: View {
     let preview: (newCount: Int, conflictCount: Int)?
     let onCancel: () -> Void
     /// Opens the file's protected keys with the typed password.
-    let unlock: (String) async throws -> BackupKeys
-    let onImport: (ImportOptions, BackupKeys?) -> Void
+    let unlock: (String) async throws -> UnlockedBackupKeys
+    let onImport: (ImportOptions, UnlockedBackupKeys?) -> Void
 
     @State private var importSettings: Bool
     @State private var importModes: Bool
@@ -458,8 +458,8 @@ private struct BackupImportOptionsSheet: View {
          contents: BackupContents,
          preview: (newCount: Int, conflictCount: Int)?,
          onCancel: @escaping () -> Void,
-         unlock: @escaping (String) async throws -> BackupKeys,
-         onImport: @escaping (ImportOptions, BackupKeys?) -> Void) {
+         unlock: @escaping (String) async throws -> UnlockedBackupKeys,
+         onImport: @escaping (ImportOptions, UnlockedBackupKeys?) -> Void) {
         self.fileName = fileName
         self.contents = contents
         self.preview = preview

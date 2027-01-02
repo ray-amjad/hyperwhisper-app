@@ -261,7 +261,7 @@ struct BackupProtectedKeysFileTests {
         #expect(contents.hasLicense && contents.licenseNeedsPassword)
 
         let keys = try await importer.unlockKeys(at: url, password: password)
-        #expect(keys == vectorKeys)
+        #expect(keys.keys == vectorKeys)
         let result = await importer.importSettings(
             from: url,
             options: ImportOptions(importSettings: false, importModes: false, importVocabulary: false),
@@ -317,6 +317,29 @@ struct BackupProtectedKeysFileTests {
         #expect(!result.success)
         #expect(!result.partialSuccess)
         #expect(result.errorMessage != nil)
+        #expect(writer.saved.isEmpty)
+        #expect(persistence.fetchAllVocabularyItems().count == words)
+    }
+
+    @Test func aFileReplacedAfterUnlockingChangesNothing() async throws {
+        let url = try Self.write(Data(contentsOf: exampleURL("protected-keys.hwbackup.json")))
+        defer { try? FileManager.default.removeItem(at: url) }
+        let persistence = PersistenceController(inMemory: true)
+        let words = persistence.fetchAllVocabularyItems().count
+        let writer = KeyWriter()
+        let backup = BackupManager()
+        backup.importPersistence = persistence
+        backup.apiKeyWriter = writer
+
+        let unlocked = try await backup.unlockKeys(at: url, password: password)
+        try Data(#"{"schemaVersion": 2, "vocabulary": [{"word": "Other"}]}"#.utf8).write(to: url)
+        let result = await backup.importSettings(
+            from: url,
+            options: ImportOptions(importSettings: false, importModes: false),
+            unlockedKeys: unlocked
+        )
+
+        #expect(!result.success)
         #expect(writer.saved.isEmpty)
         #expect(persistence.fetchAllVocabularyItems().count == words)
     }
