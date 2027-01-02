@@ -28,6 +28,8 @@ static class KeyFileConsentRenderTests
         _ = page.ShowDialog(context.Window);
         await MainWindowProbeContext.Settle();
         context.Expect("the page says keys are in a file", Named<TextBlock>(page, "CredentialFileNotice").IsEffectivelyVisible, true);
+        context.Expect("the save button", string.Join("|", Named<Button>(page, "CredentialSaveButton").GetVisualDescendants()
+            .OfType<TextBlock>().Where(block => block.IsEffectivelyVisible).Select(block => block.Text)), text["common.save"]);
         Named<TextBox>(page, "CredentialSecretInput").Text = "made-up-key";
 
         // Esc, Enter and the focused button all mean "do not save".
