@@ -1724,9 +1724,9 @@ internal static class Program
                 Assert(Down(1) && Down(1) && Up(1) && !Up(1), "Mouse 4 did not pair down and up");
                 hook.HandleKeyEvent(LowLevelKeyboardHook.WM_KEYDOWN, VkLControl, 0, IntPtr.Zero);
                 KeyboardShortcut? captured = null;
-                shortcuts.SetMouseRecorder(chord => captured = chord);
+                shortcuts.SetRecorder(chord => captured = chord);
                 Assert(Down(2) && Up(2) && captured == five, "capture missed a bound mouse chord");
-                shortcuts.SetMouseRecorder(null);
+                shortcuts.SetRecorder(null);
                 Assert(Down(2), "Ctrl+Mouse 5 missed");
                 hook.HandleKeyEvent(LowLevelKeyboardHook.WM_KEYUP, VkLControl, 0, IntPtr.Zero);
                 shortcuts.ResetKeyboardState();
@@ -1753,6 +1753,112 @@ internal static class Program
                 System.Windows.Threading.Dispatcher.PushFrame(frame);
                 bound.Stop();
                 Assert(monitor.State == HyperWhisper.SharedCore.PortablePttState.Idle, "mouse PTT stuck");
+            });
+
+            Run("A shortcut typed into a shortcut field goes to the field and does nothing else (#3417)", () =>
+            {
+                var app = EnsureSmokeApplication();
+                using var window = new System.Windows.Interop.HwndSource(
+                    new System.Windows.Interop.HwndSourceParameters("shortcut field test"));
+                using var shortcuts = new KeyboardShortcutService { IsDown = _ => true, CanCancel = () => true };
+                const BindingFlags hidden = BindingFlags.NonPublic | BindingFlags.Instance;
+                typeof(KeyboardShortcutService).GetField("_hwndSource", hidden)!.SetValue(shortcuts, window);
+                var hook = (LowLevelKeyboardHook)typeof(KeyboardShortcutService).GetField("_hook", hidden)!.GetValue(shortcuts)!;
+                var ids = (System.Collections.Concurrent.ConcurrentDictionary<string, int>)typeof(KeyboardShortcutService)
+                    .GetField("_nameToHotkeyId", hidden)!.GetValue(shortcuts)!;
+                var names = (System.Collections.Concurrent.ConcurrentDictionary<int, string>)typeof(KeyboardShortcutService)
+                    .GetField("_hotkeyIdToName", hidden)!.GetValue(shortcuts)!;
+                var wndProc = typeof(KeyboardShortcutService).GetMethod("WndProc", hidden)!;
+
+                // One chord per road: a system hotkey, a chord of modifiers only, and a bare key.
+                var hotkey = KeyboardShortcut.FromPersistedString("Ctrl+Alt+Shift+F24");
+                // A test process owns no global input, so it records the hotkey without an id.
+                shortcuts.RegisterShortcut("changeMode", hotkey);
+                ids["changeMode"] = 77;
+                names[77] = "changeMode";
+                shortcuts.RegisterShortcut("toggle", KeyboardShortcut.FromPersistedString("Ctrl+Alt"));
+                shortcuts.RegisterShortcut("cancel", new KeyboardShortcut { Key = Key.Escape });
+                shortcuts.RegisterShortcut("bare", new KeyboardShortcut { Key = Key.F23 });
+
+                var events = new List<string>();
+                shortcuts.ShortcutPressed += (_, e) => events.Add(e.Name);
+                void Press(int message, int key) => hook.HandleKeyEvent(message, key, 0, IntPtr.Zero);
+                void Type(params int[] keys)
+                {
+                    foreach (var key in keys) hook.HandleKeyEvent(LowLevelKeyboardHook.WM_KEYDOWN, key, 0, IntPtr.Zero);
+                    foreach (var key in keys.Reverse()) hook.HandleKeyEvent(LowLevelKeyboardHook.WM_KEYUP, key, 0, IntPtr.Zero);
+                }
+                void TypeAll()
+                {
+                    events.Clear();
+                    wndProc.Invoke(shortcuts, new object[] { IntPtr.Zero, 0x0312, new IntPtr(ids["changeMode"]), IntPtr.Zero, false });
+                    Type(VkLControl, 0xA4);
+                    Type(0x86);
+                    Type(0x1B);
+                    app.Dispatcher.Invoke(() => { }, System.Windows.Threading.DispatcherPriority.Background);
+                }
+
+                var captured = new List<KeyboardShortcut>();
+                shortcuts.SetRecorder(captured.Add);
+                TypeAll();
+                Assert(captured.Count == 1 && captured[0] == hotkey,
+                    $"the field gets the whole chord, not its modifiers - got [{string.Join(", ", captured)}]");
+                Assert(events.SequenceEqual(new[] { "cancel" }),
+                    $"only Esc, which needs something running, still acts - got [{string.Join(", ", events)}]");
+                shortcuts.RegisterShortcut("cancel", new KeyboardShortcut { Key = Key.F22 });
+                events.Clear();
+                Assert(!hook.HandleKeyEvent(LowLevelKeyboardHook.WM_KEYDOWN, 0x85, 0, IntPtr.Zero), "the field must receive F22");
+                hook.HandleKeyEvent(LowLevelKeyboardHook.WM_KEYUP, 0x85, 0, IntPtr.Zero);
+                shortcuts.RegisterShortcut("cancel", new KeyboardShortcut { Key = Key.Escape });
+
+                // Keys still held when the field loses focus were typed into the field.
+                Press(LowLevelKeyboardHook.WM_KEYDOWN, 0x86);
+                shortcuts.SetRecorder(null);
+                Press(LowLevelKeyboardHook.WM_KEYDOWN, 0x86);
+                Press(LowLevelKeyboardHook.WM_KEYUP, 0x86);
+                shortcuts.SetRecorder(captured.Add);
+                hook.HandleKeyEvent(LowLevelKeyboardHook.WM_KEYDOWN, VkLControl, 0, IntPtr.Zero);
+                hook.HandleKeyEvent(LowLevelKeyboardHook.WM_KEYDOWN, 0xA4, 0, IntPtr.Zero);
+                shortcuts.SetRecorder(null);
+                hook.HandleKeyEvent(LowLevelKeyboardHook.WM_KEYDOWN, 0xA4, 0, IntPtr.Zero);
+                hook.HandleKeyEvent(LowLevelKeyboardHook.WM_KEYUP, 0xA4, 0, IntPtr.Zero);
+                hook.HandleKeyEvent(LowLevelKeyboardHook.WM_KEYUP, VkLControl, 0, IntPtr.Zero);
+                app.Dispatcher.Invoke(() => { }, System.Windows.Threading.DispatcherPriority.Background);
+                Assert(events.Count == 0, $"a chord begun in the field acts on nothing - got [{string.Join(", ", events)}]");
+
+                TypeAll();
+                Assert(captured.Count == 1 && events.SequenceEqual(new[] { "changeMode", "toggle", "bare", "cancel" }),
+                    $"all act again once the field loses focus - got [{string.Join(", ", events)}]");
+
+                var fieldFocused = true;
+                using var monitor = new PushToTalkMonitor { IsFieldFocused = () => fieldFocused };
+                monitor.Configure(new PushToTalkSettings
+                    { Mode = PushToTalkMode.Custom, CustomShortcut = new KeyboardShortcut { Key = Key.F21 } });
+                void Talk(int message) => monitor.Hook.HandleKeyEvent(message, 0x84, 0, IntPtr.Zero);
+                Talk(LowLevelKeyboardHook.WM_KEYDOWN);
+                fieldFocused = false;
+                Talk(LowLevelKeyboardHook.WM_KEYDOWN);
+                Assert(monitor.State == HyperWhisper.SharedCore.PortablePttState.Idle,
+                    "push-to-talk started from a key typed into the field");
+                Talk(LowLevelKeyboardHook.WM_KEYUP);
+                Talk(LowLevelKeyboardHook.WM_KEYDOWN);
+                Assert(monitor.State == HyperWhisper.SharedCore.PortablePttState.WaitingForActivation,
+                    "push-to-talk is dead after the field");
+                fieldFocused = true;
+                Talk(LowLevelKeyboardHook.WM_KEYDOWN);
+                monitor.Hook.HandleKeyEvent(LowLevelKeyboardHook.WM_KEYDOWN, 0x41, 0, IntPtr.Zero);
+                Assert(monitor.State == HyperWhisper.SharedCore.PortablePttState.WaitingForActivation,
+                    "a key typed into the field interfered with a running press");
+                Talk(LowLevelKeyboardHook.WM_KEYUP);
+                // The shared machine confirms a release on the 100 ms debounce tick.
+                var frame = new System.Windows.Threading.DispatcherFrame();
+                var bound = new System.Windows.Threading.DispatcherTimer(
+                    TimeSpan.FromMilliseconds(300), System.Windows.Threading.DispatcherPriority.Background,
+                    (_, _) => frame.Continue = false, app.Dispatcher);
+                System.Windows.Threading.Dispatcher.PushFrame(frame);
+                bound.Stop();
+                Assert(monitor.State == HyperWhisper.SharedCore.PortablePttState.Idle,
+                    "a press that began before the field got focus lost its release");
             });
 
             // This injects real desktop input. Run on an interactive Windows
