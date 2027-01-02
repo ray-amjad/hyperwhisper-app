@@ -38,7 +38,7 @@ export function createWarmupRoute(checkLicense: WarmupLicenseCheck = checkWarmup
       const requestId = generateRequestId();
       const startTime = performance.now();
 
-      warmupLicenseChecks.track(Promise.resolve().then(async () => {
+      warmupLicenseChecks.track((async () => {
         try {
           const diagnostics = await checkLicense(c, licenseKey, clientIP);
           if (!diagnostics) return;
@@ -50,7 +50,7 @@ export function createWarmupRoute(checkLicense: WarmupLicenseCheck = checkWarmup
         } catch {
           // A warmup lookup must never affect its already-sent response.
         }
-      }));
+      })());
     }
 
     return c.body(null, 204);
