@@ -210,7 +210,7 @@ export default async function licenses({
     spent(await deduct(1), 1, 0);
     await ledger(0, "spent");
     (await request(credits, undefined, bearer(owner.key))).check(200, {
-      ...balance,
+      ...byHeader,
       credits: 0,
     });
   }
