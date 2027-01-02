@@ -25,6 +25,7 @@ const EXAMPLES: &[&str] = &[
     "windows-export.hwbackup.json",
     "linux-export.hwbackup.json",
     "vocab-only.hwbackup.json",
+    "protected-keys.hwbackup.json",
 ];
 
 fn example(name: &str) -> String {

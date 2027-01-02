@@ -7,7 +7,7 @@ This folder defines the universal backup format for HyperWhisper. macOS and Wind
 - **Schema file**: `hyperwhisper-backup.schema.json` (JSON Schema Draft 2020-12)
 - **Format**: Single `.hwbackup.json` plain JSON file
 - **Schema version**: `2` (version 1 = legacy macOS-only format)
-- **Examples**: `examples/` folder has sample exports from each platform
+- **Examples**: `examples/` folder has sample exports from each platform, and one with password-protected keys
 
 ## How It Works
 
@@ -15,7 +15,8 @@ Both platforms export to the same universal JSON format. On import, each platfor
 1. Detects the format (ZIP = legacy Windows `.hwbackup`, JSON with `version` = legacy macOS, JSON with `schemaVersion` = universal)
 2. Reads shared fields (modes, vocabulary, settings, API keys)
 3. Reads `platformExtensions.<thisPlatform>` for platform-specific fields
-4. Reads a foreign slice only under the rule below, and **preserves** every foreign slice for round-trip fidelity
+4. Reads `protectedKeys` on macOS only, with the user's password (see its section below)
+5. Reads a foreign slice only under the rule below, and **preserves** every foreign slice for round-trip fidelity
 
 **Shared fields** live at the top level of each object (mode, vocabulary, settings) and are portable between platforms. **Platform-specific fields** go into `platformExtensions.<platform>` at each level. When one platform imports another's backup, it reads the shared fields and its own slice, and writes every other platform's slice back out unchanged on the next export. See `examples/` for exact shapes.
 
@@ -408,6 +409,40 @@ Two known gaps, named rather than papered over:
   `CopyCategory` is a per-category ALLOWLIST, so an unknown key inside a known category and a whole
   unknown category are both dropped on import. Linux's top-level `platformExtensions` passthrough is
   unaffected. Fixing this was not in #288's scope.
+</important>
+
+<important if="you are touching protectedKeys, or API keys / the licence key in a backup">
+
+**`protectedKeys` is an optional top-level object that holds the API keys and the licence key,
+encrypted with a password.** The Mac app writes it, with the same shape in version 1 and version 2
+files, and then writes no `apiKeys` and no `licenseKey` member. When the user ticks no keys, or none
+is stored, the object is absent. Code: `app/macos/hyperwhisper/Managers/BackupKeyProtection.swift`.
+
+| Field | Value |
+|---|---|
+| `formatVersion` | `1` |
+| `contents` | what is inside, in this order: `apiKeys`, `licenseKey` (readable without the password, so an import sheet can offer them) |
+| `kdf` | `PBKDF2-HMAC-SHA256`, 32-byte key |
+| `iterations` | written as `600000`; a reader accepts `100000`–`5000000` and refuses anything else before it derives a key |
+| `salt` | 16 random bytes, base64 |
+| `cipher` | `AES-256-GCM` |
+| `nonce` | 12 random bytes, base64 |
+| `ciphertext` | encrypted bytes followed by the 16-byte tag, base64 |
+
+- **Plaintext**: a UTF-8 JSON object with the members named in `contents`: `apiKeys` (the flat object
+  described below) and `licenseKey` (a string).
+- **Password**: the UTF-8 bytes of its Unicode NFC form. The app asks for at least 8 characters.
+- **Additional authenticated data**: these lines joined by one `\n`, no newline at the end:
+  `hyperwhisper-backup-protected-keys`, `formatVersion`, `contents` joined by `,`, `kdf`,
+  `iterations`, `salt`, `cipher`, `nonce` (the last ones exactly as the file spells them).
+- **Fixed example**: `examples/protected-keys.hwbackup.json`, with made-up keys and the password
+  `Café-example-2027`. `BackupKeyProtectionTests.swift` opens it. A change that makes it stop opening
+  needs a new `formatVersion`.
+
+Who reads it: only the Mac app. Windows and Linux import every other section and show one sentence
+that the keys have to be added by hand (`settings.backup.import.protectedKeys`). They never keep the
+object for a later export. The Mac app still imports plain `apiKeys` / `licenseKey` from older files,
+and Windows and Linux still write plain `apiKeys` in their own exports.
 </important>
 
 <important if="you are adding or changing an API key provider">
