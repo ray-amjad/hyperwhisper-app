@@ -60,6 +60,14 @@ protocol LicenseNetworkServing {
     func replaceStoredLicenseKeyForImport(_ licenseKey: String) -> Bool
 }
 
+extension LicenseNetworkServing {
+    /// Keep a potentially cold Keychain read off the main actor during warmup.
+    /// This uses the same cached-or-lazy read as transcription, not a forced refresh.
+    func getStoredLicenseKeyOffMain() async -> String? {
+        getStoredLicenseKey()
+    }
+}
+
 /// Handles license validation network operations.
 /// Stateless service - returns LicenseValidationResult for LicenseManager to process.
 /// Falls back to cached status on network errors (7-day grace period).

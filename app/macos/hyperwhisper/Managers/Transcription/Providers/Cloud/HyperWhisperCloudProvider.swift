@@ -127,28 +127,67 @@ class HyperWhisperCloudProvider: TranscriptionProvider {
     // MARK: - Connection Pre-Warm
 
     private var lastWarmupAt: Date?
+    // Forced keepalives carry no key, so they cannot debounce the next hotkey check.
+    private var lastHotkeyWarmupAt: Date?
+    private var hotkeyWarmupPending = false
     private static let warmupMinInterval: TimeInterval = 60
+
+    private enum WarmupCredentialMode: Equatable {
+        case none
+        case optional
+    }
 
     /// Fires a HEAD /warmup to pre-establish the TLS/HTTP2 connection to Fly.
     /// Call on hotkey-down / recording-start paths when cloud is the active provider.
     /// Fire-and-forget — callers must not await this. Uses the same `session` as
     /// `transcribe(...)` so the pooled connection is reused for the subsequent POST.
+    @MainActor
     func prewarmConnection() {
+        guard !hotkeyWarmupPending else { return }
         if let last = lastWarmupAt, Date().timeIntervalSince(last) < Self.warmupMinInterval {
+            if let lastHotkey = lastHotkeyWarmupAt,
+               Date().timeIntervalSince(lastHotkey) < Self.warmupMinInterval {
+                return
+            }
+            sendWarmup(credentialMode: .optional)
             return
         }
-        sendWarmup()
+        sendWarmup(credentialMode: .optional)
     }
 
     /// Bypasses the 60s warmup debounce. Used by the foreground keepalive
     /// ticker, which fires on its own ~45s cadence and would otherwise be
     /// absorbed into the debounce and throttled back to 60s — defeating the
     /// purpose of ticking faster than `URLSession`'s pool-idle window.
+    @MainActor
     func prewarmConnectionForced() {
-        sendWarmup()
+        sendWarmup(credentialMode: .none)
     }
 
-    private func sendWarmup() {
+    @MainActor
+    private func sendWarmup(credentialMode: WarmupCredentialMode) {
+        guard credentialMode != .none else {
+            startWarmup(licenseKey: nil)
+            return
+        }
+
+        hotkeyWarmupPending = true
+        Task { @MainActor [weak self] in
+            guard let self else { return }
+            let licenseKey = await self.licenseManager.getActiveTranscriptionKeyForWarmup()
+            self.hotkeyWarmupPending = false
+            if let licenseKey {
+                self.lastHotkeyWarmupAt = Date()
+                self.startWarmup(licenseKey: licenseKey)
+            } else if credentialMode == .optional {
+                self.lastHotkeyWarmupAt = Date()
+                self.startWarmup(licenseKey: nil)
+            }
+        }
+    }
+
+    @MainActor
+    private func startWarmup(licenseKey: String?) {
         lastWarmupAt = Date()
 
         guard let url = URL(string: NetworkConfig.hyperwhisperCloudURL + "/warmup") else { return }
@@ -156,12 +195,18 @@ class HyperWhisperCloudProvider: TranscriptionProvider {
         req.httpMethod = "HEAD"
         req.timeoutInterval = 5
         HyperWhisperClientInfo.apply(to: &req)
+        if let licenseKey {
+            req.setValue("Bearer \(licenseKey)", forHTTPHeaderField: "Authorization")
+        }
 
         session.dataTask(with: req) { [weak self] _, response, error in
             if let error = error {
                 let nsError = error as NSError
                 // Failed attempt shouldn't burn the debounce window — clear so the next hotkey retries.
-                Task { @MainActor in self?.lastWarmupAt = nil }
+                Task { @MainActor in
+                    self?.lastWarmupAt = nil
+                    self?.lastHotkeyWarmupAt = nil
+                }
                 // A transport error (no server body), but an error description is
                 // free text: its domain and code are public, the description private (#1679).
                 AppLogger.network.debug("Cloud warmup failed · errorDomain=\(nsError.domain, privacy: .public) · errorCode=\(nsError.code, privacy: .public) · description=\(error.localizedDescription, privacy: .private)")

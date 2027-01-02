@@ -537,4 +537,16 @@ class LicenseManager: ObservableObject {
         }
         return (DeviceIdentifierGenerator.generate(), false)
     }
+
+    /// Returns only an active account key, using the same store read as
+    /// transcription while keeping a possible lazy Keychain read off-main.
+    func getActiveTranscriptionKeyForWarmup() async -> String? {
+        guard licenseStatus == .active,
+              let key = await networkService.getStoredLicenseKeyOffMain(),
+              !key.isEmpty,
+              licenseStatus == .active else {
+            return nil
+        }
+        return key
+    }
 }
