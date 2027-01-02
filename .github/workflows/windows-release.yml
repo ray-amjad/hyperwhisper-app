@@ -334,7 +334,7 @@ jobs:
       - name: Build installers
         working-directory: app/windows
         env:
-          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          SENTRY_AUTH_TOKEN: ${{ inputs.skip_upload != true && secrets.SENTRY_AUTH_TOKEN || '' }}
           SENTRY_ORG: ray-amjad
           SENTRY_PROJECT: hyperwhisper
           # Baked into the assembly via AssemblyMetadata (see HyperWhisper.csproj).
@@ -933,14 +933,18 @@ jobs:
         run: |
           set -euo pipefail
           printf '%s' "$TRIAL_CERTIFICATE" | openssl base64 -d -A > trial-cert.pem
-          openssl smime -encrypt -binary -aes256 -outform DER -in "app/windows-installers/HyperWhisper-${{ inputs.version }}-x64-Setup.exe" -out trial-build.enc trial-cert.pem
+          for arch in x64 arm64; do
+            openssl smime -encrypt -binary -aes256 -outform DER \
+              -in "app/windows-installers/HyperWhisper-${{ inputs.version }}-$arch-Setup.exe" \
+              -out "trial-build-$arch.enc" trial-cert.pem
+          done
 
       - name: Keep the encrypted trial build for one day
         if: ${{ inputs.skip_upload == true && inputs.trial_certificate != '' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: windows-trial
-          path: trial-build.enc
+          path: trial-build-*.enc
           if-no-files-found: error
           retention-days: 1
           compression-level: 0
@@ -963,7 +967,7 @@ jobs:
           | **Ed25519** | ``${{ steps.sign_x64.outputs.signature }}`` | ``${{ steps.sign_arm64.outputs.signature }}`` |
           | **Authenticode** | Valid | Valid |
           | **R2 Upload** | ${{ inputs.skip_upload == true && 'Skipped' || 'Done' }} | ${{ inputs.skip_upload == true && 'Skipped' || 'Done' }} |
-          | **Appcast** | Updated | Updated |
+          | **Appcast** | ${{ inputs.skip_upload == true && 'Skipped' || 'Updated' }} | ${{ inputs.skip_upload == true && 'Skipped' || 'Updated' }} |
           "@
 
           $summary | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Encoding utf8 -Append

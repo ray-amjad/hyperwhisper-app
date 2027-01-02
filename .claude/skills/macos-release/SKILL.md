@@ -128,17 +128,21 @@ gh workflow run macos-release.yml \
 ```
 
 Trial (build + sign + notarize, nothing published: no R2 upload, no appcast, no release PR,
-no GitHub release) — set `skip_upload=true`. To try the signed app by hand first, also pass
-your own certificate; the build comes back encrypted, as a run artifact kept for one day:
+no GitHub release, no Sentry symbols) — set `skip_upload=true`. To try the signed app by hand
+first, also pass your own certificate; the build comes back encrypted, as a run artifact kept
+for one day:
 
 ```bash
-openssl req -x509 -newkey rsa:3072 -nodes -keyout key.pem -out cert.pem -days 5 -subj /CN=trial
-gh workflow run macos-release.yml ... -f skip_upload=true -f trial_certificate="$(base64 -w0 < cert.pem)"
-gh run download <RUN_ID> -n macos-trial
-openssl smime -decrypt -binary -inform DER -in trial-build.enc -inkey key.pem -out trial.dmg
+T=$(mktemp -d)   # outside the checkout: key.pem must never be committed
+openssl req -x509 -newkey rsa:3072 -nodes -keyout "$T/key.pem" -out "$T/cert.pem" -days 5 -subj /CN=trial
+gh workflow run macos-release.yml -f version="X.Y.Z" -f build_number="NN" -f skip_upload=true \
+  -f trial_certificate="$(openssl base64 -A -in "$T/cert.pem")"
+gh run download <RUN_ID> -n macos-trial -D "$T"
+openssl smime -decrypt -binary -inform DER -in "$T/trial-build.enc" -inkey "$T/key.pem" -out "$T/trial.dmg"
 ```
 
-`windows-release.yml` takes the same two inputs; its artifact is `windows-trial` (x64 installer).
+`windows-release.yml` takes the same two inputs (and needs `release_notes`); its artifact is
+`windows-trial`, with `trial-build-x64.enc` and `trial-build-arm64.enc`.
 
 ### Step 6 — Monitor to completion
 

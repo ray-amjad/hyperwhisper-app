@@ -313,6 +313,7 @@ jobs:
       # 6b. Upload dSYMs to Sentry
       # ----------------------------------------------------------------
       - name: Upload dSYMs to Sentry
+        if: ${{ inputs.skip_upload != true }}
         env:
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
         run: |
