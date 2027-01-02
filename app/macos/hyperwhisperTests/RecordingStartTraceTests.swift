@@ -15,6 +15,19 @@ struct RecordingStartTraceTests {
 
     private let attempt = "11111111-2222-3333-4444-555555555555"
 
+    @Test func startRequestBreadcrumbDoesNotReadAuthorizationStatus() throws {
+        let breadcrumb = try ProductionSource.slice(
+            of: "app/macos/hyperwhisper/Managers/AudioRecording/RecordingFlow/RecordingTranscriptionFlow+StartRecording.swift",
+            from: "SentryService.addBreadcrumb(\n            message: \"Recording start requested\",",
+            to: "\n\n        var lastCheckpoint"
+        )
+
+        #expect(!breadcrumb.contains("currentAuthorizationStatusString"))
+        #expect(breadcrumb.contains("\"isRecording\":"))
+        #expect(breadcrumb.contains("\"trigger\":"))
+        #expect(breadcrumb.contains("\"attemptId\":"))
+    }
+
     private func makeTrace() -> RecordingStartTrace {
         RecordingStartTrace(attemptId: attempt, trigger: .shortcut)
     }

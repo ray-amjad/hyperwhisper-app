@@ -87,8 +87,7 @@ extension RecordingTranscriptionFlow {
                 // attempt, and the stop-flow breadcrumbs carry it throughout.
                 "isRecording": recordingLifecycle.isRecording,
                 "trigger": resolvedTrigger.rawValue,
-                "attemptId": attemptId,
-                "permissionStatus": permissionManager.currentAuthorizationStatusString()
+                "attemptId": attemptId
             ]
         )
 
