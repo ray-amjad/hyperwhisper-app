@@ -2168,6 +2168,9 @@ Að minnsta kosti einn hamur verður að vera til staðar.</value>
   <data name="settings.backup.import.section.modes" xml:space="preserve">
     <value>Stillingar</value>
   </data>
+  <data name="settings.backup.import.protectedKeys" xml:space="preserve">
+    <value>Lyklarnir í þessari skrá eru varðir með lykilorði og aðeins Mac-forritið getur opnað þá, svo bættu þeim við handvirkt.</value>
+  </data>
   <data name="settings.backup.import.section.settings" xml:space="preserve">
     <value>Stillingar</value>
   </data>

@@ -2168,6 +2168,9 @@ Saad selle hiljem uuesti alla laadida.</value>
   <data name="settings.backup.import.section.modes" xml:space="preserve">
     <value>Režiimid</value>
   </data>
+  <data name="settings.backup.import.protectedKeys" xml:space="preserve">
+    <value>Selle faili võtmed on parooliga kaitstud ja neid saab avada ainult Maci rakendus, seega lisa need käsitsi.</value>
+  </data>
   <data name="settings.backup.import.section.settings" xml:space="preserve">
     <value>Seaded</value>
   </data>

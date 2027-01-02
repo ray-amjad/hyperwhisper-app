@@ -26,7 +26,8 @@ public sealed record BackupContents(
     bool ContainsCredentials,
     bool ContainsLicenseKey,
     ImmutableArray<BackupModeContents> Modes,
-    int VocabularyCount);
+    int VocabularyCount,
+    bool ContainsProtectedKeys);
 
 public sealed record BackupExportSelection(
     bool IncludeSettings = true,

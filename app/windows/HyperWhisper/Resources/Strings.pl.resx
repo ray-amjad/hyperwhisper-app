@@ -2168,6 +2168,9 @@ Możesz pobrać go ponownie później.</value>
   <data name="settings.backup.import.section.modes" xml:space="preserve">
     <value>Tryby</value>
   </data>
+  <data name="settings.backup.import.protectedKeys" xml:space="preserve">
+    <value>Klucze w tym pliku są chronione hasłem i może je otworzyć tylko aplikacja na Maca, więc dodaj je ręcznie.</value>
+  </data>
   <data name="settings.backup.import.section.settings" xml:space="preserve">
     <value>Ustawienia</value>
   </data>

@@ -48,6 +48,14 @@ public class UniversalBackup
     [JsonPropertyName("licenseKey")]
     public string? LicenseKey { get; set; }
 
+    /// <summary>
+    /// The API keys and license key the Mac app seals with a password. Windows cannot
+    /// open them: an import only says so. Declared, so it never lands in
+    /// <see cref="Additional"/> and an export never repeats another file's keys.
+    /// </summary>
+    [JsonPropertyName("protectedKeys")]
+    public JsonElement? ProtectedKeys { get; set; }
+
     [JsonPropertyName("platformExtensions")]
     public Dictionary<string, JsonElement>? PlatformExtensions { get; set; }
 

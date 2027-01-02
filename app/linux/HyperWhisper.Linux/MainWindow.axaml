@@ -2083,6 +2083,7 @@
             <CheckBox x:Name="BackupImportVocabulary" Margin="0,0,0,4" IsChecked="{Binding ImportVocabulary}"
                       Content="{Binding Contents.VocabularyCount, Converter={StaticResource LocalizedFormatConverter}, ConverterParameter=settings.backup.import.section.vocabulary}"/>
             <CheckBox x:Name="BackupImportApiKeys" Margin="0,0,0,4" Content="{ReflectionBinding [settings.backup.import.section.apiKeys], Source={StaticResource Localization}}" IsChecked="{Binding ImportCredentials}" IsVisible="{Binding ContainsImportableCredentials}"/>
+            <TextBlock x:Name="BackupProtectedKeysText" Text="{ReflectionBinding [settings.backup.import.protectedKeys], Source={StaticResource Localization}}" Classes="rowSubtitle" Margin="0,0,0,4" IsVisible="{Binding ContainsProtectedKeys}"/>
             <CheckBox x:Name="BackupReplaceAllModes" Margin="0,0,0,4" Content="{ReflectionBinding [linux.ui.replace.all.modes.uncheck.to.merge.only.selected.modes], Source={StaticResource Localization}}" IsChecked="{Binding ReplaceAllModes}"/>
             <ItemsControl ItemsSource="{Binding ImportModeSelections}" IsVisible="{Binding ImportModes}"><ItemsControl.ItemTemplate><DataTemplate><CheckBox Content="{Binding Name}" IsChecked="{Binding IsSelected}" Margin="20,2,0,2"/></DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
             <StackPanel Margin="20,6,0,0">

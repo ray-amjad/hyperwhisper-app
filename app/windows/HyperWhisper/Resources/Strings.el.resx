@@ -2168,6 +2168,9 @@
   <data name="settings.backup.import.section.modes" xml:space="preserve">
     <value>Λειτουργίες</value>
   </data>
+  <data name="settings.backup.import.protectedKeys" xml:space="preserve">
+    <value>Τα κλειδιά σε αυτό το αρχείο προστατεύονται με κωδικό πρόσβασης και μόνο η εφαρμογή για Mac μπορεί να τα ανοίξει, οπότε προσθέστε τα με το χέρι.</value>
+  </data>
   <data name="settings.backup.import.section.settings" xml:space="preserve">
     <value>Ρυθμίσεις</value>
   </data>

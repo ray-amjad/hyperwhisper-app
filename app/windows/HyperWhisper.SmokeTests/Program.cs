@@ -24025,6 +24025,40 @@ internal static class Program
             Run("backup: a settings-only Import Selected never enters the database step — issue #1614", () =>
                 AssertSettingsOnlyImportSkipsTheDatabaseStep());
 
+            // Keys the Mac app protected with a password: the rest of the file is offered,
+            // the page says the keys are protected, and an export never repeats them.
+            Run("backup: password-protected keys are reported and never exported again", () =>
+            {
+                var settings = SettingsService.Instance;
+                var unknownRootBefore = settings.BackupUnknownRootKeys;
+                var path = Path.Combine(Path.GetTempPath(), $"protected-keys-{Guid.NewGuid():N}.hwbackup.json");
+                const string Backup = """
+                    {"schemaVersion":2,"exportDate":"2027-01-02T00:00:00Z","appVersion":"1.0","platform":"macos",
+                     "settings":{"textOutput":{"removeFillerWords":true}},"modes":[],"vocabulary":[],
+                     "protectedKeys":{"formatVersion":1,"contents":["apiKeys"]}}
+                    """;
+                try
+                {
+                    File.WriteAllText(path, Backup);
+                    var contents = BackupService.Instance.Inspect(path);
+                    Assert(contents.IsSuccess, $"the file was refused: {contents.Error}");
+                    Assert(contents.Value is { HasProtectedKeys: true, HasApiKeys: false, HasSettings: true, HasModes: true, HasVocabulary: true },
+                        "the sections were not reported");
+
+                    UniversalBackupMapper.CaptureUnknownRootKeys(JsonSerializer.Deserialize<UniversalBackup>(Backup)!, settings);
+                    Assert(settings.BackupUnknownRootKeys is null, "the protected keys were kept for the next export");
+
+                    // What an app version without the property kept.
+                    settings.BackupUnknownRootKeys = """{"protectedKeys":{"formatVersion":1}}""";
+                    Assert(UniversalBackupMapper.ReadUnknownRootKeys(settings) is null, "older kept keys would be exported");
+                }
+                finally
+                {
+                    settings.BackupUnknownRootKeys = unknownRootBefore;
+                    try { File.Delete(path); } catch { }
+                }
+            });
+
             Run("settings: an info notice is given the whole column, so it wraps — issues #503, #508", () =>
             {
                 // A horizontal StackPanel measures its children with infinite available

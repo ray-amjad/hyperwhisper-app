@@ -2168,6 +2168,9 @@ Pozneje ga lahko znova prenesete.</value>
   <data name="settings.backup.import.section.modes" xml:space="preserve">
     <value>Načini</value>
   </data>
+  <data name="settings.backup.import.protectedKeys" xml:space="preserve">
+    <value>Ključi v tej datoteki so zaščiteni z geslom in jih lahko odpre samo aplikacija za Mac, zato jih dodajte ročno.</value>
+  </data>
   <data name="settings.backup.import.section.settings" xml:space="preserve">
     <value>Nastavitve</value>
   </data>

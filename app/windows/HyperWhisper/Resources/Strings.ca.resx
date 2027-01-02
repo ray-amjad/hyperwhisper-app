@@ -2168,6 +2168,9 @@ El podreu tornar a descarregar més endavant.</value>
   <data name="settings.backup.import.section.modes" xml:space="preserve">
     <value>Modes</value>
   </data>
+  <data name="settings.backup.import.protectedKeys" xml:space="preserve">
+    <value>Les claus d'aquest fitxer estan protegides amb una contrasenya i només l'app per a Mac les pot obrir, així que afegeix-les a mà.</value>
+  </data>
   <data name="settings.backup.import.section.settings" xml:space="preserve">
     <value>Configuració</value>
   </data>

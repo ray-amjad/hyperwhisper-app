@@ -2167,6 +2167,9 @@ Bạn có thể tải lại sau.</value>
   <data name="settings.backup.import.section.modes" xml:space="preserve">
     <value>Chế độ</value>
   </data>
+  <data name="settings.backup.import.protectedKeys" xml:space="preserve">
+    <value>Các khóa trong tệp này được bảo vệ bằng mật khẩu và chỉ ứng dụng Mac mới mở được, vì vậy hãy thêm chúng theo cách thủ công.</value>
+  </data>
   <data name="settings.backup.import.section.settings" xml:space="preserve">
     <value>Cài đặt</value>
   </data>

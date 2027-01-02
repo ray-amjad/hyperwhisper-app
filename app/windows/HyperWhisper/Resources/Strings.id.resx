@@ -2168,6 +2168,9 @@ Anda dapat mengunduhnya lagi nanti.</value>
   <data name="settings.backup.import.section.modes" xml:space="preserve">
     <value>Mode</value>
   </data>
+  <data name="settings.backup.import.protectedKeys" xml:space="preserve">
+    <value>Kunci dalam file ini dilindungi dengan kata sandi dan hanya aplikasi Mac yang dapat membukanya, jadi tambahkan secara manual.</value>
+  </data>
   <data name="settings.backup.import.section.settings" xml:space="preserve">
     <value>Pengaturan</value>
   </data>

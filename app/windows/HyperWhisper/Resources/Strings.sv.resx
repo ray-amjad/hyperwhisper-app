@@ -2168,6 +2168,9 @@ Du kan ladda ner modellen igen senare.</value>
   <data name="settings.backup.import.section.modes" xml:space="preserve">
     <value>Lägen</value>
   </data>
+  <data name="settings.backup.import.protectedKeys" xml:space="preserve">
+    <value>Nycklarna i den här filen är skyddade med ett lösenord och bara Mac-appen kan öppna dem, så lägg till dem för hand.</value>
+  </data>
   <data name="settings.backup.import.section.settings" xml:space="preserve">
     <value>Inställningar</value>
   </data>
