@@ -30,6 +30,9 @@ jobs:
     env:
       DOTNET_CLI_TELEMETRY_OPTOUT: "1"
       DOTNET_NOLOGO: "1"
+      # The build server ends after a long idle time, as during the coverage step. A build that
+      # reached it at that moment ended with exit code 1 and no output.
+      DOTNET_CLI_USE_MSBUILD_SERVER: "0"
       NUGET_XMLDOC_MODE: skip
       # Portable .NET harnesses call the UniFFI bridge directly. The native
       # core is staged here before those harnesses run.
