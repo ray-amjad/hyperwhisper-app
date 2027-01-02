@@ -127,8 +127,18 @@ gh workflow run macos-release.yml \
   -f skip_upload=false
 ```
 
-Dry-run (build + sign + notarize, but no R2 upload and no appcast push) — set
-`skip_upload=true`. Useful to validate a green build without shipping.
+Trial (build + sign + notarize, nothing published: no R2 upload, no appcast, no release PR,
+no GitHub release) — set `skip_upload=true`. To try the signed app by hand first, also pass
+your own certificate; the build comes back encrypted, as a run artifact kept for one day:
+
+```bash
+openssl req -x509 -newkey rsa:3072 -nodes -keyout key.pem -out cert.pem -days 5 -subj /CN=trial
+gh workflow run macos-release.yml ... -f skip_upload=true -f trial_certificate="$(base64 -w0 < cert.pem)"
+gh run download <RUN_ID> -n macos-trial
+openssl smime -decrypt -binary -inform DER -in trial-build.enc -inkey key.pem -out trial.dmg
+```
+
+`windows-release.yml` takes the same two inputs; its artifact is `windows-trial` (x64 installer).
 
 ### Step 6 — Monitor to completion
 

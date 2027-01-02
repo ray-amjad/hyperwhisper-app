@@ -16,10 +16,14 @@ on:
         required: false
         type: string
       skip_upload:
-        description: "Skip R2 upload (for testing)"
+        description: "Trial: build and sign only. Publishes nothing."
         required: false
         type: boolean
         default: false
+      trial_certificate:
+        description: "Base64 of a PEM certificate. With skip_upload, the signed build is encrypted to it and kept as a run artifact for one day."
+        required: false
+        type: string
 
 permissions:
   contents: write
@@ -915,6 +919,31 @@ jobs:
         if: ${{ inputs.skip_upload != true }}
         working-directory: nextjs
         run: node scripts/check-appcast-live.js --platform windows --version "${{ inputs.version }}"
+
+      # ----------------------------------------------------------------
+      # Trial: hand over the signed build without releasing it
+      # ----------------------------------------------------------------
+      # Run artifacts of a public repository are public, so the build is
+      # encrypted to the certificate of whoever asked for the trial.
+      - name: Encrypt the trial build
+        if: ${{ inputs.skip_upload == true && inputs.trial_certificate != '' }}
+        shell: bash
+        env:
+          TRIAL_CERTIFICATE: ${{ inputs.trial_certificate }}
+        run: |
+          set -euo pipefail
+          printf '%s' "$TRIAL_CERTIFICATE" | openssl base64 -d -A > trial-cert.pem
+          openssl smime -encrypt -binary -aes256 -outform DER -in "app/windows-installers/HyperWhisper-${{ inputs.version }}-x64-Setup.exe" -out trial-build.enc trial-cert.pem
+
+      - name: Keep the encrypted trial build for one day
+        if: ${{ inputs.skip_upload == true && inputs.trial_certificate != '' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: windows-trial
+          path: trial-build.enc
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
 
       # ----------------------------------------------------------------
       # 16. Summary
