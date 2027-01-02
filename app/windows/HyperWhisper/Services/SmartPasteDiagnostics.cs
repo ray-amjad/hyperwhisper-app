@@ -39,6 +39,12 @@ public enum PasteOutcome
     TargetLost,
 
     /// <summary>
+    /// The captured app runs, but Windows did not bring it to the front, so the
+    /// transcript stayed on the clipboard. Not a fault this app can fix.
+    /// </summary>
+    TargetNotFrontmost,
+
+    /// <summary>
     /// The focus is on a button, a list or another element that takes no text, so the
     /// transcript stayed on the clipboard. Normal use, not a fault.
     /// </summary>
@@ -165,6 +171,7 @@ internal static class SmartPasteDiagnostics
         PasteOutcome.ClipboardSetFailed => "clipboard_set_failed",
         PasteOutcome.NoTargetWindow => "no_target_window",
         PasteOutcome.TargetLost => "target_lost",
+        PasteOutcome.TargetNotFrontmost => "target_not_frontmost",
         PasteOutcome.NoFocusedField => "no_focused_field",
         PasteOutcome.SecureFieldSkipped => "secure_field_skipped",
         PasteOutcome.KeystrokeFailed => "keystroke_failed",
@@ -181,6 +188,7 @@ internal static class SmartPasteDiagnostics
     /// <see cref="PasteOutcome.SecureFieldSkipped"/> stays out on purpose: it is
     /// normal (the user is typing a password), it leaves the transcript on the
     /// clipboard, and it is frequent enough to flood the issue stream.
+    /// <see cref="PasteOutcome.TargetNotFrontmost"/> stays out too, as on macOS.
     /// </summary>
     internal static bool IsReportable(PasteOutcome outcome) => outcome switch
     {

@@ -567,6 +567,10 @@ public class SmartPasteService : IDisposable, PlatformContracts.ITextInjectionSe
         attempt.FocusReady = focus.Ready;
         attempt.FocusWaitMs = focus.WaitedMs;
 
+        // Before the field looks: they would describe the field of the app in front.
+        if (RefusalForTargetNow(attempt) is { } refusedAfterFocus)
+            return refusedAfterFocus;
+
         var isRemoteDesktop = PasteTargetRules.IsRemoteDesktop(processName);
         var firstLook = DetectFocusedField();
         if (firstLook.IsPassword)
@@ -606,9 +610,9 @@ public class SmartPasteService : IDisposable, PlatformContracts.ITextInjectionSe
             }
         }
 
-        // The focus wait and the UIA probes take long enough for the window to close.
-        if (!CapturedWindowIsLive())
-            return RefuseLostTarget(attempt);
+        // The UIA probes take long enough for the window to close or go behind another app.
+        if (RefusalForTargetNow(attempt) is { } refusedBeforePaste)
+            return refusedBeforePaste;
 
         // Step 6: Simulate Ctrl+V to paste
         try
@@ -677,6 +681,39 @@ public class SmartPasteService : IDisposable, PlatformContracts.ITextInjectionSe
         LoggingService.Info("SmartPasteService: Captured window closed; pasting into the same app's front window");
         CaptureTarget(foreground);
         return true;
+    }
+
+    /// <summary>
+    /// Whether the captured app is the one that Ctrl+V would reach. Windows can refuse to
+    /// bring a window forward and reports nothing, so the paste asks. Another window of the
+    /// same process counts, as on macOS, unless that process hosts windows of several apps.
+    /// Nothing in front is a no too.
+    /// </summary>
+    private bool CapturedAppIsInFront()
+    {
+        var foreground = ForegroundWindow();
+        if (foreground == _previousForegroundWindow) return true;
+        return foreground != IntPtr.Zero &&
+               _previousProcessId != 0 &&
+               WindowOwner(foreground).ProcessId == _previousProcessId &&
+               ProcessIdentity(_previousProcessId) is { } process &&
+               !SharedWindowHostProcessNames.Contains(process.Name);
+    }
+
+    /// <summary>
+    /// The result of refusing the paste, or null when the target is there and in front.
+    /// No extra wait for a slow target: this runs on the thread of the keyboard hooks, and
+    /// <see cref="WaitForFocusReady"/> has waited already.
+    /// </summary>
+    private SmartPasteResult? RefusalForTargetNow(PasteAttempt attempt)
+    {
+        if (!CapturedWindowIsLive()) return RefuseLostTarget(attempt);
+        if (CapturedAppIsInFront()) return null;
+
+        LoggingService.Warn("SmartPasteService: Target did not come to the front, not pasting; text is in clipboard only");
+        _clipboard.WithholdRestore();
+        ReportSmartPasteOutcome(PasteOutcome.TargetNotFrontmost, attempt);
+        return SmartPasteResult.CopiedToClipboard;
     }
 
     private SmartPasteResult RefuseLostTarget(PasteAttempt attempt)
@@ -870,7 +907,7 @@ public class SmartPasteService : IDisposable, PlatformContracts.ITextInjectionSe
             waited += pollIntervalMs;
         }
 
-        LoggingService.Debug($"SmartPasteService: Focus wait timed out after {maxWaitMs}ms, proceeding with paste");
+        LoggingService.Debug($"SmartPasteService: Focus wait timed out after {maxWaitMs}ms");
         return new FocusWaitResult(Ready: false, WaitedMs: waited);
     }
 

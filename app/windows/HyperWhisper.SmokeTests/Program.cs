@@ -2215,6 +2215,8 @@ internal static class Program
                 Assert(SmartPasteDiagnostics.IsReportable(PasteOutcome.NoTargetWindow), "missing target window is not reported");
                 Assert(SmartPasteDiagnostics.IsReportable(PasteOutcome.TargetLost), "lost target window is not reported");
                 Assert(SmartPasteDiagnostics.Slug(PasteOutcome.TargetLost) == "target_lost", "the slug must match macOS");
+                Assert(!SmartPasteDiagnostics.IsReportable(PasteOutcome.TargetNotFrontmost), "a target behind another app floods the issue stream");
+                Assert(SmartPasteDiagnostics.Slug(PasteOutcome.TargetNotFrontmost) == "target_not_frontmost", "the slug must match macOS");
                 Assert(SmartPasteDiagnostics.IsReportable(PasteOutcome.KeystrokeFailed), "keystroke failure is not reported");
 
                 // Only a fault this app can cause is an error. Everything the
@@ -27377,13 +27379,13 @@ internal static class Program
                     return result;
                 }
 
-                void AssertRefused(SmartPasteService paste, string why)
+                void AssertRefused(SmartPasteService paste, string why, PasteOutcome expected = PasteOutcome.TargetLost)
                 {
                     var result = Deliver(paste, "Meant for a closed window. ");
                     Assert(pastes == 0, $"{why}: Ctrl+V was sent to another app");
                     Assert(result == SmartPasteResult.CopiedToClipboard, $"{why}: expected Copied, got {result}");
-                    Assert(paste.LastSmartPasteOutcome == PasteOutcome.TargetLost,
-                        $"{why}: expected TargetLost, got {paste.LastSmartPasteOutcome}");
+                    Assert(paste.LastSmartPasteOutcome == expected,
+                        $"{why}: expected {expected}, got {paste.LastSmartPasteOutcome}");
                     Assert(!paste.HasPendingClipboardRestore, $"{why}: a restore would wipe the transcript");
                     Assert(Clip() == "Meant for a closed window. ", $"{why}: the clipboard holds '{Clip()}'");
                 }
@@ -27469,10 +27471,48 @@ internal static class Program
                     using (var paste = Record("user clipboard"))
                     {
                         var checks = 0;
-                        // 1: diagnostics, 2: before the focus restore, 3: before Ctrl+V.
+                        // 1: diagnostics, 2: before the focus restore, 3: after it.
                         paste.WindowExists = _ => ++checks < 3;
                         foreground = other;
                         AssertRefused(paste, "window closed during the focus wait");
+                    }
+
+                    // The target still runs, but Windows did not bring it to the front.
+                    foreach (var (why, front) in new[]
+                    {
+                        ("target behind another app", other),
+                        ("target not in front, nothing in front", IntPtr.Zero),
+                    })
+                    {
+                        using var paste = Record("user clipboard");
+                        foreground = front;
+                        AssertRefused(paste, why, PasteOutcome.TargetNotFrontmost);
+                    }
+
+                    // Another app comes to the front after the focus restore.
+                    using (var paste = Record("user clipboard"))
+                    {
+                        var looks = 0;
+                        paste.ForegroundWindow = () => ++looks < 2 ? target : other;
+                        AssertRefused(paste, "another app in front right before Ctrl+V", PasteOutcome.TargetNotFrontmost);
+                        Assert(looks == 2, $"expected one look after the focus restore and one before Ctrl+V, got {looks}");
+                    }
+
+                    // A dialog of the target app is still the target app ...
+                    using (var paste = Record("user clipboard"))
+                    {
+                        windows[other] = (12, 1);
+                        foreground = other;
+                        AssertPasted(paste, "another window of the same app in front");
+                    }
+
+                    // ... but one process can host the windows of several apps.
+                    using (var paste = Record("user clipboard"))
+                    {
+                        windows[other] = (12, 1);
+                        foreground = other;
+                        identity = ("ApplicationFrameHost", DateTime.UtcNow.AddHours(-1));
+                        AssertRefused(paste, "another Store app in front", PasteOutcome.TargetNotFrontmost);
                     }
                 }
                 finally
