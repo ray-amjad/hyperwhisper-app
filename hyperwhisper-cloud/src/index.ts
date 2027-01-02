@@ -6,6 +6,7 @@ import { Hono } from 'hono';
 import { cors } from 'hono/cors';
 import { websocket } from 'hono/bun';
 import { transcribeRoute } from './routes/transcribe';
+import { warmupRoute } from './routes/warmup';
 import { postProcessRoute } from './routes/post-process';
 import { usageRoute } from './routes/usage';
 import { licenseCacheInvalidateRoute } from './routes/internal-license-cache';
@@ -58,16 +59,12 @@ app.get('/health', (c) => {
   });
 });
 
-// Warmup endpoint - clients hit this on hotkey-down to pre-establish
-// the TLS/HTTP2 connection before the /transcribe POST.
-app.get('/warmup', (c) => {
-  c.header('Cache-Control', 'no-store');
-  return c.body(null, 204);
-});
+// Clients warm the connection on hotkey-down; keyed lookups continue in the background.
+app.on(['GET', 'HEAD'], '/warmup', warmupRoute);
 
-// Every key-accepting route runs the per-IP rate limit (`ipRateLimit`, 120/min)
-// before it parses a body or looks up a key. The per-key limits run inside each
-// route, after auth (middleware/rate-limit.ts, #2010).
+// Every foreground key-accepting route runs the per-IP rate limit (`ipRateLimit`,
+// 120/min) before it parses a body or looks up a key. Warmup counts that same
+// bucket in its tracked background task. Per-key limits run after auth.
 //
 // Only `trackInFlightRequests` runs before it, on `/transcribe` and
 // `/post-process`: it counts them so a deploy's SIGTERM waits for them (and

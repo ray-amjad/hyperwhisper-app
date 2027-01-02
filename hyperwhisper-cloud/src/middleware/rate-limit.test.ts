@@ -240,7 +240,7 @@ describe('per-IP limit (120/min, before auth)', () => {
     expect(await expectRateLimited(await send(anonymousRequest('usage', ip)))).toBe(15);
   });
 
-  test('the health, warmup and CORS preflight paths are never counted', async () => {
+  test('health, keyless warmup and CORS preflight paths are never counted', async () => {
     await send(new Request('http://transcribe.test/health'));
     await send(new Request('http://transcribe.test/warmup'));
     await send(new Request('http://transcribe.test/transcribe', {

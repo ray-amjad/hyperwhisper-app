@@ -29,7 +29,7 @@ All endpoints are served from `transcribe-prod-v2.hyperwhisper.com` (production)
 | Method | Path | Purpose | Source |
 |---|---|---|---|
 | `GET` | `/health` | Fly.io health probe | `src/index.ts` |
-| `GET` | `/warmup` | Pre-warm TLS/HTTP2 on hotkey-down (no-op 204) | `src/index.ts` |
+| `GET` / `HEAD` | `/warmup` | Pre-warm TLS/HTTP2 on hotkey-down; a bearer key starts a background licence check (204) | `src/routes/warmup.ts` |
 | `POST` | `/transcribe` | Audio → text via Deepgram / Groq / ElevenLabs / SpaceXAI Grok | `src/routes/transcribe.ts` |
 | `POST` | `/post-process` | Text cleanup via Cerebras / Groq / Anthropic / SpaceXAI | `src/routes/post-process.ts` |
 | `GET` | `/usage` | Query credit balance and daily quota | `src/routes/usage.ts` |
