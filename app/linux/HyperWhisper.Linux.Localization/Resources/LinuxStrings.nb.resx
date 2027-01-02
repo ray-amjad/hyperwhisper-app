@@ -57,6 +57,32 @@
   <data name="linux.modes.provider.manageInLibrary" xml:space="preserve">
     <value>Administrer i biblioteket →</value>
   </data>
+  <data name="linux.models.delete.inUse.title" xml:space="preserve">
+    <value>Kan ikke slette modell</value>
+  </data>
+  <data name="linux.models.delete.inUse.voice" xml:space="preserve">
+    <value>Denne modellen kan ikke slettes fordi den brukes av:
+
+{0}
+
+Oppdater disse modusene til å bruke en annen modell før du sletter.</value>
+  </data>
+  <data name="linux.models.delete.inUse.cleanup" xml:space="preserve">
+    <value>Denne lokale modellen brukes for øyeblikket til etterbehandling av:
+
+{0}
+
+Rediger disse modusene for å velge en annen modell før du fjerner den.</value>
+  </data>
+  <data name="linux.models.delete.inUse.localApi" xml:space="preserve">
+    <value>En Local API-forespørsel bruker denne modellen akkurat nå. Prøv igjen når den er ferdig.</value>
+  </data>
+  <data name="linux.models.delete.inUse.mode" xml:space="preserve">
+    <value>• {0}</value>
+  </data>
+  <data name="linux.models.delete.inUse.unnamed" xml:space="preserve">
+    <value>Ukjent</value>
+  </data>
   <data name="linux.modes.provider.needsKey" xml:space="preserve">
     <value>{0} trenger en fungerende nøkkel.</value>
   </data>

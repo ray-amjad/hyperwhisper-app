@@ -57,6 +57,32 @@
   <data name="linux.modes.provider.manageInLibrary" xml:space="preserve">
     <value>Gestisci nella libreria →</value>
   </data>
+  <data name="linux.models.delete.inUse.title" xml:space="preserve">
+    <value>Impossibile Eliminare il Modello</value>
+  </data>
+  <data name="linux.models.delete.inUse.voice" xml:space="preserve">
+    <value>Questo modello non può essere eliminato perché è usato da:
+
+{0}
+
+Aggiorna queste modalità per usare un modello diverso prima di eliminarlo.</value>
+  </data>
+  <data name="linux.models.delete.inUse.cleanup" xml:space="preserve">
+    <value>Questo modello locale è attualmente utilizzato per la post-elaborazione da:
+
+{0}
+
+Modifica queste modalità per selezionare un modello diverso prima di rimuoverlo.</value>
+  </data>
+  <data name="linux.models.delete.inUse.localApi" xml:space="preserve">
+    <value>Una richiesta della Local API sta usando questo modello in questo momento. Riprova quando termina.</value>
+  </data>
+  <data name="linux.models.delete.inUse.mode" xml:space="preserve">
+    <value>• {0}</value>
+  </data>
+  <data name="linux.models.delete.inUse.unnamed" xml:space="preserve">
+    <value>Sconosciuto</value>
+  </data>
   <data name="linux.modes.provider.needsKey" xml:space="preserve">
     <value>{0} richiede una chiave valida.</value>
   </data>

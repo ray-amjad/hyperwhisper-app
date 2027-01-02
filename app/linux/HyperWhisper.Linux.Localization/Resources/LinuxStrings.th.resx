@@ -57,6 +57,32 @@
   <data name="linux.modes.provider.manageInLibrary" xml:space="preserve">
     <value>จัดการในคลัง →</value>
   </data>
+  <data name="linux.models.delete.inUse.title" xml:space="preserve">
+    <value>ไม่สามารถลบโมเดล</value>
+  </data>
+  <data name="linux.models.delete.inUse.voice" xml:space="preserve">
+    <value>ไม่สามารถลบโมเดลนี้ได้เนื่องจากมีการใช้งานโดย:
+
+{0}
+
+อัปเดตโหมดเหล่านี้ให้ใช้โมเดลอื่นก่อนลบ</value>
+  </data>
+  <data name="linux.models.delete.inUse.cleanup" xml:space="preserve">
+    <value>โมเดลท้องถิ่นนี้กำลังถูกใช้สำหรับการประมวลผลภายหลังโดย:
+
+{0}
+
+แก้ไขโหมดเหล่านั้นเพื่อเลือกโมเดลอื่นก่อนนำออก</value>
+  </data>
+  <data name="linux.models.delete.inUse.localApi" xml:space="preserve">
+    <value>คำขอ Local API กำลังใช้โมเดลนี้อยู่ ลองอีกครั้งเมื่อคำขอเสร็จสิ้น</value>
+  </data>
+  <data name="linux.models.delete.inUse.mode" xml:space="preserve">
+    <value>• {0}</value>
+  </data>
+  <data name="linux.models.delete.inUse.unnamed" xml:space="preserve">
+    <value>ไม่รู้จัก</value>
+  </data>
   <data name="linux.modes.provider.needsKey" xml:space="preserve">
     <value>{0} ต้องการคีย์ที่ใช้งานได้</value>
   </data>

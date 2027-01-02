@@ -57,6 +57,32 @@
   <data name="linux.modes.provider.manageInLibrary" xml:space="preserve">
     <value>Quản lý trong Thư viện →</value>
   </data>
+  <data name="linux.models.delete.inUse.title" xml:space="preserve">
+    <value>Không thể Xóa Mô hình</value>
+  </data>
+  <data name="linux.models.delete.inUse.voice" xml:space="preserve">
+    <value>Không thể xóa mô hình này vì nó đang được sử dụng bởi:
+
+{0}
+
+Cập nhật các chế độ này để sử dụng mô hình khác trước khi xóa.</value>
+  </data>
+  <data name="linux.models.delete.inUse.cleanup" xml:space="preserve">
+    <value>Mô hình cục bộ này hiện đang được sử dụng cho hậu xử lý bởi:
+
+{0}
+
+Chỉnh sửa các chế độ đó để chọn mô hình khác trước khi xóa.</value>
+  </data>
+  <data name="linux.models.delete.inUse.localApi" xml:space="preserve">
+    <value>Một yêu cầu Local API đang sử dụng mô hình này. Hãy thử lại khi yêu cầu hoàn tất.</value>
+  </data>
+  <data name="linux.models.delete.inUse.mode" xml:space="preserve">
+    <value>• {0}</value>
+  </data>
+  <data name="linux.models.delete.inUse.unnamed" xml:space="preserve">
+    <value>Không xác định</value>
+  </data>
   <data name="linux.modes.provider.needsKey" xml:space="preserve">
     <value>{0} cần một khóa hoạt động.</value>
   </data>

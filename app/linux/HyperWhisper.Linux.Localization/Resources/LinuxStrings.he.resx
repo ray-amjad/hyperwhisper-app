@@ -57,6 +57,32 @@
   <data name="linux.modes.provider.manageInLibrary" xml:space="preserve">
     <value>נהל בספרייה →</value>
   </data>
+  <data name="linux.models.delete.inUse.title" xml:space="preserve">
+    <value>לא ניתן למחוק מודל</value>
+  </data>
+  <data name="linux.models.delete.inUse.voice" xml:space="preserve">
+    <value>לא ניתן למחוק מודל זה כיוון שהוא בשימוש על ידי:
+
+{0}
+
+עדכן את המצבים האלה לשימוש במודל אחר לפני המחיקה.</value>
+  </data>
+  <data name="linux.models.delete.inUse.cleanup" xml:space="preserve">
+    <value>מודל מקומי זה נמצא כעת בשימוש לעיבוד מאוחר על ידי:
+
+{0}
+
+ערוך את המצבים האלה כדי לבחור מודל שונה לפני הסרתו.</value>
+  </data>
+  <data name="linux.models.delete.inUse.localApi" xml:space="preserve">
+    <value>בקשת Local API משתמשת במודל הזה כרגע. נסו שוב כשהיא תסתיים.</value>
+  </data>
+  <data name="linux.models.delete.inUse.mode" xml:space="preserve">
+    <value>• {0}</value>
+  </data>
+  <data name="linux.models.delete.inUse.unnamed" xml:space="preserve">
+    <value>לא ידוע</value>
+  </data>
   <data name="linux.modes.provider.needsKey" xml:space="preserve">
     <value>ל-{0} דרוש מפתח פעיל.</value>
   </data>

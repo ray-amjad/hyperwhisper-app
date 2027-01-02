@@ -52,6 +52,7 @@ public partial class MainWindow : Window
     private readonly LinuxPostProcessingRouter _postProcessingRouter;
     private readonly PortableSettingsService _settings;
     private readonly PortableModelManager _modelManager;
+    private readonly LocalApiInFlightModes _localApiInFlightModes = new();
     private readonly LinuxOnboardingModeReadiness _onboardingReadiness;
     private readonly HttpClient _modelHttp = new();
     private readonly PortableCloudAccountService _cloudAccount;
@@ -737,36 +738,23 @@ public partial class MainWindow : Window
     private async void OnModelRowDelete(object? sender, RoutedEventArgs e)
     {
         if (SelectModelRow(sender) is not { } row || _viewModel.Models is not { } models) return;
-        if (ModeUsingModel(row) is { } modeName)
-        {
-            await ConfirmWindow.ShowNoticeAsync(this,
-                L("linux.models.delete.inUse.title"),
-                LF("linux.models.delete.inUse.message", row.DisplayName, modeName));
-            return;
-        }
+        if (await ShowModelInUseAsync(row)) return;
         var confirmed = await ConfirmWindow.ShowAsync(this,
             L("settings.models.delete.confirm.title"),
             LF("settings.models.delete.confirm.message", row.DisplayName));
         if (!confirmed) return;
+        // Again, as macOS does: a Local API call can have started using the model meanwhile.
+        if (await ShowModelInUseAsync(row)) return;
         if (models.DeleteCommand.CanExecute(null)) models.DeleteCommand.Execute(null);
     }
 
-    /// <summary>The name of the first mode whose transcription model is this row, if any.</summary>
-    private string? ModeUsingModel(ManagedModelViewModel row)
+    /// <summary>Shows macOS's "Cannot Delete Model" alert when something uses the model.</summary>
+    private async Task<bool> ShowModelInUseAsync(ManagedModelViewModel row)
     {
-        // ModelId, not Id: Id is Capability.Key, a composite library key that never equals the
-        // catalog id a mode stores, so the guard silently matched nothing.
-        var id = string.IsNullOrEmpty(row.ModelId) ? row.Model?.Id : row.ModelId;
-        if (string.IsNullOrEmpty(id)) return null;
-        foreach (var mode in _viewModel.Modes.Items)
-        {
-            var used = mode.ProviderType == "cloud"
-                ? mode.CloudTranscriptionModel
-                : mode.LocalEngine == "parakeet" ? mode.LocalParakeetModel : mode.ModelType ?? mode.Model;
-            if (string.Equals(used, id, StringComparison.OrdinalIgnoreCase)) return mode.Name;
-            if (string.Equals(mode.LocalPostProcessingModel, id, StringComparison.OrdinalIgnoreCase)) return mode.Name;
-        }
-        return null;
+        if (row.Model is not { } model || LinuxModelInUse.Message(model, _viewModel.Modes.Items,
+                _localApiInFlightModes.Current, _platformServices.Paths.ModelsDirectory, L) is not { } message) return false;
+        await ConfirmWindow.ShowNoticeAsync(this, L("linux.models.delete.inUse.title"), message);
+        return true;
     }
 
     private void NavigateFromModel(string page)
@@ -1789,7 +1777,7 @@ public partial class MainWindow : Window
             _platformServices.PrivateFiles,
             _platformServices.Paths,
             AppVersion,
-            new LinuxLocalApiPostProcessor(_postProcessingRouter, modes),
+            new LinuxLocalApiPostProcessor(_postProcessingRouter, modes, _localApiInFlightModes),
             vocabulary: new VocabularyRepository(_database),
             // The same projection dictation runs under, so /transcribe
             // honours "Remove filler words" instead of the workflow's
@@ -1803,7 +1791,8 @@ public partial class MainWindow : Window
             selectedModeId: () => _viewModel.Modes.Selected?.Id,
             stopAppRecording: token => _recordingSession.TryStopFromApiAsync(_interaction, token),
             cancelAppRecording: _interaction.TryCancelDictationAsync,
-            modesChanged: () => Dispatcher.UIThread.Post(() => _ = _viewModel.ReloadModesAsync()));
+            modesChanged: () => Dispatcher.UIThread.Post(() => _ = _viewModel.ReloadModesAsync()),
+            inFlightModes: _localApiInFlightModes);
     }
 
     private async Task ApplyLocalApiSettingsAsync(CancellationToken cancellationToken)

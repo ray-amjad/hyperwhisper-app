@@ -57,6 +57,32 @@
   <data name="linux.modes.provider.manageInLibrary" xml:space="preserve">
     <value>Pārvaldīt bibliotēkā →</value>
   </data>
+  <data name="linux.models.delete.inUse.title" xml:space="preserve">
+    <value>Neiespējams dzēst modeli</value>
+  </data>
+  <data name="linux.models.delete.inUse.voice" xml:space="preserve">
+    <value>Šo modeli nevar dzēst, jo to izmanto:
+
+{0}
+
+Pirms dzēšanas atjauniniet šos režīmus, lai izmantotu citu modeli.</value>
+  </data>
+  <data name="linux.models.delete.inUse.cleanup" xml:space="preserve">
+    <value>Šis lokālais modelis pašlaik tiek izmantots pēcapstrādei:
+
+{0}
+
+Rediģē šos režīmus, lai pirms noņemšanas atlasītu citu modeli.</value>
+  </data>
+  <data name="linux.models.delete.inUse.localApi" xml:space="preserve">
+    <value>Local API pieprasījums pašlaik izmanto šo modeli. Mēģiniet vēlreiz, kad tas būs pabeigts.</value>
+  </data>
+  <data name="linux.models.delete.inUse.mode" xml:space="preserve">
+    <value>• {0}</value>
+  </data>
+  <data name="linux.models.delete.inUse.unnamed" xml:space="preserve">
+    <value>Nezināms</value>
+  </data>
   <data name="linux.modes.provider.needsKey" xml:space="preserve">
     <value>{0} ir nepieciešama darbojošā atslēga.</value>
   </data>

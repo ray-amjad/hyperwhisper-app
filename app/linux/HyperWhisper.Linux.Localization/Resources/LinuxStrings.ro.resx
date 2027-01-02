@@ -57,6 +57,32 @@
   <data name="linux.modes.provider.manageInLibrary" xml:space="preserve">
     <value>Gestionați în Bibliotecă →</value>
   </data>
+  <data name="linux.models.delete.inUse.title" xml:space="preserve">
+    <value>Nu se poate șterge modelul</value>
+  </data>
+  <data name="linux.models.delete.inUse.voice" xml:space="preserve">
+    <value>Acest model nu poate fi șters deoarece este utilizat de:
+
+{0}
+
+Actualizați aceste moduri pentru a utiliza un model diferit înainte de ștergere.</value>
+  </data>
+  <data name="linux.models.delete.inUse.cleanup" xml:space="preserve">
+    <value>Acest model local este utilizat în prezent pentru post-procesare de către:
+
+{0}
+
+Editează acele moduri pentru a selecta un alt model înainte de a-l elimina.</value>
+  </data>
+  <data name="linux.models.delete.inUse.localApi" xml:space="preserve">
+    <value>O cerere Local API folosește acest model chiar acum. Încearcă din nou după ce se termină.</value>
+  </data>
+  <data name="linux.models.delete.inUse.mode" xml:space="preserve">
+    <value>• {0}</value>
+  </data>
+  <data name="linux.models.delete.inUse.unnamed" xml:space="preserve">
+    <value>Necunoscut</value>
+  </data>
   <data name="linux.modes.provider.needsKey" xml:space="preserve">
     <value>{0} necesită o cheie funcțională.</value>
   </data>

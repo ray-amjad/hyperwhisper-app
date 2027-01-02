@@ -57,6 +57,32 @@
   <data name="linux.modes.provider.manageInLibrary" xml:space="preserve">
     <value>Beheren in bibliotheek →</value>
   </data>
+  <data name="linux.models.delete.inUse.title" xml:space="preserve">
+    <value>Kan model niet verwijderen</value>
+  </data>
+  <data name="linux.models.delete.inUse.voice" xml:space="preserve">
+    <value>Dit model kan niet worden verwijderd omdat het wordt gebruikt door:
+
+{0}
+
+Wijzig deze modi zodat ze een ander model gebruiken voordat je verwijdert.</value>
+  </data>
+  <data name="linux.models.delete.inUse.cleanup" xml:space="preserve">
+    <value>Dit lokale model wordt momenteel gebruikt voor nabewerking door:
+
+{0}
+
+Bewerk die modi om een ander model te selecteren voordat je het verwijdert.</value>
+  </data>
+  <data name="linux.models.delete.inUse.localApi" xml:space="preserve">
+    <value>Een Local API-verzoek gebruikt dit model op dit moment. Probeer het opnieuw wanneer het klaar is.</value>
+  </data>
+  <data name="linux.models.delete.inUse.mode" xml:space="preserve">
+    <value>• {0}</value>
+  </data>
+  <data name="linux.models.delete.inUse.unnamed" xml:space="preserve">
+    <value>Onbekend</value>
+  </data>
   <data name="linux.modes.provider.needsKey" xml:space="preserve">
     <value>{0} heeft een werkende sleutel nodig.</value>
   </data>

@@ -57,6 +57,32 @@
   <data name="linux.modes.provider.manageInLibrary" xml:space="preserve">
     <value>Hallitse kirjastossa →</value>
   </data>
+  <data name="linux.models.delete.inUse.title" xml:space="preserve">
+    <value>Mallia ei voi poistaa</value>
+  </data>
+  <data name="linux.models.delete.inUse.voice" xml:space="preserve">
+    <value>Tätä mallia ei voi poistaa, koska se on käytössä:
+
+{0}
+
+Päivitä nämä tilat käyttämään eri mallia ennen poistamista.</value>
+  </data>
+  <data name="linux.models.delete.inUse.cleanup" xml:space="preserve">
+    <value>Tätä paikallista mallia käytetään tällä hetkellä jälkikäsittelyyn:
+
+{0}
+
+Muokkaa näitä tiloja valitaksesi eri mallin ennen sen poistamista.</value>
+  </data>
+  <data name="linux.models.delete.inUse.localApi" xml:space="preserve">
+    <value>Local API -pyyntö käyttää tätä mallia juuri nyt. Yritä uudelleen, kun se on valmis.</value>
+  </data>
+  <data name="linux.models.delete.inUse.mode" xml:space="preserve">
+    <value>• {0}</value>
+  </data>
+  <data name="linux.models.delete.inUse.unnamed" xml:space="preserve">
+    <value>Tuntematon</value>
+  </data>
   <data name="linux.modes.provider.needsKey" xml:space="preserve">
     <value>{0} tarvitsee toimivan avaimen.</value>
   </data>

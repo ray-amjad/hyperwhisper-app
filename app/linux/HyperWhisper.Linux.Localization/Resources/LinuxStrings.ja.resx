@@ -57,6 +57,32 @@
   <data name="linux.modes.provider.manageInLibrary" xml:space="preserve">
     <value>ライブラリで管理 →</value>
   </data>
+  <data name="linux.models.delete.inUse.title" xml:space="preserve">
+    <value>モデルを削除できません</value>
+  </data>
+  <data name="linux.models.delete.inUse.voice" xml:space="preserve">
+    <value>このモデルは以下で使用されているため削除できません：
+
+{0}
+
+削除する前に、これらのモードで別のモデルを使用するよう更新してください。</value>
+  </data>
+  <data name="linux.models.delete.inUse.cleanup" xml:space="preserve">
+    <value>このローカルモデルは現在、以下でポスト処理に使用されています：
+
+{0}
+
+削除する前に、別のモデルを選択するためにそれらのモードを編集してください。</value>
+  </data>
+  <data name="linux.models.delete.inUse.localApi" xml:space="preserve">
+    <value>Local API のリクエストがこのモデルを使用中です。完了してからもう一度お試しください。</value>
+  </data>
+  <data name="linux.models.delete.inUse.mode" xml:space="preserve">
+    <value>• {0}</value>
+  </data>
+  <data name="linux.models.delete.inUse.unnamed" xml:space="preserve">
+    <value>名称未設定</value>
+  </data>
   <data name="linux.modes.provider.needsKey" xml:space="preserve">
     <value>{0}は有効なキーが必要です。</value>
   </data>

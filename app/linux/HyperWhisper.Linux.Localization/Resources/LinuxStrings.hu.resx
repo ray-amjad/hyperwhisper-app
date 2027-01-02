@@ -57,6 +57,32 @@
   <data name="linux.modes.provider.manageInLibrary" xml:space="preserve">
     <value>Kezelés a könyvtárban →</value>
   </data>
+  <data name="linux.models.delete.inUse.title" xml:space="preserve">
+    <value>Nem lehet törölni a modellt</value>
+  </data>
+  <data name="linux.models.delete.inUse.voice" xml:space="preserve">
+    <value>Ez a modell nem törölhető, mert a következők használják:
+
+{0}
+
+A törlés előtt frissítsd ezeket a módokat, hogy más modellt használjanak.</value>
+  </data>
+  <data name="linux.models.delete.inUse.cleanup" xml:space="preserve">
+    <value>Ezt a helyi modellt jelenleg a következők használják utófeldolgozásra:
+
+{0}
+
+Szerkeszd ezeket a módokat, hogy eltávolítás előtt válassz másik modellt.</value>
+  </data>
+  <data name="linux.models.delete.inUse.localApi" xml:space="preserve">
+    <value>Egy Local API-kérés éppen ezt a modellt használja. Próbáld újra, ha befejeződött.</value>
+  </data>
+  <data name="linux.models.delete.inUse.mode" xml:space="preserve">
+    <value>• {0}</value>
+  </data>
+  <data name="linux.models.delete.inUse.unnamed" xml:space="preserve">
+    <value>Ismeretlen</value>
+  </data>
   <data name="linux.modes.provider.needsKey" xml:space="preserve">
     <value>A {0} működő kulcsot igényel.</value>
   </data>

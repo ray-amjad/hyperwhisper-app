@@ -57,6 +57,32 @@
   <data name="linux.modes.provider.manageInLibrary" xml:space="preserve">
     <value>Upravljaj v knjižnici →</value>
   </data>
+  <data name="linux.models.delete.inUse.title" xml:space="preserve">
+    <value>Ne morem izbrisati modela</value>
+  </data>
+  <data name="linux.models.delete.inUse.voice" xml:space="preserve">
+    <value>Tega modela ni mogoče izbrisati, ker ga uporabljajo:
+
+{0}
+
+Pred brisanjem posodobite te načine delovanja, da bodo uporabljali drug model.</value>
+  </data>
+  <data name="linux.models.delete.inUse.cleanup" xml:space="preserve">
+    <value>Ta lokalni model se trenutno uporablja za naknadno obdelavo s strani:
+
+{0}
+
+Uredi te načine, da izbereš drug model pred odstranitvijo.</value>
+  </data>
+  <data name="linux.models.delete.inUse.localApi" xml:space="preserve">
+    <value>Zahteva Local API trenutno uporablja ta model. Poskusite znova, ko se konča.</value>
+  </data>
+  <data name="linux.models.delete.inUse.mode" xml:space="preserve">
+    <value>• {0}</value>
+  </data>
+  <data name="linux.models.delete.inUse.unnamed" xml:space="preserve">
+    <value>Neznano</value>
+  </data>
   <data name="linux.modes.provider.needsKey" xml:space="preserve">
     <value>{0} potrebuje delujoč ključ.</value>
   </data>

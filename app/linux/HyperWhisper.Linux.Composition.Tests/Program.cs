@@ -183,6 +183,8 @@ var tests = new (string Name, Func<Task> Run)[]
     ("production Whisper CPU fallback policy is enforced", WhisperCpuFallbackPolicyIsEnforced),
     ("production Whisper settings select detected and explicit backends", WhisperSettingsSelectBackends),
     ("Model Library Whisper line names a missing hyperwhisper-cuda package", ModelLibraryWhisperLineNamesMissingCudaPackage),
+    ("the Model Library lists every mode that uses a model before a delete", ModelInUseTests.MessageNamesWhatUsesTheModel),
+    ("a running /post-process request holds its model against a delete", ModelInUseTests.PostProcessRequestHoldsItsModel),
     ("Local API post-processing matches Windows transient modes", LocalApiPostProcessingTransientModes),
     ("Local API post-processing refuses a Cloud run with no account key", LocalApiPostProcessingCloudAccountRequired),
     ("Local API post-processing answers a deleted mode_id as MODE_NOT_FOUND", LocalApiPostProcessingDeletedModeNotFound),

@@ -57,6 +57,32 @@
   <data name="linux.modes.provider.manageInLibrary" xml:space="preserve">
     <value>Valdyti bibliotekoje →</value>
   </data>
+  <data name="linux.models.delete.inUse.title" xml:space="preserve">
+    <value>Negalima ištrinti modelio</value>
+  </data>
+  <data name="linux.models.delete.inUse.voice" xml:space="preserve">
+    <value>Šio modelio negalima ištrinti, nes jį naudoja:
+
+{0}
+
+Prieš trindami atnaujinkite šiuos režimus, kad naudotų kitą modelį.</value>
+  </data>
+  <data name="linux.models.delete.inUse.cleanup" xml:space="preserve">
+    <value>Šis vietinis modelis šiuo metu naudojamas post-apdorojimui:
+
+{0}
+
+Redaguokite tuos režimus, kad pasirinktumėte kitą modelį prieš jį pašalinant.</value>
+  </data>
+  <data name="linux.models.delete.inUse.localApi" xml:space="preserve">
+    <value>Local API užklausa šiuo metu naudoja šį modelį. Bandykite dar kartą, kai ji baigsis.</value>
+  </data>
+  <data name="linux.models.delete.inUse.mode" xml:space="preserve">
+    <value>• {0}</value>
+  </data>
+  <data name="linux.models.delete.inUse.unnamed" xml:space="preserve">
+    <value>Nežinoma</value>
+  </data>
   <data name="linux.modes.provider.needsKey" xml:space="preserve">
     <value>{0} reikalingas veikiantis raktas.</value>
   </data>

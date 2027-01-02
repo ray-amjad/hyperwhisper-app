@@ -561,12 +561,36 @@
     <comment>Linux-only. Shown when an edit failed and the old key could not be put back.</comment>
   </data>
   <data name="linux.models.delete.inUse.title" xml:space="preserve">
-    <value>Cannot Delete</value>
-    <comment>Title of the box shown when a model cannot be deleted because a mode still uses it. Windows raises this box from ModelsSettingsPage.xaml.cs:847 through a key that is absent from Strings.resx, so it renders the raw key there; this is the same wording its sibling mode.editor.delete.cannotDelete.title carries.</comment>
+    <value>Cannot Delete Model</value>
+    <comment>macOS settings.models.alert.cannotDelete.title.</comment>
   </data>
-  <data name="linux.models.delete.inUse.message" xml:space="preserve">
-    <value>{0} is used by the "{1}" mode. Switch that mode to another model before deleting it.</value>
-    <comment>Body of the model-in-use box. Windows writes this as a hardcoded interpolated literal (ModelsSettingsPage.xaml.cs:846), so there is no shared key to reuse; the wording is copied from it verbatim. {0} is the model name, {1} the mode name.</comment>
+  <data name="linux.models.delete.inUse.voice" xml:space="preserve">
+    <value>This model cannot be deleted because it's used by:
+
+{0}
+
+Update these modes to use a different model before deleting.</value>
+    <comment>macOS settings.models.localASR.inUse. {0} is the list of modes, one per line.</comment>
+  </data>
+  <data name="linux.models.delete.inUse.cleanup" xml:space="preserve">
+    <value>This model is currently used for post-processing by:
+
+{0}
+
+Edit those modes to select a different model before removing it.</value>
+    <comment>macOS settings.models.local.inUse. {0} is the list of modes, one per line.</comment>
+  </data>
+  <data name="linux.models.delete.inUse.localApi" xml:space="preserve">
+    <value>A Local API request is using this model right now. Try again when it finishes.</value>
+    <comment>macOS settings.models.inUse.localAPI.</comment>
+  </data>
+  <data name="linux.models.delete.inUse.mode" xml:space="preserve">
+    <value>• {0}</value>
+    <comment>macOS settings.models.mode.bullet: one line of the list. {0} is the mode name.</comment>
+  </data>
+  <data name="linux.models.delete.inUse.unnamed" xml:space="preserve">
+    <value>Unknown</value>
+    <comment>macOS settings.models.mode.unknown: a mode with no name.</comment>
   </data>
   <data name="linux.models.endpoints.add" xml:space="preserve">
     <value>Add Endpoint</value>

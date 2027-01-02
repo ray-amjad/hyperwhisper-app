@@ -1,3 +1,4 @@
+using HyperWhisper.Data.Entities;
 using HyperWhisper.LocalInference;
 using HyperWhisper.ModelManagement;
 using HyperWhisper.PortableApplication.Transcription;
@@ -72,7 +73,7 @@ internal sealed class LinuxLocalWhisperTranscriber : IRecordedAudioTranscriber, 
         TranscribeSelectedAsync(
             audioPath,
             request.Language,
-            request.SelectedMode?.ModelType ?? request.SelectedMode?.Model,
+            ModelId(request.SelectedMode),
             request.StoreWordTimestamps,
             cancellationToken);
 
@@ -199,15 +200,28 @@ internal sealed class LinuxLocalWhisperTranscriber : IRecordedAudioTranscriber, 
                     ? (selectedPath, null)
                     : (null, "The selected local Whisper model is not downloaded.");
             }
-            return (Directory.EnumerateFiles(_modelsDirectory, "ggml*.bin", SearchOption.TopDirectoryOnly)
-                .Order(StringComparer.Ordinal)
-                .FirstOrDefault(), null);
+            return (DefaultModelPath(_modelsDirectory), null);
         }
         catch (Exception)
         {
             return (null, "The local Whisper model location could not be inspected safely.");
         }
     }
+
+    /// <summary>The model id a mode asks for; blank runs <see cref="DefaultModelFileName"/>.</summary>
+    internal static string? ModelId(Mode? mode) => mode?.ModelType ?? mode?.Model;
+
+    /// <summary>The file a mode with no model id runs on, or null when none is installed.</summary>
+    internal static string? DefaultModelFileName(string modelsDirectory)
+    {
+        try { return Path.GetFileName(DefaultModelPath(modelsDirectory)); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return null; }
+    }
+
+    private static string? DefaultModelPath(string modelsDirectory) =>
+        Directory.EnumerateFiles(modelsDirectory, "ggml*.bin", SearchOption.TopDirectoryOnly)
+            .Order(StringComparer.Ordinal)
+            .FirstOrDefault();
 
     private static string? NormalizeLanguage(string? language) =>
         string.IsNullOrWhiteSpace(language) || string.Equals(language, "auto", StringComparison.OrdinalIgnoreCase)

@@ -57,6 +57,32 @@
   <data name="linux.modes.provider.manageInLibrary" xml:space="preserve">
     <value>Spravovat v knihovně →</value>
   </data>
+  <data name="linux.models.delete.inUse.title" xml:space="preserve">
+    <value>Nelze smazat model</value>
+  </data>
+  <data name="linux.models.delete.inUse.voice" xml:space="preserve">
+    <value>Tento model nelze smazat, protože je používán:
+
+{0}
+
+Před smazáním aktualizujte tyto režimy, aby používaly jiný model.</value>
+  </data>
+  <data name="linux.models.delete.inUse.cleanup" xml:space="preserve">
+    <value>Tento lokální model je aktuálně používán pro post-processing v:
+
+{0}
+
+Upravte tyto režimy a vyberte jiný model před jeho odebráním.</value>
+  </data>
+  <data name="linux.models.delete.inUse.localApi" xml:space="preserve">
+    <value>Tento model právě používá požadavek Local API. Zkuste to znovu, až skončí.</value>
+  </data>
+  <data name="linux.models.delete.inUse.mode" xml:space="preserve">
+    <value>• {0}</value>
+  </data>
+  <data name="linux.models.delete.inUse.unnamed" xml:space="preserve">
+    <value>Neznamy</value>
+  </data>
   <data name="linux.modes.provider.needsKey" xml:space="preserve">
     <value>{0} vyžaduje funkční klíč.</value>
   </data>

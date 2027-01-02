@@ -57,6 +57,32 @@
   <data name="linux.modes.provider.manageInLibrary" xml:space="preserve">
     <value>Управление в библиотеке →</value>
   </data>
+  <data name="linux.models.delete.inUse.title" xml:space="preserve">
+    <value>Невозможно удалить модель</value>
+  </data>
+  <data name="linux.models.delete.inUse.voice" xml:space="preserve">
+    <value>Этот Qwen3 ASR модель не может быть удалена, так как используется в:
+
+{0}
+
+Обновите эти режимы, чтобы использовать другую модель, прежде чем удалять.</value>
+  </data>
+  <data name="linux.models.delete.inUse.cleanup" xml:space="preserve">
+    <value>Эта локальная модель в настоящее время используется для пост-обработки:
+
+{0}
+
+Измените эти режимы, чтобы выбрать другую модель перед удалением.</value>
+  </data>
+  <data name="linux.models.delete.inUse.localApi" xml:space="preserve">
+    <value>Эту модель сейчас использует запрос Local API. Повторите попытку, когда он завершится.</value>
+  </data>
+  <data name="linux.models.delete.inUse.mode" xml:space="preserve">
+    <value>• {0}</value>
+  </data>
+  <data name="linux.models.delete.inUse.unnamed" xml:space="preserve">
+    <value>Неизвестно</value>
+  </data>
   <data name="linux.modes.provider.needsKey" xml:space="preserve">
     <value>Для {0} требуется рабочий ключ.</value>
   </data>

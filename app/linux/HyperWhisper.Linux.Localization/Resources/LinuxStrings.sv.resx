@@ -57,6 +57,32 @@
   <data name="linux.modes.provider.manageInLibrary" xml:space="preserve">
     <value>Hantera i biblioteket →</value>
   </data>
+  <data name="linux.models.delete.inUse.title" xml:space="preserve">
+    <value>Det gick inte att ta bort modellen</value>
+  </data>
+  <data name="linux.models.delete.inUse.voice" xml:space="preserve">
+    <value>Den här modellen kan inte raderas eftersom den används av:
+
+{0}
+
+Uppdatera dessa lägen för att använda en annan modell innan du raderar.</value>
+  </data>
+  <data name="linux.models.delete.inUse.cleanup" xml:space="preserve">
+    <value>Denna lokala modell används för närvarande för efterbehandling av:
+
+{0}
+
+Redigera dessa lägen för att välja en annan modell innan du tar bort den.</value>
+  </data>
+  <data name="linux.models.delete.inUse.localApi" xml:space="preserve">
+    <value>En Local API-begäran använder den här modellen just nu. Försök igen när den är klar.</value>
+  </data>
+  <data name="linux.models.delete.inUse.mode" xml:space="preserve">
+    <value>• {0}</value>
+  </data>
+  <data name="linux.models.delete.inUse.unnamed" xml:space="preserve">
+    <value>Okänd</value>
+  </data>
   <data name="linux.modes.provider.needsKey" xml:space="preserve">
     <value>{0} behöver en fungerande nyckel.</value>
   </data>

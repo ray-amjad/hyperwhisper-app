@@ -57,6 +57,32 @@
   <data name="linux.modes.provider.manageInLibrary" xml:space="preserve">
     <value>Kelola di Perpustakaan →</value>
   </data>
+  <data name="linux.models.delete.inUse.title" xml:space="preserve">
+    <value>Tidak Dapat Menghapus Model</value>
+  </data>
+  <data name="linux.models.delete.inUse.voice" xml:space="preserve">
+    <value>Model ini tidak dapat dihapus karena digunakan oleh:
+
+{0}
+
+Perbarui mode-mode ini untuk menggunakan model yang berbeda sebelum menghapus.</value>
+  </data>
+  <data name="linux.models.delete.inUse.cleanup" xml:space="preserve">
+    <value>Model lokal ini saat ini digunakan untuk pasca-pemrosesan oleh:
+
+{0}
+
+Edit mode tersebut untuk memilih model yang berbeda sebelum menghapusnya.</value>
+  </data>
+  <data name="linux.models.delete.inUse.localApi" xml:space="preserve">
+    <value>Permintaan Local API sedang menggunakan model ini. Coba lagi setelah selesai.</value>
+  </data>
+  <data name="linux.models.delete.inUse.mode" xml:space="preserve">
+    <value>• {0}</value>
+  </data>
+  <data name="linux.models.delete.inUse.unnamed" xml:space="preserve">
+    <value>Tidak Diketahui</value>
+  </data>
   <data name="linux.modes.provider.needsKey" xml:space="preserve">
     <value>{0} memerlukan kunci yang berfungsi.</value>
   </data>
