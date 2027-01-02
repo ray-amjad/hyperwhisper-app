@@ -118,6 +118,20 @@ function transcribe(key = KEY, ip = IP): Promise<Response> {
   })) as Promise<Response>;
 }
 
+function transcribeWithProviderHeader(provider: string, ip = IP): Promise<Response> {
+  const audio = new Uint8Array(pcm16Wav(1));
+  return server.fetch(new Request(`http://t.test/transcribe?account_key=${KEY}&language=en`, {
+    method: 'POST',
+    headers: {
+      'Fly-Client-IP': ip,
+      'Content-Type': 'audio/wav',
+      'Content-Length': String(audio.byteLength),
+      'X-STT-Provider': provider,
+    },
+    body: audio,
+  })) as Promise<Response>;
+}
+
 function postProcess(key = KEY): Promise<Response> {
   const body = JSON.stringify({ text: 'hello there', prompt: 'fix it', account_key: key });
   return server.fetch(new Request('http://t.test/post-process', {
@@ -167,6 +181,9 @@ describe.skipIf(!redisServerPath)('on a real Redis', () => {
     }
     return sum;
   };
+  const currentBucketKey = (bucket: 'ip' | 'key', identifier: string): string =>
+    `ratelimit:${bucket}:${identifier}:${Math.floor(Date.now() / 60_000)}`;
+  const ipCount = async (ip = IP): Promise<number> => Number(await redis.send('GET', currentBucketKey('ip', ip)) ?? 0);
 
   test('a site rollback drops only the rejected reference and the next charge uses the legacy format', async () => {
     restoreEnv.push(stubEnv('HYPERWHISPER_INTERNAL_SECRET', crypto.randomUUID()));
@@ -229,7 +246,8 @@ describe.skipIf(!redisServerPath)('on a real Redis', () => {
     expect(await client.get(`credit_pool_balance:${POOL}`)).toMatchObject({ credits: 60 });
   });
 
-  test('/transcribe with a cached licence: three round trips before the provider, every hold released', async () => {
+  test('/transcribe with a cached licence: one admission trip before auth and the provider', async () => {
+    logs.length = 0;
     await cache(entryOf());
     let duringCall: string[] = [];
     upstream = async () => {
@@ -240,7 +258,9 @@ describe.skipIf(!redisServerPath)('on a real Redis', () => {
       });
     };
     expect((await transcribe()).status).toBe(200);
-    expect(commandsBeforeUpstream).toEqual(['EVALSHA', 'EVALSHA', 'EVAL']);
+    expect(commandsBeforeUpstream).toEqual(['EVALSHA', 'EVAL']);
+    expect(siteCalls).toEqual(['credits']);
+    expect(logs.filter((line) => line.includes('"event":"transcribe.ip_check_done"'))).toHaveLength(1);
     // One firm hold: the exact reservation replaced the admission's provisional one.
     expect(duringCall).toHaveLength(1);
     expect(duringCall[0]!.startsWith('p:')).toBe(false);
@@ -248,6 +268,58 @@ describe.skipIf(!redisServerPath)('on a real Redis', () => {
     await settle();
     expect(await holdFields()).toEqual([]);
     expect(siteCalls).toEqual(['credits']);
+  });
+
+  test('a full IP bucket returns 429 without touching the key bucket or a hold', async () => {
+    logs.length = 0;
+    await cache(entryOf());
+    await redis.send('SET', currentBucketKey('ip', IP), String(RATE_LIMITS.ip));
+
+    const response = await transcribe();
+    expect(response.status).toBe(429);
+    expect((await response.json() as { error: string }).error).toBe('Too many requests');
+    expect(await keyCount()).toBe(0);
+    expect(await holdFields()).toEqual([]);
+    expect(logs.some((line) => line.includes('"event":"transcribe.request_start"'))).toBe(false);
+  });
+
+  test('a blocked IP returns the usual 403 without touching the key bucket or a hold', async () => {
+    await cache(entryOf());
+    await redis.send('SET', `ip_blocked:${IP}`, 'true');
+
+    const response = await transcribe();
+    expect(response.status).toBe(403);
+    expect((await response.json() as { error: string }).error).toBe('Access denied');
+    expect(await ipCount()).toBe(1);
+    expect(await keyCount()).toBe(0);
+    expect(await holdFields()).toEqual([]);
+  });
+
+  test('a bad provider checks only IP: full is 429, free is 400 and counted once', async () => {
+    logs.length = 0;
+    await redis.send('SET', currentBucketKey('ip', IP), String(RATE_LIMITS.ip));
+    expect((await transcribeWithProviderHeader('not-a-provider')).status).toBe(429);
+    expect(await keyCount()).toBe(0);
+    expect(await holdFields()).toEqual([]);
+
+    const freeIP = '203.0.113.8';
+    const response = await transcribeWithProviderHeader('not-a-provider', freeIP);
+    expect(response.status).toBe(400);
+    expect(await ipCount(freeIP)).toBe(1);
+    expect(await keyCount()).toBe(0);
+    expect(await holdFields()).toEqual([]);
+    expect(logs.filter((line) => line.includes('"event":"transcribe.ip_check_done"'))).toHaveLength(1);
+  });
+
+  test('a full key bucket still returns 429 and takes no hold', async () => {
+    await cache(entryOf());
+    await redis.send('SET', currentBucketKey('key', keyIdentifier(KEY)), String(RATE_LIMITS.key));
+
+    const response = await transcribe();
+    expect(response.status).toBe(429);
+    expect(await ipCount()).toBe(1);
+    expect(await keyCount()).toBe(RATE_LIMITS.key);
+    expect(await holdFields()).toEqual([]);
   });
 
   // The gate reads whether there is room before it sends the admission script,
@@ -287,7 +359,7 @@ describe.skipIf(!redisServerPath)('on a real Redis', () => {
   test('/post-process with a cached licence: two round trips before the provider', async () => {
     await cache(entryOf());
     expect((await postProcess()).status).toBe(200);
-    expect(commandsBeforeUpstream).toEqual(['EVALSHA', 'EVALSHA']);
+    expect(commandsBeforeUpstream).toEqual(['EVALSHA', 'EVAL', 'EVALSHA', 'EVAL']);
     await settle();
     expect(await holdFields()).toEqual([]);
   });
@@ -301,14 +373,14 @@ describe.skipIf(!redisServerPath)('on a real Redis', () => {
       return answer();
     };
     expect((await transcribe()).status).toBe(200);
-    expect(commandsBeforeUpstream).toHaveLength(4);
+    expect(commandsBeforeUpstream).toHaveLength(3);
     expect(account).toEqual([`credit_holds:pool:${POOL}`]);
     await settle();
 
     await cache(entryOf({ creditPoolId: POOL }));
     redis.commands.length = 0;
     expect((await transcribe()).status).toBe(200);
-    expect(commandsBeforeUpstream).toHaveLength(3);
+    expect(commandsBeforeUpstream).toHaveLength(2);
     expect(account).toEqual([`credit_holds:pool:${POOL}`]);
     expect(await keyCount()).toBe(2);
     await settle();
@@ -319,8 +391,8 @@ describe.skipIf(!redisServerPath)('on a real Redis', () => {
     siteLicense.body = { valid: true, credits: 100, credit_pool_id: POOL };
     expect((await transcribe()).status).toBe(200);
     expect(siteCalls[0]).toBe('validate');
-    // IP, admission (miss), the lookup limit, the two cache writes together, count + hold, exact hold.
-    expect(commandsBeforeUpstream).toEqual(['EVALSHA', 'EVALSHA', 'EVALSHA', 'EVAL', 'EVAL', 'EVALSHA', 'EVAL']);
+    // Combined IP/cache miss, lookup limit, two cache writes, key count + hold, exact hold.
+    expect(commandsBeforeUpstream).toEqual(['EVALSHA', 'EVALSHA', 'EVAL', 'EVAL', 'EVALSHA', 'EVAL', 'EVAL']);
     expect(await keyCount()).toBe(1);
     await settle();
     expect(await holdFields()).toEqual([]);
@@ -473,7 +545,7 @@ describe.skipIf(!redisServerPath)('on a real Redis', () => {
     expect(response.status).toBe(402);
     expect((await response.json() as { credits_remaining: number }).credits_remaining).toBe(0.5);
     // The admission script's refusal is the answer; it is not asked again.
-    expect(redis.commands).toEqual(['EVALSHA', 'EVALSHA']);
+    expect(redis.commands).toEqual(['EVALSHA', 'EVAL', 'EVALSHA', 'EVAL']);
     await settle();
     expect(await holdFields()).toEqual(['other']);
   });
@@ -533,6 +605,8 @@ describe('when Redis misbehaves', () => {
   let calls: Call[];
   /** The answer to the key admission script. */
   let onAdmission: (call: Call) => Promise<unknown>;
+  /** The answer to the ordered IP + transcribe admission script. */
+  let onCombined: (call: Call) => Promise<unknown>;
   let onGet: (key: string) => Promise<unknown>;
   let onIp: () => Promise<unknown>;
   /** What the library's own IP script answers: [remaining, limit]. */
@@ -544,6 +618,7 @@ describe('when Redis misbehaves', () => {
     libraryIp = [50, 120];
     onGet = async () => null;
     onAdmission = async () => [entryOf(), 59, null, null, null];
+    onCombined = async () => ['admitted', 119, null, [entryOf(), 59, null, null, null]];
     client = {
       get: async (key: string) => {
         calls.push({ command: 'get', keys: [key], args: [] });
@@ -552,6 +627,7 @@ describe('when Redis misbehaves', () => {
       evalsha: async (_sha: string, keys: string[], args: string[]) => {
         const call = { command: 'evalsha', keys, args };
         calls.push(call);
+        if (keys.length === 9 && keys[0]?.startsWith('ratelimit:ip:')) return onCombined(call);
         if (keys.some((key) => key.startsWith('ip_blocked:'))) return onIp();
         if (keys.some((key) => key.startsWith('license_sha256:'))) return onAdmission(call);
         // The library's own script.
@@ -590,6 +666,57 @@ describe('when Redis misbehaves', () => {
     libraryIp = [-1, 120];
     expect((await postProcess()).status).toBe(429);
     expect(logs.some((line) => line.includes('ip_admission.unavailable'))).toBe(true);
+  });
+
+  test('a transcribe script error falls back to the separate IP and key steps', async () => {
+    onCombined = async () => { throw new errors.UpstashError('ERR script not allowed'); };
+    expect((await transcribe()).status).toBe(200);
+    expect(calls.some((call) => call.keys.length === 9 && call.keys[0]?.startsWith('ratelimit:ip:'))).toBe(true);
+    expect(calls.some((call) => call.keys.length === 3 && call.keys[0]?.startsWith('ratelimit:ip:'))).toBe(true);
+    expect(calls.some((call) => call.keys.length === 6 && call.keys[0]?.startsWith('license_sha256:'))).toBe(true);
+    expect(siteCalls).toEqual(['credits']);
+  });
+
+  test('a lost transcribe hold reply releases the possible hold before fallback', async () => {
+    let lostHoldId = '';
+    onCombined = async (call) => {
+      lostHoldId = call.args[6]!;
+      throw new TypeError('fetch failed after the script ran');
+    };
+    expect((await transcribe()).status).toBe(200);
+    await settle();
+    expect(lostHoldId).not.toBe('');
+    expect(releases().some((call) => call.args[0] === lostHoldId)).toBe(true);
+    expect(calls.some((call) => call.keys.length === 3 && call.keys[0]?.startsWith('ratelimit:ip:'))).toBe(false);
+  });
+
+  test('a slow full-IP answer fails open, then checks the key and the block separately', async () => {
+    onCombined = async () => {
+      await Bun.sleep(60);
+      return ['ip_full', -1, false];
+    };
+    expect((await transcribe()).status).toBe(200);
+    expect(calls.some((call) => call.command === 'get' && call.keys[0] === `ip_blocked:${IP}`)).toBe(true);
+    expect(calls.some((call) => call.keys.length === 6 && call.keys[0]?.startsWith('license_sha256:'))).toBe(true);
+    expect(logs.some((line) => line.includes('rate_limit.unavailable') && line.includes('"reason":"timeout"'))).toBe(true);
+  });
+
+  test('a slow key refusal in the combined script also fails open', async () => {
+    onCombined = async () => {
+      await Bun.sleep(60);
+      return ['admitted', 119, null, [entryOf(), -1, null, null, null]];
+    };
+    expect((await transcribe()).status).toBe(200);
+    expect(logs.some((line) => line.includes('"bucket":"key"') && line.includes('"reason":"timeout"'))).toBe(true);
+  });
+
+  test('a Redis outage fails open for IP and key limits', async () => {
+    onCombined = async () => { throw new TypeError('fetch failed'); };
+    onIp = async () => { throw new TypeError('fetch failed'); };
+    onAdmission = async () => { throw new TypeError('fetch failed'); };
+    onGet = async (key) => key.startsWith('license_sha256:') ? entryOf() : null;
+    expect((await transcribe()).status).toBe(200);
+    expect(logs.some((line) => line.includes('rate_limit.unavailable') && line.includes('"failOpen":true'))).toBe(true);
   });
 
   test('a refusal slower than the limiter deadline is served, auth and hold still checked', async () => {

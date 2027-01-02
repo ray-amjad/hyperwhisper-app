@@ -18,7 +18,7 @@ import {
   type AuthContext,
 } from '../middleware/auth';
 import { releaseRequestHold } from '../middleware/credit-holds';
-import { openRequestGate } from '../middleware/request-gate';
+import { openTranscribeRequestGate } from '../middleware/request-gate';
 import { firstCreditCheck, prepareTranscriptionAudio } from './transcribe-audio';
 import {
   extractDomain,
@@ -70,25 +70,43 @@ export async function prepareTranscriptionRequest(
   const startTime = performance.now();
   const flyRequestId = getFlyRequestId(c);
 
-  // IP block now; auth + the per-key rate limit after the header checks.
-  const gate = await openRequestGate(c, { endpoint: '/transcribe' });
-  if (!gate.ok) {
-    logEvent(requestId, startTime, 'transcribe.request_rejected', { reason: gate.reason, flyRequestId });
-    return gate.response;
-  }
+  // Local header/options failures still run the IP-only check. Valid keyed
+  // requests defer it so the gate can run IP, block, cached licence, key and
+  // the first hold in one ordered Redis script.
+  let logAdmissionReady = (): void => {};
+  const gate = openTranscribeRequestGate(c, {
+    endpoint: '/transcribe',
+    onIpAdmitted: () => logEvent(requestId, startTime, 'transcribe.ip_check_done', { flyRequestId }),
+    onAdmissionReady: () => logAdmissionReady(),
+  });
   const clientIP = gate.clientIP;
-  logEvent(requestId, startTime, 'transcribe.ip_check_done', { flyRequestId });
+
+  const rejectEarly = async (
+    reason: string,
+    fields: Record<string, unknown>,
+    response: Response,
+  ): Promise<Response> => {
+    const rejection = await gate.checkIp();
+    if (rejection) {
+      logEvent(requestId, startTime, 'transcribe.request_rejected', {
+        reason: rejection.reason,
+        flyRequestId,
+      });
+      return rejection.response;
+    }
+    logEvent(requestId, startTime, 'transcribe.request_rejected', { reason, flyRequestId, ...fields });
+    return response;
+  };
 
   const providerSelection = extractProvider(c);
   if (!providerSelection.ok) {
-    logEvent(requestId, startTime, 'transcribe.request_rejected', {
-      reason: 'invalid_provider',
-      flyRequestId,
-      provided: providerSelection.provided,
-    });
-    return errorResponse(400, 'Invalid STT provider',
-      `Unknown X-STT-Provider "${providerSelection.provided}".`,
-      { requestId, provided: providerSelection.provided },
+    return rejectEarly(
+      'invalid_provider',
+      { provided: providerSelection.provided },
+      errorResponse(400, 'Invalid STT provider',
+        `Unknown X-STT-Provider "${providerSelection.provided}".`,
+        { requestId, provided: providerSelection.provided },
+      ),
     );
   }
   const provider = providerSelection.provider;
@@ -99,18 +117,9 @@ export async function prepareTranscriptionRequest(
   const requestedModel = extractModel(c);
   const modelResolution = resolveModel(provider, requestedModel);
   if (!modelResolution.ok) {
-    logEvent(requestId, startTime, 'transcribe.request_rejected', {
-      reason: 'invalid_model',
-      flyRequestId,
-      provider,
-      requestedModel,
-    });
-    return errorResponse(400, 'Invalid STT model', modelResolution.reason, {
-      requestId,
-      provider,
-      requested_model: requestedModel,
-      valid_models: modelResolution.validModels,
-    });
+    return rejectEarly('invalid_model', { provider, requestedModel }, errorResponse(400, 'Invalid STT model', modelResolution.reason, {
+      requestId, provider, requested_model: requestedModel, valid_models: modelResolution.validModels,
+    }));
   }
   const model = modelResolution.model.id;
 
@@ -120,13 +129,7 @@ export async function prepareTranscriptionRequest(
 
   const headerValidation = validateStreamingHeaders(c, provider, model);
   if (!headerValidation.ok) {
-    logEvent(requestId, startTime, 'transcribe.request_rejected', {
-      reason: 'invalid_streaming_headers',
-      flyRequestId,
-      provider,
-      status: headerValidation.response.status,
-    });
-    return headerValidation.response;
+    return rejectEarly('invalid_streaming_headers', { provider, status: headerValidation.response.status }, headerValidation.response);
   }
 
   const { contentType, contentLength } = headerValidation;
@@ -139,26 +142,20 @@ export async function prepareTranscriptionRequest(
   // refused before any credit is held or any vendor is paid (lib/request-labels.ts).
   const labelCheck = checkRequestLabels({ mode, language });
   if (!labelCheck.ok) {
-    logEvent(requestId, startTime, 'transcribe.request_rejected', {
-      reason: `invalid_${labelCheck.field}`,
-      flyRequestId,
+    return rejectEarly(`invalid_${labelCheck.field}`, {
       // Never the value itself: it is caller-supplied and unbounded.
       length: (labelCheck.field === 'mode' ? mode : language)?.length,
-    });
-    return errorResponse(400, `Invalid ${labelCheck.field}`, labelCheck.message, { requestId });
+    }, errorResponse(400, `Invalid ${labelCheck.field}`, labelCheck.message, { requestId }));
   }
   // Per-model option rules (language, domain) live in the providers layer; the
   // route only turns a rejection into the 400. See providers/request-options.ts.
   const optionsRejection = rejectRequestOptions(provider, model, { language, domain });
   if (optionsRejection !== null) {
-    logEvent(requestId, startTime, 'transcribe.request_rejected', {
-      reason: 'invalid_dictation_options',
-      flyRequestId,
+    return rejectEarly('invalid_dictation_options', {
       // Caller-supplied query value, so cap what reaches the log.
       language: language?.slice(0, 35),
       hasDomain: Boolean(domain),
-    });
-    return errorResponse(400, 'Invalid Dictation options', optionsRejection, { requestId });
+    }, errorResponse(400, 'Invalid Dictation options', optionsRejection, { requestId }));
   }
 
   // Some providers are unreachable from the region this machine runs in. The
@@ -168,6 +165,11 @@ export async function prepareTranscriptionRequest(
   // See providers/geo-availability.ts.
   const geoPlan = planGeoRouting(provider, contentLength);
   if (geoPlan.action === 'replay') {
+    const rejection = await gate.checkIp();
+    if (rejection) {
+      logEvent(requestId, startTime, 'transcribe.request_rejected', { reason: rejection.reason, flyRequestId });
+      return rejection.response;
+    }
     logEvent(requestId, startTime, 'transcribe.fly_replay', {
       flyRequestId,
       provider,
@@ -193,7 +195,7 @@ export async function prepareTranscriptionRequest(
   const proxyOverheadMs = flyProxyOverheadMs(c.req.header('Fly-Request-Start'));
   const { clientPlatform, clientVersion } = readClientInfo(c);
   const { licenseKey, accountKeySource } = readRequestAccountKey(c);
-  logEvent(requestId, startTime, 'transcribe.request_start', {
+  logAdmissionReady = () => logEvent(requestId, startTime, 'transcribe.request_start', {
     flyRequestId,
     clientPlatform,
     clientVersion,
