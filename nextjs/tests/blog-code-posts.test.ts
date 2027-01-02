@@ -1432,7 +1432,8 @@ test("the deposition transcription post distinguishes certified transcripts from
   assert.match(post.html, /not a certified transcript/i);
   assert.match(post.html, /Keep privileged audio off third-party clouds/);
   assert.match(post.html, /Local audio and video file transcription/);
-  assert.match(post.html, /Not yet\. Extract the audio track first/);
+  assert.match(post.html, /audio extracted on the PC\. Not WebM/);
+  assert.doesNotMatch(post.html, /Not yet\. Extract the audio track first/);
   assert.match(post.html, /does <strong>not<\/strong> label speakers/);
   assert.match(post.html, /Custom legal vocabulary/);
   assert.match(post.html, /Proofreading workflow/);
@@ -1501,7 +1502,8 @@ test("the video transcription software post is a 2026 desktop file guide", async
   assert.match(post.html, /ElevenLabs Scribe v2/);
   assert.match(post.html, /Whisper Large v3/);
   assert.match(post.html, /Parakeet/);
-  assert.match(post.html, /Not yet\. Extract the audio track first/);
+  assert.match(post.html, /audio extracted on the PC\. Not WebM/);
+  assert.doesNotMatch(post.html, /Not yet\. Extract the audio track first/);
   assert.match(post.html, /does <strong>not<\/strong> attach speaker labels/);
   assert.match(post.html, /Honest comparison with cloud SaaS/);
   assert.match(post.html, /does not write SRT, VTT, PDF, or DOCX/);
