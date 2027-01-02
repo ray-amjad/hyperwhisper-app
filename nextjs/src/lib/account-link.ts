@@ -1,13 +1,14 @@
 /**
- * Whose Account Key an app's `/credits` link carries (#2936).
+ * Whose account an app's `/credits` link is for (#2936).
  *
- * The apps open `/credits?license_key=HW-…`. The browser may be signed in to
- * another account, which used to be topped up without a word. Server only.
+ * The apps open `/credits?account=<id>`, the id of the Account Key's row, which
+ * `GET /api/license/credits` gives them as `account_ref`. The browser may be
+ * signed in to another account, which used to be topped up without a word.
+ * `describeLinkedAccount` names the link's account, masked. Server only.
  *
- * Two steps to avoid repeating a page's URL in HTML and
- * `history.state`: `findLinkedAccount` turns the key into the id of its row,
- * the page redirects to a URL with that id, and `describeLinkedAccount` names
- * the account, masked. So no page is ever rendered at a URL with the key.
+ * Older app versions open `/credits?license_key=HW-…`. `findLinkedAccount` turns
+ * that key into the same id, and the page redirects to a URL with it. So no page
+ * is ever rendered at a URL with the key.
  */
 
 import { accountLinkRateLimiter } from "@/lib/rate-limit";
@@ -24,7 +25,7 @@ import {
 } from "@/src/lib/db-layer";
 import { isLookupableLicenseKey } from "@/src/lib/license-key-input";
 
-/** The id standing for a key that was not matched to any account. */
+/** The id standing for an account that was not found. The apps send it too. */
 export const UNCONFIRMED_ACCOUNT = "unknown";
 
 interface Visitor {
@@ -73,8 +74,8 @@ export async function findLinkedAccount(
 }
 
 /**
- * What to show for an id from `findLinkedAccount`. Not limited: an id is a
- * random UUID that only the key's owner and an admin ever see.
+ * What to show for an `?account=` id. Not limited: an id is a random UUID that
+ * only a holder of the key and an admin ever see.
  */
 export async function describeLinkedAccount(
   id: string,

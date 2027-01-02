@@ -32,6 +32,11 @@ struct NetworkConfig {
     /// Device tracking for fair usage policy happens automatically when
     /// device_id is provided - the backend records the validation.
     static let licenseValidateEndpoint = "/api/license/validate"
+
+    /// The website's balance endpoint, read for the account's reference.
+    /// GET /api/license/credits, account key in `Authorization: Bearer <key>`
+    /// Response: { credits, account_ref, ... }
+    static let licenseCreditsEndpoint = "/api/license/credits"
     
     // MARK: - HyperWhisper Cloud Endpoints
 

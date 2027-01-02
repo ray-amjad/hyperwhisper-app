@@ -517,8 +517,8 @@ struct CloudAccountSettingsSection: View {
 
     /// Opens the web credits page — the single "purchase more" path.
     /// No in-app tier picker; the web page handles amounts and minting/emailing
-    /// the key. URL building lives in LicenseManager (identifier-aware:
-    /// license_key when licensed, device_id for guests).
+    /// the key. LicenseManager builds the address: the account's reference when
+    /// licensed, device_id for guests.
     private func openCreditsPage() {
         licenseManager.openCreditsPurchasePage()
     }

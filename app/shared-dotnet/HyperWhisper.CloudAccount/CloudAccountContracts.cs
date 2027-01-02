@@ -73,13 +73,4 @@ public static class CloudAccountLinks
 {
     public static Uri Purchase => new("https://www.hyperwhisper.com/credits");
     public static Uri ManageAccount => new("https://www.hyperwhisper.com/user");
-
-    public static Uri PurchaseFor(string identifier, bool isAccountKey)
-    {
-        if (string.IsNullOrWhiteSpace(identifier))
-            throw new ArgumentException("A purchase identifier is required.", nameof(identifier));
-
-        var parameter = isAccountKey ? "license_key" : "device_id";
-        return new Uri($"{Purchase}?{parameter}={Uri.EscapeDataString(identifier.Trim())}");
-    }
 }

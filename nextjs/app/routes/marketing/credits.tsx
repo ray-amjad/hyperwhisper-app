@@ -20,14 +20,17 @@ export function headers() {
  * amount, and check out. The webhook mints a license key (the wallet) and emails
  * it. See components/credits/CreditsPurchase.tsx.
  *
- * Native-app deep links still carry a key. No page is rendered with it: every
- * such link is redirected to a URL without it. A signed-out visitor goes to the
- * email sign-in, then their dashboard, to top up an existing wallet; so does the
- * key's own signed-in owner, whom the sign-in page passes on. Anyone else who is
- * signed in comes back here with `?account=` and is asked which account they
- * mean, or they would top up the wrong one (#2936):
+ * The macOS and Windows apps open `?account=<account_ref>`, from
+ * `GET /api/license/credits`, or `?account=unknown` when they could not get one.
+ * A signed-out visitor goes to the email sign-in, then their dashboard, to top
+ * up an existing wallet; so does the account's own signed-in owner, whom the
+ * sign-in page passes on. Anyone else who is signed in is asked which account
+ * they mean, or they would top up the wrong one (#2936).
+ *
+ * Older app versions send the key instead. No page is rendered with it: every
+ * such link is redirected to the sign-in page or to `?account=`:
  *   - ?license_key=HW-XXXX-XXXX-XXXX-XXXX (macOS, Windows)
- *   - ?id=HW-XXXX-XXXX-XXXX-XXXX          (legacy macOS — kept for older app versions)
+ *   - ?id=HW-XXXX-XXXX-XXXX-XXXX          (legacy macOS)
  */
 export async function loader({ params, url, request }: LoaderFunctionArgs) {
   const locale = pageLocale(params);
@@ -45,6 +48,9 @@ export async function loader({ params, url, request }: LoaderFunctionArgs) {
   const signIn = `/${locale}/user/sign-in?returnTo=${returnTo}`;
 
   if (key) {
+    // Counts the links of older app versions. Nothing about the link itself.
+    console.log(JSON.stringify({ event: "credits_page.key_link" }));
+
     const visitor = (await getPortalSession(request))?.user;
     const other = visitor
       ? await findLinkedAccount(key, visitor, request.headers)

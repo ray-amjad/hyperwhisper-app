@@ -237,6 +237,31 @@ describe("a signed-in visitor opens an app's top-up link", () => {
     }
   });
 
+  test("a link with a key is counted once, without the key; other links are not", async () => {
+    const event = 'log {"event":"credits_page.key_link"}';
+
+    for (const name of ["license_key", "id"]) {
+      for (const who of [visitor, null]) {
+        visitor = who;
+        logLines.length = 0;
+        await open({ [name]: THEIR_KEY });
+        assert.deepEqual(logLines, [event]);
+      }
+      visitor = { id: "me", email: "me@example.test" };
+    }
+    logLines.length = 0;
+    await open({ account: "unknown" });
+    await open({ device_id: "device" });
+    assert.deepEqual(logLines, []);
+  });
+
+  test("a link with the id of the key's row opens the same page as the key", async () => {
+    const { html } = await open({ account: (await L.findAccountByKey(THEIR_KEY))!.id });
+
+    assert.ok(html.includes("j***@example.test"));
+    assert.equal(html, (await open({ license_key: THEIR_KEY })).html);
+  });
+
   test("signed out: to the sign-in page, and nothing is looked up", async () => {
     visitor = null;
 

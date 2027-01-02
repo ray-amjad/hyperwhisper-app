@@ -350,8 +350,6 @@ static Task AccountLinks()
 {
     Assert(CloudAccountLinks.Purchase.AbsoluteUri == "https://www.hyperwhisper.com/credits", "purchase URL mismatch");
     Assert(CloudAccountLinks.ManageAccount.AbsoluteUri == "https://www.hyperwhisper.com/user", "manage URL mismatch");
-    Assert(CloudAccountLinks.PurchaseFor("a b", true).AbsoluteUri == "https://www.hyperwhisper.com/credits?license_key=a%20b", "key purchase URL mismatch");
-    Assert(CloudAccountLinks.PurchaseFor("device", false).AbsoluteUri == "https://www.hyperwhisper.com/credits?device_id=device", "device purchase URL mismatch");
     return Task.CompletedTask;
 }
 

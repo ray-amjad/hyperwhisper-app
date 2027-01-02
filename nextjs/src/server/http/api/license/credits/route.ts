@@ -68,6 +68,9 @@ function creditsError(error: string, status: number): Response {
  * Get credit balance for a license key, sent as `Authorization: Bearer <key>`
  * or, by older callers, as `?license_key=` (#2012: a URL ends up in access
  * logs). The header wins when both are sent.
+ *
+ * A key sent in the header also gets `account_ref`, the id of its row. The
+ * apps open `/credits?account=<account_ref>` with it.
  */
 export async function GET(req: Request) {
   const limited = await rateLimitGate(
@@ -127,6 +130,7 @@ export async function GET(req: Request) {
       {
         credits,
         stripe_customer_id: license.stripeCustomerId,
+        ...(headerKey ? { account_ref: license.id } : {}),
         ...(creditPoolId ? { credit_pool_id: creditPoolId } : {}),
         ...(license.expiresAt
           ? { expires_at: license.expiresAt.toISOString() }
