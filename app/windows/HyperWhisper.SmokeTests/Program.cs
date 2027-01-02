@@ -27,6 +27,7 @@ using System.Threading;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Threading;
+using HyperWhisper.Configuration;
 using HyperWhisper.Data;
 using HyperWhisper.Data.Entities;
 using HyperWhisper.Converters;
@@ -7443,6 +7444,75 @@ internal static class Program
                 rig.Service.PrewarmConnectionForced();
                 try { await secondSend.Task.WaitAsync(TimeSpan.FromSeconds(5)); }
                 catch (TimeoutException) { throw new InvalidOperationException($"forced warmup at t+1s never sent ({sends} sends)"); }
+            });
+
+            RunAsync("Cloud hotkey warmup carries the active account key; forced keepalive does not", async () =>
+            {
+                using var rig = new CloudConnectionRig(
+                    _ => Task.FromResult(new HttpResponseMessage(HttpStatusCode.NoContent)),
+                    () => ("warmup-account-key", true));
+
+                await rig.Service.PrewarmConnectionAsync();
+                var hotkeyRequest = rig.Handler.Requests.Single();
+                Assert(hotkeyRequest.Url == NetworkConfig.HyperWhisperCloudBaseUrl + "/warmup",
+                    "warmup request did not use only the Cloud base URL");
+                Assert(hotkeyRequest.Authorization == "Bearer warmup-account-key",
+                    "hotkey warmup did not use the active account key in Authorization");
+
+                rig.Service.PrewarmConnectionForced();
+                await WaitForSendCountAsync(rig.Handler, 2);
+                Assert(rig.Handler.Requests[1].Authorization == null,
+                    "forced keepalive carried the account key");
+            });
+
+            RunAsync("Cloud hotkey warmup without an active key sends no Authorization header", async () =>
+            {
+                using var rig = new CloudConnectionRig(
+                    _ => Task.FromResult(new HttpResponseMessage(HttpStatusCode.NoContent)),
+                    () => ("device-id", false));
+
+                await rig.Service.PrewarmConnectionAsync();
+                Assert(rig.Handler.Requests.Single().Authorization == null,
+                    "an unlicensed warmup sent an Authorization header");
+            });
+
+            RunAsync("Cloud hotkey after forced keepalive sends one credential check inside the debounce", async () =>
+            {
+                using var rig = new CloudConnectionRig(
+                    _ => Task.FromResult(new HttpResponseMessage(HttpStatusCode.NoContent)),
+                    () => ("warmup-account-key", true));
+
+                rig.Service.PrewarmConnectionForced();
+                await WaitForSendCountAsync(rig.Handler, 1);
+                rig.Now = rig.Now.AddSeconds(1);
+                await rig.Service.PrewarmConnectionAsync();
+                Assert(rig.Handler.Sends == 2, $"hotkey after keepalive sent {rig.Handler.Sends - 1} extra requests");
+                Assert(rig.Handler.Requests[0].Authorization == null, "keepalive carried the account key");
+                Assert(rig.Handler.Requests[1].Authorization == "Bearer warmup-account-key",
+                    "the debounced hotkey check did not carry the account key");
+
+                rig.Now = rig.Now.AddSeconds(1);
+                await rig.Service.PrewarmConnectionAsync();
+                Assert(rig.Handler.Sends == 2, "a second hotkey sent another credential check inside 60s");
+            });
+
+            RunAsync("Cloud hotkey after keepalive without an active key sends one headerless check", async () =>
+            {
+                using var rig = new CloudConnectionRig(
+                    _ => Task.FromResult(new HttpResponseMessage(HttpStatusCode.NoContent)),
+                    () => ("device-id", false));
+
+                rig.Service.PrewarmConnectionForced();
+                await WaitForSendCountAsync(rig.Handler, 1);
+                rig.Now = rig.Now.AddSeconds(1);
+                await rig.Service.PrewarmConnectionAsync();
+                Assert(rig.Handler.Sends == 2, "the hotkey did not send its one debounced headerless check");
+                Assert(rig.Handler.Requests[1].Authorization == null,
+                    "an unlicensed hotkey warmup sent an Authorization header");
+
+                rig.Now = rig.Now.AddSeconds(1);
+                await rig.Service.PrewarmConnectionAsync();
+                Assert(rig.Handler.Sends == 2, "a second headerless check was sent inside 60s");
             });
 
             RunAsync("Cloud warmup that fails clears the debounce, so the next prewarm retries (#1036)", async () =>
@@ -29367,6 +29437,15 @@ internal static class Program
             throw new InvalidOperationException(message);
     }
 
+    private static async Task WaitForSendCountAsync(StubHandler handler, int expected)
+    {
+        var deadline = DateTime.UtcNow.AddSeconds(5);
+        while (Volatile.Read(ref handler.Sends) < expected && DateTime.UtcNow < deadline)
+            await Task.Delay(1);
+        Assert(Volatile.Read(ref handler.Sends) >= expected,
+            $"expected {expected} warmup sends, got {Volatile.Read(ref handler.Sends)}");
+    }
+
     private static string SettingsStorageVectorsPath()
     {
         var repoRoot = new DirectoryInfo(AppContext.BaseDirectory);
@@ -30592,12 +30671,15 @@ internal static class Program
         public readonly StubHandler Handler;
         public readonly HyperWhisperCloudService Service;
 
-        public CloudConnectionRig(Func<CancellationToken, Task<HttpResponseMessage>> respond)
+        public CloudConnectionRig(
+            Func<CancellationToken, Task<HttpResponseMessage>> respond,
+            Func<(string Identifier, bool IsLicensed)>? identity = null)
         {
             Handler = new StubHandler(respond);
             Service = new HyperWhisperCloudService(
                 () => { Interlocked.Increment(ref ClientsBuilt); return new HttpClient(Handler, disposeHandler: false); },
-                () => Now);
+                () => Now,
+                identity ?? (() => ("device-id", false)));
         }
 
         public void Dispose() => Service.Dispose();
@@ -30610,13 +30692,21 @@ internal static class Program
     private sealed class StubHandler : HttpMessageHandler
     {
         private readonly Func<CancellationToken, Task<HttpResponseMessage>> _respond;
+        private readonly object _requestLock = new();
+        private readonly List<(string? Url, string? Authorization)> _requests = new();
         public int Sends;
+        public IReadOnlyList<(string? Url, string? Authorization)> Requests
+        {
+            get { lock (_requestLock) return _requests.ToArray(); }
+        }
 
         public StubHandler(Func<CancellationToken, Task<HttpResponseMessage>> respond) => _respond = respond;
 
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
-            Sends++;
+            lock (_requestLock)
+                _requests.Add((request.RequestUri?.ToString(), request.Headers.Authorization?.ToString()));
+            Interlocked.Increment(ref Sends);
             return _respond(cancellationToken);
         }
     }

@@ -5,6 +5,7 @@
 
 using System.Net;
 using System.Net.Http;
+using System.Net.Http.Headers;
 using System.Net.Sockets;
 using System.Threading;
 using HyperWhisper.Configuration;
@@ -59,7 +60,11 @@ public partial class HyperWhisperCloudService
     // CONNECTION PRE-WARM
     // =========================================================================
 
+    private readonly object _warmupLock = new();
     private DateTime _lastWarmupAt = DateTime.MinValue;
+    // Forced keepalives carry no key, so they cannot debounce the next hotkey check.
+    private DateTime _lastHotkeyWarmupAt = DateTime.MinValue;
+    private bool _hotkeyWarmupPending;
     private static readonly TimeSpan WarmupMinInterval = TimeSpan.FromSeconds(60);
 
     /// <summary>
@@ -80,10 +85,22 @@ public partial class HyperWhisperCloudService
     /// </summary>
     internal Task PrewarmConnectionAsync()
     {
-        if (_utcNow() - _lastWarmupAt < WarmupMinInterval)
-            return Task.CompletedTask;
+        lock (_warmupLock)
+        {
+            var now = _utcNow();
+            if (now - _lastWarmupAt < WarmupMinInterval)
+            {
+                if (_hotkeyWarmupPending || now - _lastHotkeyWarmupAt < WarmupMinInterval)
+                    return Task.CompletedTask;
 
-        return SendWarmup();
+                _hotkeyWarmupPending = true;
+                return SendWarmup(includeAccountKey: true);
+            }
+
+            _lastWarmupAt = now;
+            _hotkeyWarmupPending = true;
+            return SendWarmup(includeAccountKey: true);
+        }
     }
 
     /// <summary>
@@ -94,17 +111,21 @@ public partial class HyperWhisperCloudService
     /// </summary>
     public void PrewarmConnectionForced()
     {
-        _ = SendWarmup();
+        _ = SendWarmup(includeAccountKey: false);
     }
 
     // Returns the warmup task; the public callers discard it (fire-and-forget),
     // a test awaits it. Never faults: the body catches everything.
-    internal Task SendWarmup()
+    internal Task SendWarmup(bool includeAccountKey = false)
     {
-        _lastWarmupAt = _utcNow();
+        if (!includeAccountKey)
+        {
+            lock (_warmupLock) _lastWarmupAt = _utcNow();
+        }
 
         // SendWarmup is on the hotkey-down path; HttpClient.SendAsync can write
         // headers synchronously on a warm pool, so the Task.Run hop is the point.
+        // Credential Manager reads also stay inside this background work.
         return Task.Run(async () =>
         {
             // Snapshot the current client so a concurrent rebuild (DNS recovery)
@@ -112,8 +133,27 @@ public partial class HyperWhisperCloudService
             var client = Volatile.Read(ref _httpClient);
             try
             {
+                string? licenseKey = null;
+                if (includeAccountKey)
+                {
+                    var identity = _identity();
+                    if (identity.IsLicensed && !string.IsNullOrEmpty(identity.Identifier))
+                        licenseKey = identity.Identifier;
+
+                    lock (_warmupLock)
+                    {
+                        _hotkeyWarmupPending = false;
+                        var now = _utcNow();
+                        _lastHotkeyWarmupAt = now;
+                        _lastWarmupAt = now;
+                    }
+                }
+
                 var url = NetworkConfig.HyperWhisperCloudBaseUrl + "/warmup";
                 using var req = CreateRequest(HttpMethod.Head, url);
+                if (licenseKey != null)
+                    // SocketsHttpHandler clears Authorization before following redirects.
+                    req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", licenseKey);
                 using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
                 using var response = await client.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, cts.Token);
                 var region = response.Headers.TryGetValues("fly-region", out var vals)
@@ -123,7 +163,12 @@ public partial class HyperWhisperCloudService
             catch (Exception ex)
             {
                 // Failed attempt shouldn't burn the debounce window — clear so the next hotkey retries.
-                _lastWarmupAt = DateTime.MinValue;
+                lock (_warmupLock)
+                {
+                    _lastWarmupAt = DateTime.MinValue;
+                    _lastHotkeyWarmupAt = DateTime.MinValue;
+                    _hotkeyWarmupPending = false;
+                }
                 LoggingService.Debug($"Cloud warmup failed · {ex.Message}");
                 if (IsDnsError(ex))
                 {

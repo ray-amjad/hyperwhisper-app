@@ -110,7 +110,7 @@ struct HyperWhisperSharedSessionDnsResetTests {
     @Test func everyResetCallSiteGoesThroughTheSharedWindow() throws {
         let warmup = try ProductionSource.slice(
             of: Self.cloudProviderPath,
-            from: "private func sendWarmup() {",
+            from: "private func startWarmup(licenseKey: String?) {",
             to: "private static let maxRetryAttempts = 4"
         )
         #expect(warmup.contains("await HyperWhisperRoutedTranscription.resetSharedSessionAfterDnsFailure()"))
