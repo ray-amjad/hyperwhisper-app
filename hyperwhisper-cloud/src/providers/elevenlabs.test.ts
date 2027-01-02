@@ -434,11 +434,12 @@ describe('transcribeWithElevenLabs — upstream error mapping', () => {
     }
     expect(thrown).toBeInstanceOf(ProviderUnavailableError);
     expect((thrown as Error).message).not.toContain(marker);
-    const event = logged.find((args) => args[0] === 'provider.parse_error');
+    const event = logged
+      .map(([line]) => JSON.parse(line as string) as Record<string, unknown>)
+      .find((entry) => entry.event === 'provider.parse_error');
     if (!event) throw new Error('no provider.parse_error event was logged');
-    const details = event[1] as Record<string, unknown>;
-    for (const value of Object.values(details)) expect(String(value)).not.toContain(marker);
-    expect(details.bodyKind).toBe('json_truncated');
+    for (const value of Object.values(event)) expect(String(value)).not.toContain(marker);
+    expect(event.bodyKind).toBe('json_truncated');
   });
 
   test('a transport-level failure (e.g. timeout via fetchWithTimeout) surfaces as ProviderUnavailableError with kind timeout', async () => {

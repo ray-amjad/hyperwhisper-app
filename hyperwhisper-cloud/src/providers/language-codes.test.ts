@@ -97,8 +97,12 @@ function captureEvents(fn: () => void): LoggedEvent[] {
   const events: LoggedEvent[] = [];
   const original = console.log;
   console.log = (...args: unknown[]) => {
-    if (typeof args[0] === 'string' && args[0].startsWith('provider.')) {
-      events.push({ event: args[0].slice('provider.'.length), details: (args[1] ?? {}) as Record<string, unknown> });
+    if (typeof args[0] === 'string') {
+      const logged = JSON.parse(args[0]) as Record<string, unknown>;
+      if (typeof logged.event === 'string' && logged.event.startsWith('provider.')) {
+        const { event, ...details } = logged;
+        events.push({ event: event.slice('provider.'.length), details });
+      }
     }
   };
   try {

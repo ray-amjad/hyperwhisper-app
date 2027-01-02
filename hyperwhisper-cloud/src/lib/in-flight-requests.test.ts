@@ -60,7 +60,15 @@ beforeEach(() => {
   slow = gate();
   handlerRuns = 0;
   logEvents = [];
-  console.log = (...args: unknown[]) => { logEvents.push(String(args[0])); };
+  console.log = (...args: unknown[]) => {
+    const line = String(args[0]);
+    try {
+      const event = (JSON.parse(line) as { event?: unknown }).event;
+      logEvents.push(typeof event === 'string' ? event : line);
+    } catch {
+      logEvents.push(line);
+    }
+  };
 });
 
 afterEach(() => {

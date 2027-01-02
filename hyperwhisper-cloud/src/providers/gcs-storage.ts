@@ -22,6 +22,7 @@
 
 import { getConfiguredBucket } from './gcs-config';
 import { getGoogleAccessToken } from '../lib/google-auth';
+import { logJsonEvent } from '../lib/logging';
 import { ProviderUnavailableError } from './types';
 import type { ProviderRequestContext } from './types';
 import { readBodyText } from './response-body';
@@ -153,7 +154,7 @@ export async function uploadTranscriptionAudio(
     );
   }
 
-  console.log('gcs.upload_ok', {
+  logJsonEvent('log', 'gcs.upload_ok', {
     bucket,
     objectName,
     bytes: audio.byteLength,
@@ -230,7 +231,7 @@ export async function deleteTranscriptionAudio(
     // 404 is fine — already gone (re-entrant cleanup or lifecycle race).
     if (!response.ok && response.status !== 404) {
       const { logFields } = await readGcsError(response);
-      console.warn('gcs.delete_failed', {
+      logJsonEvent('warn', 'gcs.delete_failed', {
         bucket: ref.bucket,
         objectName: ref.objectName,
         ...logFields,
@@ -239,14 +240,14 @@ export async function deleteTranscriptionAudio(
       return;
     }
 
-    console.log('gcs.delete_ok', {
+    logJsonEvent('log', 'gcs.delete_ok', {
       bucket: ref.bucket,
       objectName: ref.objectName,
       elapsedMs,
       status: response.status,
     });
   } catch (error) {
-    console.warn('gcs.delete_error', {
+    logJsonEvent('warn', 'gcs.delete_error', {
       bucket: ref.bucket,
       objectName: ref.objectName,
       message: error instanceof Error ? error.message : String(error),

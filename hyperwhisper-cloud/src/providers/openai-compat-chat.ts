@@ -2,6 +2,7 @@
 // endpoint, as rows of one table, and the one client that sends to any of them.
 
 import { isRecord } from '../lib/utils';
+import { logJsonEvent } from '../lib/logging';
 import { isGroqUsage, type GroqUsage } from '../lib/cost-calculator';
 import { computeLLMChatCost, correctionOutputLimit, type LLMProvider } from '../lib/llm-models';
 import { GEMINI_API_KEY_ENV, XAI_API_KEY_ENV } from './vendor-api-keys';
@@ -189,7 +190,7 @@ export async function requestOpenAICompatibleChat(
         // rejected (#2163). Status, error code/type and request id only.
         const upstreamError = await readUpstreamError(response);
         const outOfCredits = reportIfOutOfCredits('llm', provider, upstreamError);
-        console.error(`${config.errorLogLabel} returned error`, {
+        logJsonEvent('error', `${config.errorLogLabel} returned error`, {
           requestId,
           ...upstreamErrorLogFields(upstreamError.fields),
           ...(outOfCredits ? { quotaExhausted: outOfCredits } : {}),
