@@ -303,14 +303,13 @@ jobs:
           fi
 
           app/linux/scripts/run-ui-smoke.sh
-          sudo apt-get install -y -qq strace >/dev/null
-          for n in 1 2 3 4; do
-            rc=0; bash -x app/linux/scripts/run-ui-smoke-xwayland.sh > /tmp/xw.log 2>&1 || rc=$?
-            echo "RUN $n rc=$rc"; tail -12 /tmp/xw.log
+          app/linux/scripts/run-ui-smoke-xwayland.sh
+          echo "AFTER SMOKE"; df -h / /tmp; free -m; ls -la app/linux/HyperWhisper.Linux/obj | head -20
+          for n in 1 2 3; do
+            rc=0; dotnet publish app/linux/HyperWhisper.Linux/HyperWhisper.Linux.csproj --configuration Release --runtime linux-x64 --self-contained true -p:PublishReadyToRun=true --output artifacts/dbg > /tmp/pub.log 2>&1 || rc=$?
+            echo "PUBLISH $n rc=$rc"; tail -8 /tmp/pub.log
           done
-          sed 's/^dbus-run-session -- dotnet/dbus-run-session -- strace -f -tt -e trace=exit_group,kill,tgkill -e signal=all -o \/tmp\/st.log dotnet/' app/linux/scripts/run-ui-smoke-xwayland.sh > app/linux/scripts/xw-strace.sh
-          rc=0; bash -x app/linux/scripts/xw-strace.sh > /tmp/xw.log 2>&1 || rc=$?
-          echo "STRACE rc=$rc"; grep -E "exit_group|SIG|kill" /tmp/st.log | tail -40
+          ps aux --sort=-rss | head -12 | cut -c1-200
           exit 3
 
           # Same ReadyToRun publish as linux-release.yml, so CI builds and
