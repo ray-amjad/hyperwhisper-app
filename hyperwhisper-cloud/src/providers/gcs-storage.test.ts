@@ -130,10 +130,19 @@ async function recordTimerDelays(run: () => Promise<unknown>): Promise<number[]>
 async function captureConsole(run: () => Promise<unknown>): Promise<{ log: string[]; warn: string[] }> {
   const log: string[] = [];
   const warn: string[] = [];
+  const eventName = (args: unknown[]): string => {
+    const line = String(args[0]);
+    try {
+      const event = (JSON.parse(line) as { event?: unknown }).event;
+      return typeof event === 'string' ? event : line;
+    } catch {
+      return line;
+    }
+  };
   const realLog = console.log;
   const realWarn = console.warn;
-  console.log = (...args: unknown[]) => { log.push(String(args[0])); };
-  console.warn = (...args: unknown[]) => { warn.push(String(args[0])); };
+  console.log = (...args: unknown[]) => { log.push(eventName(args)); };
+  console.warn = (...args: unknown[]) => { warn.push(eventName(args)); };
   try {
     await run().catch(() => {});
   } finally {
@@ -458,10 +467,12 @@ describe('deleteTranscriptionAudio', () => {
     }
 
     expect(warned).toHaveLength(1);
-    expect(warned[0]![0]).toBe('gcs.delete_failed');
+    expect(warned[0]).toHaveLength(1);
+    const loggedEvent = JSON.parse(warned[0]![0] as string) as Record<string, unknown>;
+    expect(loggedEvent.event).toBe('gcs.delete_failed');
     expect(JSON.stringify(warned)).not.toContain(marker);
-    expect(warned[0]![1]).toMatchObject({ status: 403, errorCode: '403', gcsReason: 'forbidden', bucket: BUCKET, objectName: ref.objectName });
-    expect(warned[0]![1]).not.toHaveProperty('bodyPreview');
+    expect(loggedEvent).toMatchObject({ status: 403, errorCode: '403', gcsReason: 'forbidden', bucket: BUCKET, objectName: ref.objectName });
+    expect(loggedEvent).not.toHaveProperty('bodyPreview');
   });
 
   test('swallows a connection failure', async () => {

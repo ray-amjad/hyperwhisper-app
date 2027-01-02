@@ -26,6 +26,7 @@
 // so this is the rare request already on its way.
 
 import type { Context, Next } from 'hono';
+import { logJsonEvent } from './logging';
 import { errorResponse } from './responses';
 
 /** How long a shutdown waits for in-flight requests, measured from the signal. */
@@ -54,7 +55,7 @@ function settleIdleWaiters(): void {
 
 export async function trackInFlightRequests(c: Context, next: Next): Promise<Response | void> {
   if (shuttingDown) {
-    console.log('machine.shutdown_refused_request', { path: c.req.path });
+    logJsonEvent('log', 'machine.shutdown_refused_request', { path: c.req.path });
     const response = errorResponse(
       503,
       'Service unavailable',

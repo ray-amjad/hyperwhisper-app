@@ -440,8 +440,9 @@ describe('providerHttpError (shared non-2xx classification for the sync STT adap
     }
 
     expect(logged).toHaveLength(1);
-    expect(logged[0][0]).toBe('provider.http_error');
-    expect(logged[0][1]).toMatchObject({
+    expect(logged[0]).toHaveLength(1);
+    expect(JSON.parse(logged[0][0] as string)).toMatchObject({
+      event: 'provider.http_error',
       provider: 'test',
       requestId: 'req-1',
       model: 'test-model',
@@ -450,7 +451,7 @@ describe('providerHttpError (shared non-2xx classification for the sync STT adap
       bodyLength: 4,
     });
     // Never the body (#2163).
-    expect(logged[0][1]).not.toHaveProperty('bodyPreview');
+    expect(JSON.parse(logged[0][0] as string)).not.toHaveProperty('bodyPreview');
     expect(JSON.stringify(logged)).not.toContain('boom');
   });
 });
@@ -641,7 +642,7 @@ test.each([
     await expect(readJson200('test', 'Test', response, performance.now())).rejects.toBeInstanceOf(ProviderUnavailableError);
   });
   expect(details).toEqual({
-    provider: 'test', requestId: undefined, attempt: undefined, elapsedMs: expect.any(Number),
+    provider: 'test', elapsedMs: expect.any(Number),
     contentType: 'application/json', contentEncoding: 'none', bodyLength: raw.length, bodyKind,
   });
 });
@@ -682,11 +683,14 @@ describe('readPollJson (poll body read/parse with a content-free parse_error)', 
     const body = '<html>SECRET transcript</html>';
     const { job, logged } = await run(new Response(body, { headers: { 'content-type': 'text/html' } }));
     expect(job).toBeUndefined();
-    expect(logged).toEqual([['provider.parse_error', {
-      provider: 'test', requestId: 'r1', attempt: undefined,
+    expect(logged).toHaveLength(1);
+    expect(logged[0]).toHaveLength(1);
+    expect(JSON.parse(logged[0]![0] as string)).toEqual({
+      event: 'provider.parse_error',
+      provider: 'test', requestId: 'r1',
       phase: 'poll', failure: 'parse', polls: 3, contentType: 'text/html', contentEncoding: 'none',
       bodyLength: body.length, bodyKind: 'html',
-    }]]);
+    });
     expect(JSON.stringify(logged)).not.toContain('SECRET');
   });
 
@@ -699,10 +703,13 @@ describe('readPollJson (poll body read/parse with a content-free parse_error)', 
     }));
     const { job, logged } = await run(resp);
     expect(job).toBeUndefined();
-    expect(logged).toEqual([['provider.parse_error', {
-      provider: 'test', requestId: 'r1', attempt: undefined,
+    expect(logged).toHaveLength(1);
+    expect(logged[0]).toHaveLength(1);
+    expect(JSON.parse(logged[0]![0] as string)).toEqual({
+      event: 'provider.parse_error',
+      provider: 'test', requestId: 'r1',
       phase: 'poll', failure: 'read', polls: 3, contentType: 'unknown', contentEncoding: 'none', errorName: 'Error',
-    }]]);
+    });
     expect(JSON.stringify(logged)).not.toContain('SECRET');
   });
 });

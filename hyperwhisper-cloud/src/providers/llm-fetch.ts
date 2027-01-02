@@ -27,6 +27,7 @@
 //                                  over like any other 5xx.
 
 import { estimateUsageFromChars, type GroqUsage } from '../lib/cost-calculator';
+import { logJsonEvent } from '../lib/logging';
 import { LLMRequestError, LLMTimeoutError } from './llm-errors';
 
 /**
@@ -82,7 +83,7 @@ export function estimateMissingLLMUsage(
   requestId: string,
 ): GroqUsage {
   const estimatedUsage = estimateUsageFromChars(promptChars, completionChars);
-  console.warn('LLM response missing/unrecognized usage; billing char-based estimate', {
+  logJsonEvent('warn', 'LLM response missing/unrecognized usage; billing char-based estimate', {
     requestId,
     provider,
     estimatedUsage,
@@ -118,7 +119,7 @@ export async function fetchLLMWithTimeout<T>(
 
   const timeoutError = () => {
     const elapsedMs = Math.round(performance.now() - startedAt);
-    console.error('llm.transport_error', { provider, requestId, kind: 'timeout', timeoutMs, elapsedMs });
+    logJsonEvent('error', 'llm.transport_error', { provider, requestId, kind: 'timeout', timeoutMs, elapsedMs });
     return new LLMTimeoutError(`${provider} LLM request timeout after ${timeoutMs}ms`, provider);
   };
 
@@ -150,7 +151,7 @@ export async function readLLMJson<T = unknown>(response: Response, provider: str
   try {
     return JSON.parse(raw) as T;
   } catch {
-    console.error('llm.non_json_response', {
+    logJsonEvent('error', 'llm.non_json_response', {
       provider,
       requestId,
       status: response.status,

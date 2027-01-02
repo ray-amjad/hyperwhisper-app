@@ -4,6 +4,7 @@ import { LLMMissingKeyError, LLMRequestError, LLMTimeoutError, isOutOfCreditsErr
 import { requestAnthropicChat } from './anthropic';
 import { requestOpenAICompatibleChat, type OpenAICompatChatResult, type OpenAICompatProvider } from './openai-compat-chat';
 import { defaultModelFor, isAllowedLLMModel, LLM_PROVIDERS, type LLMProvider } from '../lib/llm-models';
+import { logJsonEvent } from '../lib/logging';
 
 // The model registry (allowlist, defaults, served labels, rates) is llm-models.ts.
 export { defaultModelFor, servedLLMName, type LLMProvider } from '../lib/llm-models';
@@ -125,7 +126,7 @@ export async function callWithRetry(
       backoffMultiplier: 2,
       shouldRetry: (error) => !signal?.aborted && isRetryableLLMError(error, retryRateLimit),
       onRetry: (attempt, error, delayMs) => {
-        console.warn(`[llm] ${provider} failed - retrying`, {
+        logJsonEvent('warn', `[llm] ${provider} failed - retrying`, {
           attempt,
           error: error.message,
           delayMs,

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { flyProxyOverheadMs } from './logging';
+import { flyProxyOverheadMs, logJsonEvent } from './logging';
 
 const NOW_MS = Date.UTC(2026, 8, 14, 12, 0, 0);
 
@@ -19,5 +19,36 @@ describe('flyProxyOverheadMs', () => {
 
   test('rejects a timestamp at the 60-second limit', () => {
     expect(flyProxyOverheadMs(String(NOW_MS - 60_000), NOW_MS)).toBeUndefined();
+  });
+});
+
+describe('logJsonEvent', () => {
+  test('writes event fields as one JSON string at the requested level', () => {
+    const originalWarn = console.warn;
+    const logged: unknown[][] = [];
+    console.warn = (...args: unknown[]) => { logged.push(args); };
+    try {
+      logJsonEvent('warn', 'provider.retry', { provider: 'test', attempt: 2 });
+    } finally {
+      console.warn = originalWarn;
+    }
+
+    expect(logged).toEqual([[JSON.stringify({ event: 'provider.retry', provider: 'test', attempt: 2 })]]);
+  });
+
+  test.each([
+    ['BigInt', { value: 1n, stable: 'kept' }],
+    ['cycle', (() => { const value: Record<string, unknown> = {}; value.self = value; return { value, stable: 'kept' }; })()],
+  ])('keeps the event and does not throw when a detail contains a %s', (_kind, details) => {
+    const originalLog = console.log;
+    const logged: unknown[][] = [];
+    console.log = (...args: unknown[]) => { logged.push(args); };
+    try {
+      expect(() => logJsonEvent('log', 'provider.serialization_fallback', details)).not.toThrow();
+    } finally {
+      console.log = originalLog;
+    }
+
+    expect(logged).toEqual([[JSON.stringify({ event: 'provider.serialization_fallback', stable: 'kept' })]]);
   });
 });

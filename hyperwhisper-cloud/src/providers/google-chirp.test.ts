@@ -460,11 +460,12 @@ describe('transcribeWithGoogleChirp — successful response decoding boundaries'
     expect((thrown as ProviderUnavailableError).status).toBe(200);
     expect((thrown as Error).message).toBe('Google Chirp sync_recognize unavailable: malformed 200 response body');
     expect((thrown as Error).message).not.toContain(marker);
-    const event = logged.find((args) => args[0] === 'provider.parse_error');
+    const event = logged
+      .map(([line]) => JSON.parse(line as string) as Record<string, unknown>)
+      .find((entry) => entry.event === 'provider.parse_error');
     if (!event) throw new Error('no provider.parse_error event was logged');
-    const details = event[1] as Record<string, unknown>;
-    for (const value of Object.values(details)) expect(String(value)).not.toContain(marker);
-    expect(details.bodyKind).toBe('json_truncated');
+    for (const value of Object.values(event)) expect(String(value)).not.toContain(marker);
+    expect(event.bodyKind).toBe('json_truncated');
   });
 });
 
@@ -912,7 +913,9 @@ describe('transcribeWithGoogleChirp — explicit network timeout budgets', () =>
     expect(pollAttempts).toBe(400);
     expect(cancelCalls).toBe(1);
     expect(deleteCalls).toEqual([{ bucket: 'test-bucket', objectName: 'stt-temp/audio.wav' }]);
-    const timeoutEvent = logged.find(([name]) => name === 'provider.batch_timeout');
-    expect(timeoutEvent?.[1]).toMatchObject({ attempts: 400, deadlineMs: 300_000 });
+    const timeoutEvent = logged
+      .map(([line]) => JSON.parse(line as string) as Record<string, unknown>)
+      .find((event) => event.event === 'provider.batch_timeout');
+    expect(timeoutEvent).toMatchObject({ attempts: 400, deadlineMs: 300_000 });
   });
 });

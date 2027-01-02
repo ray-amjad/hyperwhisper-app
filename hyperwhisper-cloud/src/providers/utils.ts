@@ -2,6 +2,7 @@ import { AsyncLocalStorage } from 'node:async_hooks';
 import { EmptyTranscriptError, ProviderAuthError, ProviderInputError, ProviderUnavailableError } from './types';
 import type { OutOfCreditsReason, ProviderUnavailableKind } from '../lib/errors';
 import { captureOutOfCredits, type ProviderSurface } from '../lib/error-tracking';
+import { logJsonEvent } from '../lib/logging';
 import type { ProviderRequestContext, TranscriptionResult } from './types';
 import { backgroundWork } from '../lib/background-work';
 import { BYTES_PER_MINUTE_ESTIMATE } from '../lib/constants';
@@ -343,7 +344,7 @@ export function logProviderEvent(
   details: Record<string, unknown>,
   context: ProviderRequestContext = {},
 ) {
-  console.log(`provider.${event}`, {
+  logJsonEvent('log', `provider.${event}`, {
     provider,
     requestId: context.requestId,
     attempt: context.attempt,

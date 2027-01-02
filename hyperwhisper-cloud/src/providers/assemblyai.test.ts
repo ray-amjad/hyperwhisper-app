@@ -288,21 +288,21 @@ describe('transcribeWithAssemblyAI — sync fast path behavior', () => {
     }
 
     expect(calls.map((c) => c.url)).toEqual([SYNC_URL, UPLOAD_URL]);
-    const timeoutEvent = logged.find((args) =>
-      args[0] === 'provider.transport_error'
-      && (args[1] as Record<string, unknown>).kind === 'timeout'
+    const parsedEvents = logged.map(([line]) => JSON.parse(line as string) as Record<string, unknown>);
+    const timeoutEvent = parsedEvents.find((event) =>
+      event.event === 'provider.transport_error' && event.kind === 'timeout'
     );
-    expect(timeoutEvent?.[1]).toMatchObject({
+    expect(timeoutEvent).toMatchObject({
       provider: 'assemblyai',
       kind: 'timeout',
       timeoutMs: 15_000,
     });
-    const fallbackEvent = logged.find((args) => args[0] === 'provider.sync_fallback');
-    expect(fallbackEvent?.[1]).toMatchObject({
+    const fallbackEvent = parsedEvents.find((event) => event.event === 'provider.sync_fallback');
+    expect(fallbackEvent).toMatchObject({
       reason: 'transport',
       message: 'assemblyai unavailable: timeout after 15000ms',
     });
-    expect(logged.some((args) => args[0] === 'provider.sync_fallback_to_async')).toBe(true);
+    expect(parsedEvents.some((event) => event.event === 'provider.sync_fallback_to_async')).toBe(true);
   });
 });
 
@@ -329,11 +329,10 @@ describe('transcribeWithAssemblyAI — async request shape', () => {
     expect(thrown).toBeInstanceOf(ProviderUnavailableError);
     expect((thrown as ProviderUnavailableError).kind).toBe('timeout');
     expect((thrown as Error).message).toContain('timeout after 31000ms');
-    const uploadStart = logged.find((args) =>
-      args[0] === 'provider.request_start'
-      && (args[1] as Record<string, unknown>).timeoutMs === 31_000
-    );
-    expect(uploadStart?.[1]).toMatchObject({ provider: 'assemblyai', timeoutMs: 31_000 });
+    const uploadStart = logged
+      .map(([line]) => JSON.parse(line as string) as Record<string, unknown>)
+      .find((event) => event.event === 'provider.request_start' && event.timeoutMs === 31_000);
+    expect(uploadStart).toMatchObject({ provider: 'assemblyai', timeoutMs: 31_000 });
   });
 
   // Each case only needs the create-phase request body, captured before an
