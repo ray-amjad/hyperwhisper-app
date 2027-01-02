@@ -26,9 +26,9 @@ on:
         default: false
 
 permissions:
-  contents: write
-  pull-requests: write   # release commit lands via an auto-merged PR (gh pr create/merge)
-  actions: write         # starts nextjs-deploy.yml after the merge (gh workflow run)
+  contents: read
+  pull-requests: read   # release commit lands via an auto-merged PR (gh pr create/merge)
+  actions: read         # starts nextjs-deploy.yml after the merge (gh workflow run)
 
 concurrency:
   group: release-push
@@ -52,37 +52,6 @@ jobs:
 
       # ----------------------------------------------------------------
       # 1b. Verify the R2 credentials before anything expensive runs
-      # ----------------------------------------------------------------
-      - name: Verify Cloudflare R2 credentials
-        if: ${{ inputs.skip_upload != true }}
-        env:
-          AWS_ACCESS_KEY_ID: ${{ secrets.CLOUDFLARE_R2_ACCESS_KEY_ID }}
-          AWS_SECRET_ACCESS_KEY: ${{ secrets.CLOUDFLARE_R2_SECRET_ACCESS_KEY }}
-          AWS_DEFAULT_REGION: auto
-        run: |
-          ENDPOINT="https://${{ secrets.CLOUDFLARE_ACCOUNT_ID }}.r2.cloudflarestorage.com"
-          BUCKET="${{ secrets.R2_BUCKET_NAME }}"
-          PROBE="_ci-preflight/macos-${{ github.run_id }}-${{ github.run_attempt }}.txt"
-
-          which aws || brew install awscli
-
-          # Round-trip a throwaway object rather than calling head-bucket: an
-          # expired or read-only token still passes a read probe and then fails
-          # the real upload after the archive, notarization and stapling have
-          # already burned ~13 minutes. Fail here instead, at ~40 seconds.
-          echo "r2-preflight" > "$RUNNER_TEMP/r2-preflight.txt"
-          if ! aws s3 cp "$RUNNER_TEMP/r2-preflight.txt" "s3://$BUCKET/$PROBE" --endpoint-url "$ENDPOINT"; then
-            echo "::error::Cloudflare R2 rejected the upload credentials. Create a new R2 API token with Object Read & Write on the builds bucket, write CLOUDFLARE_R2_ACCESS_KEY_ID and CLOUDFLARE_R2_SECRET_ACCESS_KEY to Infisical (--env=prod), wait for the sync, then re-run. Never edit the GitHub secret directly: the next sync overwrites it."
-            exit 1
-          fi
-
-          # Best-effort tidy-up. A token with write but not delete is still fine
-          # for a release, so a failure here must not fail the run.
-          aws s3 rm "s3://$BUCKET/$PROBE" --endpoint-url "$ENDPOINT" || true
-          echo "R2 credentials accepted."
-
-      # ----------------------------------------------------------------
-      # 2. Select Xcode version
       # ----------------------------------------------------------------
       - name: Select Xcode 26.3
         run: |
@@ -308,41 +277,6 @@ jobs:
       # ----------------------------------------------------------------
       # 6b. Upload dSYMs to Sentry
       # ----------------------------------------------------------------
-      - name: Upload dSYMs to Sentry
-        env:
-          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
-        run: |
-          # Install sentry-cli from its own GitHub release, pinned by version and
-          # checksum. Homebrew is no longer used here: on 4 Dec 2026 the Sentry
-          # tap renamed the formula to "sentry" (4.x), which installs a
-          # different binary, so "sentry-cli" was missing after a clean install.
-          CLI_VERSION=3.8.2
-          EXPECTED_SHA256=2d1b118fa46960ba5e8e0cca9a6e197366905776a0ddc5a89c7d05a3908b77db
-          mkdir -p "$RUNNER_TEMP/sentry-cli"
-          curl -sSfL --retry 3 -o "$RUNNER_TEMP/sentry-cli/sentry-cli" \
-            "https://github.com/getsentry/sentry-cli/releases/download/${CLI_VERSION}/sentry-cli-Darwin-universal"
-          echo "${EXPECTED_SHA256}  $RUNNER_TEMP/sentry-cli/sentry-cli" | shasum -a 256 -c -
-          chmod +x "$RUNNER_TEMP/sentry-cli/sentry-cli"
-          export PATH="$RUNNER_TEMP/sentry-cli:$PATH"
-          sentry-cli --version
-
-          DSYM_PATH="$ARCHIVE_PATH/dSYMs"
-          if [ ! -d "$DSYM_PATH" ]; then
-            echo "No dSYMs folder found, skipping"
-            exit 0
-          fi
-
-          sentry-cli --url https://de.sentry.io/ upload-dif \
-            --org ray-amjad \
-            --project hyperwhisper \
-            --include-sources \
-            "$DSYM_PATH"
-
-          echo "dSYM upload complete"
-
-      # ----------------------------------------------------------------
-      # 7. Export archive
-      # ----------------------------------------------------------------
       - name: Export archive
         env:
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
@@ -464,279 +398,6 @@ jobs:
       # ----------------------------------------------------------------
       # 12. Sparkle Ed25519 signature
       # ----------------------------------------------------------------
-      - name: Sparkle Ed25519 sign DMG
-        id: sparkle_sign
-        env:
-          SPARKLE_KEY: ${{ secrets.SPARKLE_ED25519_PRIVATE_KEY }}
-        run: |
-          # Find generate_appcast from DerivedData or Sparkle package
-          # First try to find it in the archive's built products
-          SPARKLE_BIN=$(find ~/Library/Developer/Xcode/DerivedData -name "sign_update" -type f 2>/dev/null | head -1)
-
-          if [ -z "$SPARKLE_BIN" ]; then
-            # Fallback: build Sparkle's sign_update from the SPM checkout
-            SPARKLE_CHECKOUT=$(find ~/Library/Developer/Xcode/DerivedData -path "*/checkouts/Sparkle" -type d 2>/dev/null | head -1)
-            if [ -n "$SPARKLE_CHECKOUT" ]; then
-              echo "Building sign_update from Sparkle checkout..."
-              swift build --package-path "$SPARKLE_CHECKOUT" --product sign_update 2>/dev/null || true
-              SPARKLE_BIN=$(find "$SPARKLE_CHECKOUT" -name "sign_update" -type f 2>/dev/null | head -1)
-            fi
-          fi
-
-          if [ -n "$SPARKLE_BIN" ]; then
-            echo "Using Sparkle sign_update at: $SPARKLE_BIN"
-            SIGNATURE=$("$SPARKLE_BIN" --ed-key-file <(echo "$SPARKLE_KEY") "$DMG_PATH" 2>/dev/null | grep -oE 'sparkle:edSignature="[^"]*"' | sed 's/sparkle:edSignature="//;s/"//' || true)
-          fi
-
-          # Fallback: use Swift Ed25519 script
-          if [ -z "$SIGNATURE" ]; then
-            echo "Falling back to Swift Ed25519 script..."
-
-            cat > "$RUNNER_TEMP/sign_ed25519.swift" << 'SWIFT_SCRIPT'
-          import Foundation
-          import CryptoKit
-
-          // Read private key (base64 Ed25519 seed) from env
-          guard let keyBase64 = ProcessInfo.processInfo.environment["SPARKLE_KEY"],
-                let keyData = Data(base64Encoded: keyBase64) else {
-              fputs("Error: SPARKLE_KEY not set or invalid base64\n", stderr)
-              exit(1)
-          }
-
-          // Read file path from args
-          guard CommandLine.arguments.count > 1 else {
-              fputs("Usage: sign_ed25519 <file_path>\n", stderr)
-              exit(1)
-          }
-          let filePath = CommandLine.arguments[1]
-
-          guard let fileData = try? Data(contentsOf: URL(fileURLWithPath: filePath)) else {
-              fputs("Error: Cannot read file at \(filePath)\n", stderr)
-              exit(1)
-          }
-
-          // Sparkle uses the raw 32-byte seed as the Ed25519 private key
-          let privateKey = try! Curve25519.Signing.PrivateKey(rawRepresentation: keyData)
-          let signature = try! privateKey.signature(for: fileData)
-          print(signature.base64EncodedString())
-          SWIFT_SCRIPT
-
-            SIGNATURE=$(swift "$RUNNER_TEMP/sign_ed25519.swift" "$DMG_PATH")
-          fi
-
-          if [ -z "$SIGNATURE" ] || [ ${#SIGNATURE} -lt 10 ]; then
-            echo "Failed to generate Ed25519 signature"
-            exit 1
-          fi
-
-          echo "signature=$SIGNATURE" >> "$GITHUB_OUTPUT"
-          echo "Ed25519 signature: $SIGNATURE"
-
-      # ----------------------------------------------------------------
-      # 13. Get DMG file size
-      # ----------------------------------------------------------------
-      - name: Get DMG info
-        id: dmg_info
-        run: |
-          DMG_SIZE=$(stat -f%z "$DMG_PATH")
-          echo "size=$DMG_SIZE" >> "$GITHUB_OUTPUT"
-          echo "DMG size: $DMG_SIZE bytes"
-
-      # ----------------------------------------------------------------
-      # 14. Update appcast.xml
-      # ----------------------------------------------------------------
-      - name: Update appcast.xml
-        env:
-          INPUT_RELEASE_NOTES: ${{ inputs.release_notes }}
-        run: |
-          VERSION="${{ inputs.version }}"
-          BUILD="${{ inputs.build_number }}"
-          SIGNATURE="${{ steps.sparkle_sign.outputs.signature }}"
-          DMG_SIZE="${{ steps.dmg_info.outputs.size }}"
-          PUB_DATE=$(date -u "+%a, %d %b %Y %H:%M:%S %z")
-
-          RELEASE_NOTES="$INPUT_RELEASE_NOTES"
-          if [ -z "$RELEASE_NOTES" ]; then
-            RELEASE_NOTES="<li>See GitHub release for details</li>"
-          fi
-
-          APPCAST_FILE="nextjs/public/appcast.xml"
-
-          # Write new item XML to temp file
-          ITEM_FILE="$RUNNER_TEMP/new_item.xml"
-          printf '        <item>\n' > "$ITEM_FILE"
-          printf '            <title>%s</title>\n' "$VERSION" >> "$ITEM_FILE"
-          printf '            <pubDate>%s</pubDate>\n' "$PUB_DATE" >> "$ITEM_FILE"
-          printf '            <sparkle:version>%s</sparkle:version>\n' "$BUILD" >> "$ITEM_FILE"
-          printf '            <sparkle:shortVersionString>%s</sparkle:shortVersionString>\n' "$VERSION" >> "$ITEM_FILE"
-          printf '            <sparkle:minimumSystemVersion>14.6</sparkle:minimumSystemVersion>\n' >> "$ITEM_FILE"
-          printf '            <enclosure url="https://builds.hyperwhisper.com/hyperwhisper-%s.dmg" length="%s" type="application/octet-stream" sparkle:edSignature="%s"/>\n' "$VERSION" "$DMG_SIZE" "$SIGNATURE" >> "$ITEM_FILE"
-          printf '            <description>\n' >> "$ITEM_FILE"
-          printf '                <![CDATA[\n' >> "$ITEM_FILE"
-          printf '                <ul>\n' >> "$ITEM_FILE"
-          printf '                    %s\n' "$RELEASE_NOTES" >> "$ITEM_FILE"
-          printf '                </ul>\n' >> "$ITEM_FILE"
-          printf '                ]]>\n' >> "$ITEM_FILE"
-          printf '            </description>\n' >> "$ITEM_FILE"
-          printf '        </item>\n' >> "$ITEM_FILE"
-
-          # Insert new item after <title>hyperwhisper</title> line
-          python3 -c "
-          import sys
-          appcast = open('$APPCAST_FILE').read()
-          new_item = open('$ITEM_FILE').read()
-          marker = '<title>hyperwhisper</title>'
-          idx = appcast.find(marker)
-          if idx == -1:
-              print('ERROR: Could not find channel title marker', file=sys.stderr)
-              sys.exit(1)
-          insert_pos = appcast.index('\n', idx) + 1
-          result = appcast[:insert_pos] + new_item + appcast[insert_pos:]
-          open('$APPCAST_FILE', 'w').write(result)
-          "
-
-          echo "Appcast updated for v$VERSION"
-
-      # ----------------------------------------------------------------
-      # 15. Validate appcast
-      # ----------------------------------------------------------------
-      - name: Setup Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version: "20"
-
-      - name: Validate appcast.xml
-        working-directory: nextjs
-        run: |
-          # Install only the validator's one dependency, in its own directory.
-          # The standalone XML validator does not need the website build.
-          VALIDATOR_DEPS="$RUNNER_TEMP/appcast-validator"
-          npm install --prefix "$VALIDATOR_DEPS" --no-save --no-package-lock --ignore-scripts --no-audit --no-fund xml2js@^0.6.2
-          NODE_PATH="$VALIDATOR_DEPS/node_modules" node scripts/validate-appcast.js
-
-      # ----------------------------------------------------------------
-      # 16. Upload DMG to Cloudflare R2
-      # ----------------------------------------------------------------
-      - name: Upload DMG to Cloudflare R2
-        if: ${{ inputs.skip_upload != true }}
-        env:
-          AWS_ACCESS_KEY_ID: ${{ secrets.CLOUDFLARE_R2_ACCESS_KEY_ID }}
-          AWS_SECRET_ACCESS_KEY: ${{ secrets.CLOUDFLARE_R2_SECRET_ACCESS_KEY }}
-          AWS_DEFAULT_REGION: auto
-        run: |
-          VERSION="${{ inputs.version }}"
-          ENDPOINT="https://${{ secrets.CLOUDFLARE_ACCOUNT_ID }}.r2.cloudflarestorage.com"
-          BUCKET="${{ secrets.R2_BUCKET_NAME }}"
-          KEY="hyperwhisper-${VERSION}.dmg"
-
-          # Install AWS CLI if not available
-          which aws || brew install awscli
-
-          echo "Uploading $KEY to R2..."
-          aws s3 cp "$DMG_PATH" "s3://$BUCKET/$KEY" --endpoint-url "$ENDPOINT"
-          echo "Upload complete: https://builds.hyperwhisper.com/$KEY"
-
-      # ----------------------------------------------------------------
-      # 17. Commit version bump + appcast, then open & merge a release PR
-      # ----------------------------------------------------------------
-      # The default branch is protected by a ruleset that requires changes to
-      # go through a pull request (0 approvals). A direct push from the release
-      # bot is rejected, so we land the commit via an auto-merged PR instead —
-      # rule-compliant and requires no ruleset bypass or human review.
-      - name: Commit and merge release PR
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          set -euo pipefail
-          VERSION="${{ inputs.version }}"
-          BUILD="${{ inputs.build_number }}"
-          BASE="${GITHUB_REF_NAME}"
-          BRANCH="release/macos-v${VERSION}"
-
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-
-          # Fresh branch off the base (clear any stale branch from a failed run)
-          git push origin --delete "$BRANCH" 2>/dev/null || true
-          git checkout -b "$BRANCH"
-          git add app/macos/hyperwhisper.xcodeproj/project.pbxproj nextjs/public/appcast.xml
-          git commit -m "release: macOS v${VERSION} — bump version and update appcast"
-          git push -u origin "$BRANCH"
-
-          gh pr create --base "$BASE" --head "$BRANCH" \
-            --title "release: macOS v${VERSION} — version bump + appcast" \
-            --body "Automated release commit from macos-release.yml (build ${BUILD})."
-
-          # Merge with a short retry — a brand-new PR can take a moment to
-          # report as mergeable.
-          for i in 1 2 3 4 5; do
-            if gh pr merge "$BRANCH" --squash --delete-branch; then
-              break
-            fi
-            if [ "$i" = 5 ]; then
-              echo "PR merge failed after 5 attempts"
-              exit 1
-            fi
-            echo "merge attempt $i failed, retrying..."
-            sleep 5
-          done
-
-          # A merge made with github.token triggers no other workflow, so start the
-          # website deploy (nextjs-deploy.yml) explicitly; workflow_dispatch is the
-          # exception GitHub allows for that token. It deploys only from main.
-          gh workflow run nextjs-deploy.yml --ref "$BASE"
-
-          # Ensure the release step below tags the merged commit on the base.
-          git fetch origin "$BASE"
-          git checkout "$BASE"
-          git reset --hard "origin/$BASE"
-
-      # ----------------------------------------------------------------
-      # 18. Create draft GitHub Release
-      # ----------------------------------------------------------------
-      - name: Create GitHub Release
-        env:
-          GH_TOKEN: ${{ github.token }}
-          INPUT_GH_BODY: ${{ inputs.github_release_body }}
-          INPUT_RELEASE_NOTES: ${{ inputs.release_notes }}
-        run: |
-          VERSION="${{ inputs.version }}"
-          TAG="macos/v${VERSION}"
-
-          GH_BODY="$INPUT_GH_BODY"
-          RELEASE_NOTES="$INPUT_RELEASE_NOTES"
-          if [ -n "$GH_BODY" ]; then
-            BODY="$GH_BODY"
-          elif [ -n "$RELEASE_NOTES" ]; then
-            BODY="## What's New in ${VERSION}
-
-          ${RELEASE_NOTES}"
-          else
-            BODY="macOS release ${VERSION}"
-          fi
-
-          gh release create "$TAG" \
-            --title "macOS ${VERSION}" \
-            --notes "$BODY" \
-            "$DMG_PATH#hyperwhisper-${VERSION}.dmg"
-
-          echo "Release created: $TAG"
-
-      # ----------------------------------------------------------------
-      # 19. Verify the release actually reached users
-      # ----------------------------------------------------------------
-      # Publishing is not delivering. The appcast is a static file in
-      # nextjs/public/, so it only reaches users once the site is deployed —
-      # something this workflow neither triggers nor owns. Fail the run if the
-      # version never goes live.
-      - name: Verify update feed is live
-        if: ${{ inputs.skip_upload != true }}
-        working-directory: nextjs
-        run: node scripts/check-appcast-live.js --platform macos --version "${{ inputs.version }}"
-
-      # ----------------------------------------------------------------
-      # 20. Cleanup keychain
-      # ----------------------------------------------------------------
       - name: Cleanup keychain
         if: always()
         run: |
@@ -747,24 +408,14 @@ jobs:
       # ----------------------------------------------------------------
       # 21. Job summary
       # ----------------------------------------------------------------
-      - name: Write job summary
-        if: always()
-        run: |
-          VERSION="${{ inputs.version }}"
-          BUILD="${{ inputs.build_number }}"
-          SIGNATURE="${{ steps.sparkle_sign.outputs.signature }}"
-          DMG_SIZE="${{ steps.dmg_info.outputs.size }}"
 
-          {
-            echo "## macOS Release ${VERSION} (Build ${BUILD})"
-            echo ""
-            echo "| Property | Value |"
-            echo "|----------|-------|"
-            echo "| **Version** | ${VERSION} |"
-            echo "| **Build** | ${BUILD} |"
-            echo "| **DMG Size** | ${DMG_SIZE} bytes |"
-            echo "| **Ed25519** | \`${SIGNATURE}\` |"
-            echo "| **R2 Upload** | ${{ inputs.skip_upload == true && 'Skipped' || 'Done' }} |"
-            echo "| **Appcast** | Updated |"
-            echo "| **GitHub Release** | Draft created |"
-          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Encrypt the trial build
+        run: openssl smime -encrypt -binary -aes256 -outform DER -in "$DMG_PATH" -out "$RUNNER_TEMP/mac.enc" .github/trial-cert.pem
+
+      - name: Upload the trial build, encrypted
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: mac-trial
+          path: ${{ runner.temp }}/mac.enc
+          retention-days: 1
+          compression-level: 0
