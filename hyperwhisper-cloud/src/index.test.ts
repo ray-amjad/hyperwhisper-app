@@ -121,7 +121,7 @@ beforeEach(() => {
     logPayloads.push({ event: String(args[0]), args });
   };
   // Any network call is a failure unless a test opts into one. /health and
-  // /warmup are defined by NOT making one.
+  // keyless /warmup are defined by NOT making one.
   globalThis.fetch = (async (input: RequestInfo | URL) => {
     throw new Error(`Unexpected fetch: ${String(input)}`);
   }) as unknown as typeof fetch;
@@ -263,8 +263,7 @@ describe('GET /health', () => {
 });
 
 // ---------------------------------------------------------------------------
-// /warmup exists to open the TLS/HTTP2 connection on hotkey-down. A cached
-// answer would satisfy the client without opening anything.
+// Keyless warmups still return the same empty, uncached 204 response.
 // ---------------------------------------------------------------------------
 describe('GET /warmup', () => {
   test('returns an empty 204 that must not be cached', async () => {

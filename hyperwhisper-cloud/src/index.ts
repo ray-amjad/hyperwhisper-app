@@ -6,6 +6,7 @@ import { Hono } from 'hono';
 import { cors } from 'hono/cors';
 import { websocket } from 'hono/bun';
 import { transcribeRoute } from './routes/transcribe';
+import { warmupRoute } from './routes/warmup';
 import { postProcessRoute } from './routes/post-process';
 import { usageRoute } from './routes/usage';
 import { licenseCacheInvalidateRoute } from './routes/internal-license-cache';
@@ -58,12 +59,9 @@ app.get('/health', (c) => {
   });
 });
 
-// Warmup endpoint - clients hit this on hotkey-down to pre-establish
-// the TLS/HTTP2 connection before the /transcribe POST.
-app.get('/warmup', (c) => {
-  c.header('Cache-Control', 'no-store');
-  return c.body(null, 204);
-});
+// Clients warm the connection on hotkey-down. A bearer key also starts a licence
+// check in the background; that task counts the per-IP bucket itself.
+app.on(['GET', 'HEAD'], '/warmup', warmupRoute);
 
 // Every key-accepting route runs the per-IP rate limit (`ipRateLimit`, 120/min)
 // before it parses a body or looks up a key. The per-key limits run inside each
