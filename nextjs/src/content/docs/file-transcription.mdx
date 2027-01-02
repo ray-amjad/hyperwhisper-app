@@ -14,7 +14,7 @@ Meta Muse Voice Transcribe has a narrower network contract than the general Hype
 - The normalized file is not more than 32 MB.
 - The audio is not longer than 10 minutes.
 
-Windows and Linux accept `.wav`, `.mp3`, and `.m4a` imports for Cloud and direct Meta Muse modes. They convert the input to a 16 kHz mono PCM WAV before the upload. They then check the 32 MB and 10-minute limits on the converted file.
+Windows and Linux accept `.wav`, `.mp3`, and `.m4a` imports for Cloud and direct Meta Muse modes. Windows also accepts FLAC, AIFF, and video files for these modes. Both apps convert the input to a 16 kHz mono PCM WAV before the upload. They then check the 32 MB and 10-minute limits on the converted file.
 
 macOS sends the first file through the normal HyperWhisper Cloud path. If Meta rejects a non-WAV format, macOS converts it to a 16 kHz mono PCM WAV and tries one more time. A WAV that has an unsupported sample format does not get this retry. Convert that WAV to mono PCM16 at 16 kHz or 24 kHz first.
 
@@ -140,15 +140,18 @@ macOS sends the first file through the normal HyperWhisper Cloud path. If Meta r
 
     ## Supported formats
 
-    The Windows app supports three audio formats:
+    For a video file, HyperWhisper extracts the audio track on your computer before the transcription.
 
     | Type | Extensions |
     | --- | --- |
-    | Audio | `.wav`, `.mp3`, `.m4a` |
+    | Audio | `.wav`, `.mp3`, `.m4a`, `.flac`, `.aiff`, `.aif` |
+    | Video (audio extracted) | `.mp4`, `.mov`, `.m4v` |
 
     <Note>
-      The Windows app does not support video files (`.mp4`, `.mov`) yet. To transcribe a video, you must extract the audio track first with a tool such as ffmpeg.
+      FLAC, AIFF, and video files need Windows app 1.18.0 or later. The Windows app does not support `.ogg` and `.webm` files. Convert these files to MP3, M4A, or WAV first.
     </Note>
+
+    If a video has no audio track, HyperWhisper tells you that and does not transcribe the file.
 
     If the file is empty (0 bytes), HyperWhisper stops before any mode runs and tells you that the file has no audio. When HyperWhisper converts a file for the local Whisper model, a damaged file or a file that is not audio gets a plain error message. The message tells you that HyperWhisper cannot read the file.
 
@@ -173,7 +176,7 @@ macOS sends the first file through the normal HyperWhisper Cloud path. If Meta r
     | Google Gemini 3.5 Transcribe | 14 MB |
     | Meta Muse Voice Transcribe | 32 MB after conversion |
 
-    If the file is larger than the limit, HyperWhisper shows a toast notification before the upload. The notification gives the maximum size for that provider.
+    If the file is larger than the limit, HyperWhisper shows a toast notification before the upload. The notification gives the maximum size for that provider. For a video, FLAC, or AIFF file, the limit applies to the MP3 that HyperWhisper makes from the file, not to the file itself.
 
     <Warning>
       The HyperWhisper Cloud server accepts a file of 128 MB or smaller. The Windows app checks this limit before the upload, so a larger file gets the size notification and does not upload. Windows uses the selected Cloud engine's smaller limit when the catalog provides one:
@@ -194,7 +197,7 @@ macOS sends the first file through the normal HyperWhisper Cloud path. If Meta r
 
     <Steps>
       <Step title="Preparing (0–15%)">
-        HyperWhisper makes sure that the file is correct. If your mode uses the local **Whisper** model, HyperWhisper converts the file to a 16 kHz mono WAV in your temp folder. Whisper accepts only this format. HyperWhisper does the resampling and the stereo-to-mono conversion automatically. Most cloud providers receive the original file. A Meta Muse mode first converts WAV, MP3, or M4A input to a 16 kHz mono PCM WAV.
+        HyperWhisper makes sure that the file is correct. If your mode uses the local **Whisper** model, HyperWhisper converts the file to a 16 kHz mono WAV in your temp folder. Whisper accepts only this format. HyperWhisper does the resampling and the stereo-to-mono conversion automatically. Most cloud providers receive the original WAV, MP3, or M4A file. For a video, FLAC, or AIFF file, they receive an MP3 that HyperWhisper makes on your computer. A Meta Muse mode first converts all input to a 16 kHz mono PCM WAV.
       </Step>
       <Step title="Transcribing (15–85%)">
         HyperWhisper sends the audio to Whisper, to Parakeet, or to the cloud provider of your mode. If your computer supports it, Whisper uses Vulkan or CUDA GPU acceleration.
@@ -208,7 +211,7 @@ macOS sends the first file through the normal HyperWhisper Cloud path. If Meta r
 
     ## Local model format conversion
 
-    The local Whisper engine accepts only 16 kHz mono WAV input. Some files have a different sample rate or channel count. If you import an MP3 file, an M4A file, or such a WAV file, HyperWhisper converts it with NAudio:
+    The local Whisper engine accepts only 16 kHz mono WAV input. Some files have a different sample rate or channel count. If you import such a WAV file, or a file of any other supported type, HyperWhisper converts it with NAudio:
 
     1. HyperWhisper reads the source file with `AudioFileReader`. This reader supports MP3 and M4A with Windows Media Foundation.
     2. If the audio is stereo, HyperWhisper mixes the channels to mono.

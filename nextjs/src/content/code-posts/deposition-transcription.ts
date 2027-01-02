@@ -3,7 +3,7 @@ import type { BlogPost } from "@/src/content/blog";
 // Court-reporter official transcripts vs on-device draft/review: buyer
 // guidance, not legal advice. File import: docs/file-transcription.mdx and
 // how-to-transcribe-audio-to-text.ts (macOS extracts .mp4/.mov/.m4v; Windows
-// wav/mp3/m4a only — extract video audio first; Linux wav/mp3/m4a/flac/ogg/
+// wav/mp3/m4a/flac/aiff and the same video types; Linux wav/mp3/m4a/flac/ogg/
 // webm — video not documented). No speaker diarization
 // (speaker-diarization.ts). Local vs Cloud vs BYOK: data-privacy.mdx.
 // HyperWhisper is not offered as HIPAA-compliant and does not sign a BAA
@@ -84,8 +84,8 @@ const html = `
     <tr>
       <td>Windows 10/11</td>
       <td>Tray → Transcribe File</td>
-      <td><code>.wav</code>, <code>.mp3</code>, <code>.m4a</code></td>
-      <td>Not yet. Extract the audio track first (for example with ffmpeg)</td>
+      <td><code>.wav</code>, <code>.mp3</code>, <code>.m4a</code>, <code>.flac</code>, <code>.aiff</code></td>
+      <td><code>.mp4</code>, <code>.mov</code>, <code>.m4v</code> — audio extracted on the PC. Not WebM</td>
     </tr>
     <tr>
       <td>Linux (Ubuntu 22.04+ / Debian 12+, amd64)</td>
@@ -133,7 +133,7 @@ const html = `
 <p>Keep the recording on machines you control and do not upload it. Local HyperWhisper models do that after the model download. HyperWhisper does not sign a BAA and is not offered as HIPAA-compliant. If a review requires a signed BAA, pick a vendor that will sign one.</p>
 
 <h3>Can I get a transcript of video for legal deposition review?</h3>
-<p>On a Mac, HyperWhisper extracts audio from <code>.mp4</code>, <code>.mov</code>, and <code>.m4v</code> and transcribes it locally. On Windows and Linux, extract the audio first, then Transcribe File. Proofread. It is a draft, not a certified transcript.</p>
+<p>On a Mac or a Windows PC, HyperWhisper extracts audio from <code>.mp4</code>, <code>.mov</code>, and <code>.m4v</code> and transcribes it locally. On Linux, extract the audio first, then Transcribe File. Proofread. It is a draft, not a certified transcript.</p>
 `;
 
 export const depositionTranscription: BlogPost = {
